@@ -1,0 +1,37 @@
+{% extends "breakout/base.html" %}
+{% block title %}{{ machine.label }} · {{ exp.title }} · חדרי בריחה מנייר{% endblock %}
+{% block content %}
+{% if station %}
+<p class="br-back"><a href="{% url 'breakout:edit_station' exp.slug station.pk %}">→ תחנה {{ station.order }}: {{ station.name }}</a></p>
+{% else %}
+<p class="br-back"><a href="{% url 'breakout:edit_lock' exp.slug %}">→ המנעול הסופי</a></p>
+{% endif %}
+<section class="br-pagehead br-pagehead--exp">
+  <div>
+    <h1 class="br-h1">{{ machine.label }}</h1>
+    <p class="br-lede">{{ machine.summary }}</p>
+  </div>
+</section>
+<article class="br-sheet" id="br-machine">
+  {% if row.pk %}
+    <p class="br-machine-state">
+      <a class="br-btn" href="{% url 'breakout:printable_file' row.pk %}" target="_blank" rel="noopener">הדף כפי שיודפס (PDF)</a>
+      {% if matches %}<span class="br-tag br-tag--published">מתאים לפתרון</span>{% else %}<span class="br-tag br-tag--warn" id="br-machine-off">{% if station %}מה שהמכונה מראה אינו הפתרון של התחנה{% else %}הקוד כאן אינו הקוד של המנעול{% endif %}</span>{% endif %}
+    </p>
+  {% endif %}
+  <form method="post" class="br-form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="key" value="{{ row.generator }}">
+    {% for e in form.non_field_errors %}<p class="br-error" role="alert">{{ e }}</p>{% endfor %}
+    {% for field in form %}{% include "breakout/edit/_field.html" with field=field %}{% endfor %}
+    <p class="br-small br-muted">{% if station %}מה שהקבוצה תקרא מהמכונה צריך להיות הפתרון של התחנה, או החלק שלה בקוד.{% else %}הדף לא מדפיס את הקוד: הוא מקודד במיקום חלקי המפתח על הרצועות.{% endif %}</p>
+    <div class="br-actions">
+      <button type="submit" class="br-btn br-btn--main">שמירה</button>
+      {% if station %}<a class="br-btn br-btn--quiet" href="{% url 'breakout:edit_station' exp.slug station.pk %}">ביטול</a>{% else %}<a class="br-btn br-btn--quiet" href="{% url 'breakout:edit_lock' exp.slug %}">ביטול</a>{% endif %}
+    </div>
+  </form>
+  {% if row.pk and not station %}
+    <form method="post" data-confirm="להסיר את המנעול המצויר?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="br-btn br-btn--quiet">הסרת המנעול המצויר</button></form>
+  {% endif %}
+</article>
+{% endblock %}

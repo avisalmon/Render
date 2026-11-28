@@ -61,9 +61,25 @@ def register(cls):
     return cls
 
 
-def get(key):
+def get(key, params=None, station=1, experience=""):
+    """A sheet ready to draw. A machine (sheets/machines.py) draws the params
+    it is given; the flagship's own sheets take none."""
     cls = REGISTRY.get(key)
-    return cls() if cls else None
+    if cls is None:
+        return None
+    if getattr(cls, "machine", False):
+        return cls(params, station=station, experience=experience)
+    return cls()
+
+
+def for_printable(p):
+    """The sheet a generated Printable row stands for, with its content."""
+    station = p.station.order if p.station_id else 0
+    return get(p.generator, p.params, station=station, experience=p.experience.title)
+
+
+def is_machine(key):
+    return getattr(REGISTRY.get(key), "machine", False)
 
 
 def keys():
@@ -71,9 +87,10 @@ def keys():
 
 
 def draw_into(canvas, key):
-    """Draw every page of the sheet on the given canvas (one showPage between
-    pages, none after the last: the caller owns the page sequence)."""
-    sheet = get(key)
+    """Draw every page of the sheet (a key, or a sheet from `get`) on the
+    given canvas (one showPage between pages, none after the last: the
+    caller owns the page sequence)."""
+    sheet = key if isinstance(key, Sheet) else get(key)
     if sheet is None:
         return 0
     for page in range(sheet.pages):
@@ -84,21 +101,22 @@ def draw_into(canvas, key):
 
 
 def render_pdf(key, title=""):
-    """The sheet alone, as PDF bytes (the experience page's download)."""
+    """The sheet alone (a key, or a sheet from `get`), as PDF bytes (the
+    experience page's download)."""
     from reportlab.pdfgen import canvas as pdf_canvas
 
     register_fonts()
-    sheet = get(key)
+    sheet = key if isinstance(key, Sheet) else get(key)
     buffer = io.BytesIO()
     c = pdf_canvas.Canvas(buffer, pagesize=(PAGE_W * MM, PAGE_H * MM))
-    c.setTitle(title or (sheet.title if sheet else key))
+    c.setTitle(title or (sheet.title if sheet else str(key)))
     c.setAuthor("חדרי בריחה מנייר")
     if sheet is not None:
-        draw_into(c, key)
+        draw_into(c, sheet)
     c.showPage()
     c.save()
     return buffer.getvalue()
 
 
 # The stations' sheets register themselves on import.
-from . import algorithm, bug, lock, memory, network, processor  # noqa: E402,F401
+from . import algorithm, bug, lock, machines, memory, network, processor  # noqa: E402,F401

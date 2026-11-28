@@ -23,4 +23,13 @@
     </div>
   </form>
 </article>
+<article class="br-sheet" id="br-lock-machine">
+  <h2 class="br-h2">מנעול מצויר</h2>
+  <p class="br-small br-muted">מנעול קומבינציה מנייר לקוד של 3 עד 5 ספרות: לוח, רצועות ספרות ושני פסים. רק בקוד הנכון חלקי המפתח מתחברים. הקוד עצמו לא מודפס.</p>
+  {% if lock_machine %}
+    <p class="br-machine-state"><a class="br-btn" href="{% url 'breakout:lock_machine' exp.slug %}">עריכת המנעול המצויר</a> <a class="br-btn br-btn--quiet" href="{% url 'breakout:printable_file' lock_machine.pk %}" target="_blank" rel="noopener">הדף (PDF)</a></p>
+  {% else %}
+    <a class="br-btn" href="{% url 'breakout:lock_machine' exp.slug %}" id="br-lock-machine-add">הוספת מנעול מצויר</a>
+  {% endif %}
+</article>
 {% endblock %}

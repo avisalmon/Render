@@ -17,6 +17,34 @@ Newest first.
 
 ---
 
+## PM-122 · 2026-11-28 · breakout B.6.2 (the machine library): a guard for a rare case was tested where the case never happened (sprint end)
+
+**What happened.** The cards machine prints its cards shuffled and has a
+guard: if the shuffle comes out in the right order, it moves the cards.
+Breaking each rule on purpose before calling the tests done, removing
+that guard left every test green. The test shuffled one fixed seed per
+card count, and none of them happened to come out in order, so the guard
+was never used. The new test runs 200 seeds of three cards (in order one
+time in six), and fails without the guard. Also this sprint: an edit
+script passed through a shell heredoc turned a `\n` inside a string into
+a real line break in a test file (mistake 75, again); it was seen at once
+in the diff and fixed with the editor.
+
+**Why the process let it.** The perturbation step (mistakes 4 and 5)
+caught it, which is what it is for. The test itself was written from the
+rule ("never in order") without asking how often the case the guard
+handles actually happens in the inputs the test uses.
+
+**Rule.** A guard for a rare case (a random result that must not happen,
+a collision, an empty pick) is tested with inputs where the case does
+happen: enough seeds that it happens many times over, or an input built
+to force it. Then remove the guard once and watch the test fail.
+
+- Here: `docs/building_an_app.md` (mistake 97), `tests/test_breakout_b62.py`.
+- BKM: 9fd954b
+
+---
+
 ## PM-121 · 2026-11-28 · Academia360 I.3: formal sources for who works where (sprint end)
 
 **What happened.** Avi asked for a formal source behind the researchers.

@@ -100,7 +100,8 @@ class Block:
 
     kind: str
     text: str = ""
-    path: str = ""  # an image file, for kind "image"
+    path: str = ""  # an image file, for kind "image"; the sheet's key, for "sheet"
+    sheet: object = None  # for kind "sheet": the sheet with its content (sheets.for_printable)
 
 
 @dataclass
@@ -333,9 +334,9 @@ def _add_printable(part, p):
     if p.is_generated:
         from . import sheets
 
-        sheet = sheets.get(p.generator)
+        sheet = sheets.for_printable(p)
         if sheet is not None:
-            part.add("sheet", sheet.text(), path=p.generator)
+            part.add("sheet", sheet.text(), path=p.generator, sheet=sheet)
         return
     part.add("break")
     part.add("header", p.experience.title)
@@ -516,14 +517,14 @@ class _Page:
         self.c.line(self.margin, self.y - 4, self.right, self.y - 4)
         self.y -= 14
 
-    def sheet(self, key):
+    def sheet(self, block):
         """A generated sheet: its own full pages, drawn by breakout.sheets.
         The next block of text opens a fresh kit page."""
         from . import sheets
 
         if self.number:  # a sheet that opens the document draws on page one
             self.c.showPage()
-        self.number += sheets.draw_into(self.c, key)
+        self.number += sheets.draw_into(self.c, block.sheet or block.path)
         self.y = self.margin  # anything drawn next turns the page first
 
     def image(self, path):
@@ -575,7 +576,7 @@ def render(kit):
             elif block.kind == "image":
                 page.image(block.path)
             elif block.kind == "sheet":
-                page.sheet(block.path)
+                page.sheet(block)
             else:
                 page.text(block)
     c.showPage()

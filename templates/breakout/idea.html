@@ -53,7 +53,9 @@
                   {% for c in m.changes %}
                     <li>
                       <b dir="auto">{{ c.label }}</b>
-                      {% if c.target == 'hints' %}
+                      {% if c.target == 'machine' %}
+                        <span class="br-change-new" dir="auto">{{ c.shown }}</span>
+                      {% elif c.target == 'hints' %}
                         <ol class="br-plan">{% for h in c.value %}<li dir="auto">{{ h }}</li>{% endfor %}</ol>
                       {% else %}
                         <span class="br-change-new" dir="auto">{{ c.value|linebreaksbr }}</span>

@@ -3,7 +3,7 @@
 from django.urls import include, path
 from rest_framework import routers
 
-from . import auth_views, edit_views, idea_views, views
+from . import auth_views, edit_views, idea_views, machine_views, views
 from .api import ROUTES
 
 app_name = "breakout"
@@ -54,7 +54,10 @@ urlpatterns = [
     path("x/<slug:slug>/edit/stations/<int:pk>/materials/request/", edit_views.material_request, name="material_request"),
     path("x/<slug:slug>/edit/stations/<int:pk>/printables/", edit_views.printable_add, name="printable_add"),
     path("x/<slug:slug>/edit/stations/<int:pk>/printables/<int:printable_pk>/delete/", edit_views.printable_delete, name="printable_delete"),
+    path("x/<slug:slug>/edit/stations/<int:pk>/machines/new/", machine_views.station_machine, name="machine_new"),
+    path("x/<slug:slug>/edit/stations/<int:pk>/machines/<int:printable_pk>/", machine_views.station_machine, name="machine_edit"),
     path("x/<slug:slug>/edit/lock/", edit_views.lock, name="edit_lock"),
+    path("x/<slug:slug>/edit/lock/machine/", machine_views.lock_machine, name="lock_machine"),
     path("x/<slug:slug>/edit/publish/", edit_views.publish, name="publish"),
     path("x/<slug:slug>/edit/unpublish/", edit_views.unpublish, name="unpublish"),
     path("x/<slug:slug>/edit/delete/", edit_views.delete, name="delete"),
