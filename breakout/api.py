@@ -29,6 +29,7 @@ from .models import (
     Comment,
     Download,
     Experience,
+    Figure,
     FinalLock,
     Hint,
     Idea,
@@ -205,6 +206,39 @@ class StationMaterialSerializer(serializers.ModelSerializer):
 class StationMaterialViewSet(ChildOfExperience):
     serializer_class = StationMaterialSerializer
     queryset = StationMaterial.objects.select_related("station__experience", "material")
+    experience_lookup = "station__experience"
+
+    def experience_of(self, obj):
+        return obj.station.experience
+
+    def _experience_from(self, data):
+        station = data.get("station")
+        return station.experience if station else None
+
+
+class FigureSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Figure
+        fields = ["id", "station", "key", "params", "order"]
+
+    def validate(self, data):
+        """A figure is one of the library's (B.6.3) and its params pass the
+        figure's own clean; that is the only way content reaches the row."""
+        from .sheets import figures
+
+        key = data.get("key", getattr(self.instance, "key", ""))
+        if key not in figures.FIGURES:
+            raise serializers.ValidationError({"key": "No such figure."})
+        cleaned, errors = figures.clean(key, data.get("params", getattr(self.instance, "params", {})))
+        if errors:
+            raise serializers.ValidationError({"params": errors})
+        data["params"] = cleaned
+        return data
+
+
+class FigureViewSet(ChildOfExperience):
+    serializer_class = FigureSerializer
+    queryset = Figure.objects.select_related("station__experience")
     experience_lookup = "station__experience"
 
     def experience_of(self, obj):
@@ -471,6 +505,7 @@ ROUTES = [
     ("final-locks", FinalLockViewSet, FinalLock),
     ("station-materials", StationMaterialViewSet, StationMaterial),
     ("printables", PrintableViewSet, Printable),
+    ("figures", FigureViewSet, Figure),
     ("subjects", SubjectViewSet, Subject),
     ("materials", MaterialViewSet, Material),
     ("material-requests", MaterialRequestViewSet, MaterialRequest),

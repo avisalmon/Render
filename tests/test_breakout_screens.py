@@ -148,6 +148,13 @@ def build_world():
         {"mark": "א", "text": "המצאת הגלגל"}, {"mark": "ב", "text": "הדפוס"},
         {"mark": "ג", "text": "הטלפון"}, {"mark": "ד", "text": "האינטרנט"}], "instruction": "מהישן לחדש"})
     Printable.objects.create(experience=second, station=first, generator="m_cards", params=cards, kind="cut_out", title="קלפים לגזירה וסידור")
+    # A drawn figure (B.6.3) under the station's puzzle.
+    from breakout.models import Figure
+    from breakout.sheets import figures
+
+    grid, _errors = figures.clean("f_grid", {"rows": "1 0 1 | 1\n1 1 1 | 1\n0 1 0 | 1\n0 0 0 | 1", "marks": "1,4\n2,4",
+                                             "split_row": 3, "caption": "סיביות הבדיקה מסומנות"})
+    Figure.objects.create(station=first, key="f_grid", params=grid)
     # Writing with AI (B.6), in stub mode: one conversation still talking, with
     # a sketch, and one built with a change proposal waiting.
     import io
@@ -190,6 +197,7 @@ def _screens(flagship, second):
     station = flagship.stations.order_by("order").first()
     talking, built = Idea.objects.get(state=Idea.TALKING), Idea.objects.get(state=Idea.BUILT)
     machine = second.printables.get(generator="m_cards")
+    figure = machine.station.figures.get()
     return [
         ("login", None, "/breakout/login/"),
         ("signup", None, "/breakout/signup/"),
@@ -215,6 +223,9 @@ def _screens(flagship, second):
         ("edit-machine", "dana", f"/breakout/x/{second.slug}/edit/stations/{machine.station_id}/machines/{machine.pk}/"),
         ("edit-machine-new", "dana", f"/breakout/x/{second.slug}/edit/stations/{machine.station_id}/machines/new/?key=m_wheel"),
         ("edit-lock-machine", "dana", f"/breakout/x/{second.slug}/edit/lock/machine/"),
+        # The figure library (B.6.3): an existing figure and a new one.
+        ("edit-figure", "dana", f"/breakout/x/{second.slug}/edit/stations/{figure.station_id}/figures/{figure.pk}/"),
+        ("edit-figure-new", "dana", f"/breakout/x/{second.slug}/edit/stations/{figure.station_id}/figures/new/?key=f_chain"),
         # Writing with AI (B.6).
         ("ideas", "dana", "/breakout/ideas/"),
         ("idea", "dana", f"/breakout/ideas/{talking.pk}/"),

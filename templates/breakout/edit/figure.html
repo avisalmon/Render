@@ -1,0 +1,33 @@
+{% extends "breakout/base.html" %}
+{% block title %}{{ figure.label }} · {{ exp.title }} · חדרי בריחה מנייר{% endblock %}
+{% block content %}
+<p class="br-back"><a href="{% url 'breakout:edit_station' exp.slug station.pk %}">→ תחנה {{ station.order }}: {{ station.name }}</a></p>
+<section class="br-pagehead br-pagehead--exp">
+  <div>
+    <h1 class="br-h1">{{ figure.label }}</h1>
+    <p class="br-lede">{{ figure.summary }}</p>
+  </div>
+</section>
+<article class="br-sheet" id="br-figure">
+  {% if row.pk %}
+    <p class="br-machine-state">
+      <a class="br-btn" href="{% url 'breakout:figure_pdf' exp.slug station.pk row.pk %}" target="_blank" rel="noopener" id="br-figure-pdf">התרשים כפי שיודפס (PDF)</a>
+      <span class="br-small br-muted">מודפס מתחת לחידה של התחנה, ברוחב הטקסט, בצבע התחנה.</span>
+    </p>
+  {% endif %}
+  <form method="post" class="br-form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="key" value="{{ row.key }}">
+    {% for e in form.non_field_errors %}<p class="br-error" role="alert">{{ e }}</p>{% endfor %}
+    {% for field in form %}{% include "breakout/edit/_field.html" with field=field %}{% endfor %}
+    <p class="br-small br-muted">תרשים מסביר; הוא לא נותן את הפתרון של התחנה.</p>
+    <div class="br-actions">
+      <button type="submit" class="br-btn br-btn--main">שמירה</button>
+      <a class="br-btn br-btn--quiet" href="{% url 'breakout:edit_station' exp.slug station.pk %}">ביטול</a>
+    </div>
+  </form>
+  {% if row.pk %}
+    <form method="post" data-confirm="להסיר את התרשים?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="br-btn br-btn--quiet" id="br-figure-delete">הסרת התרשים</button></form>
+  {% endif %}
+</article>
+{% endblock %}

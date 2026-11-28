@@ -1829,3 +1829,33 @@ on purpose showed it (PM-122).
 happen, a collision, an empty pick) with inputs where the case does
 happen: many seeds, or an input built to force it. Then remove the guard
 once and watch the test fail.
+
+### 98. An AI that changes things is told its limits and its last action
+
+breakout's writing chat can change only text. Asked for graphic examples,
+the model wrote "diagrams" out of arrows and brackets and said done; told
+"I don't see it", it invented a cause and re-proposed the same text,
+because nothing in its prompt said what it can change or what happened to
+its last proposal (PM-123).
+
+**The rule.** The prompt of an AI that changes things names exactly what
+it can change and says nothing else exists; a request outside that gets a
+plain sentence and the nearest thing it can do, never a substitute handed
+over as the thing asked for. Every turn carries the state of its last
+action (applied, waiting, declined, and what it was), so "it didn't
+happen" is answered from facts. A question the user does not answer is
+not asked again. And the first real session of a new AI feature is read
+turn by turn, looking for the request it could not meet.
+
+### 99. Text that lands in another renderer is checked for what it can show
+
+The model's arrows and box lines went into the prints, and the print font
+had no such glyphs: the applied change printed as blank lines, and every
+test stayed green because the tests read words, never glyphs (PM-123).
+
+**The rule.** When text written in one place is rendered in another (a
+PDF font, a terminal, a label printer, an e-ink screen), check in code
+what that renderer can show: a coverage check against the font, a
+fallback for what is common (a symbols font, run by run), a named
+warning for what remains, and a test that renders the awkward
+characters and reads the result back.

@@ -214,6 +214,39 @@ class Station(models.Model):
         return f"{self.order}. {self.name}"
 
 
+class Figure(models.Model):
+    """A drawn figure under a station's puzzle (B.6.3): a grid of cells, a
+    chain of boxes and arrows, an alphabet strip with a shift. `key` names
+    the drawing in `breakout/sheets/figures.py`; `params` is its content,
+    written only through the figure's `clean`. The kit draws it inline, the
+    width of the text, in the station's colour."""
+
+    station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="figures")
+    key = models.CharField(max_length=20)
+    params = models.JSONField(default=dict, blank=True)
+    order = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        ordering = ["station", "order", "pk"]
+
+    def __str__(self):
+        return f"{self.key} on {self.station}"
+
+    @property
+    def label(self):
+        from .sheets import figures
+
+        cls = figures.FIGURES.get(self.key)
+        return cls.label if cls else self.key
+
+    @property
+    def described(self):
+        from .sheets import figures
+
+        cls = figures.FIGURES.get(self.key)
+        return cls.describe(self.params) if cls else ""
+
+
 class Hint(models.Model):
     station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="hints")
     order = models.PositiveSmallIntegerField(default=1)

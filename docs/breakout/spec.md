@@ -281,9 +281,42 @@ station's page ("מכונה מצוירת") and the lock's page ("מנעול מצ
 chat proposes a machine like any other change. The sheets go in the card
 print with the other cut-outs.
 
+**The figure library (B.6.3, Avi 2026-11-28: "make it shine").** A station
+that teaches something needs a picture beside the words, and the model
+cannot draw; text made of arrows and brackets is not a picture. A
+**figure** is a small drawing that explains, drawn by code
+(`breakout/sheets/figures.py`) with the content it is given, under the
+station's puzzle, the width of the text, in the station's colour. A
+`Figure` row on the station holds the key and the content (`params`),
+written only through the figure's `clean`. Three figures:
+
+- **רשת משבצות** (`f_grid`): cells in rows and columns, up to 8 by 8,
+  column 1 at the right; some cells marked; a heavier line where the data
+  ends and the check bits begin; labels on the columns and rows; a caption.
+- **שרשרת חצים** (`f_chain`): 2 to 6 boxes read right to left, an arrow
+  between each two and a word on the arrow; a caption.
+- **רצועת אלפבית עם הזזה** (`f_strip`): the 22 letters and under them the
+  alphabet shifted by 1 to 21, a few plain letters marked with an arrow to
+  their cipher letter; a caption.
+
+A figure explains with an example and never gives the station's answer:
+a figure whose words contain the solution is an advice line on the review
+checklist, is sent back to the model in the build and left out if it
+stays, and is dropped from a chat proposal. The editor adds a figure from
+the station's page ("תרשים מצויר"), sees it alone as a PDF before it goes
+into the prints, and removes it there. The API has `figures` with the
+same clean. The kit draws a station's figures right under its puzzle on
+every print that has the puzzle: the group's pages, the players' stacks
+and the teacher's guide.
+
 Hebrew PDF is made the way exo makes its download (ReportLab, the Heebo font
 from `static/fonts/`, python-bidi for shaping), in the app's own module
 (`breakout/kit.py`); exo's code is the reference, not an import (Rule 2).
+Heebo has no arrows, box lines or check marks; a second font (DejaVu Sans,
+`static/fonts/DejaVuSans.ttf`, its licence beside it) fills those glyphs
+run by run (B.6.3), so a text with "←" or "│" prints as written. What
+neither font has (an emoji, a rare symbol) prints as nothing, so the
+editor's checklist names such characters and the build sends them back.
 Each print is recorded as a Download row with the group count.
 
 ## 5. Writing an experience
@@ -489,6 +522,33 @@ already composes, plus the drawn machines the build chooses (B.6.2,
 chapter 4): the model gets the machine library in its prompt, may give a
 station one machine and the lock the paper lock, and its content is
 checked like the code chain.
+
+**The chat does what it says, or says what it cannot (B.6.3).** Avi's
+first real session after B.6 asked for graphic examples on the theory
+cards. The model wrote "diagrams" out of arrows and box characters and
+called it done; the print font had no such glyphs, so the applied change
+printed as blank lines; told "I don't see it", the model invented a cause
+and re-proposed the same text. Three rules now stand, in the prompt and
+in the code:
+
+- **Its limits are written down.** The edit prompt says exactly what the
+  model can change (the targets) and that nothing else exists; a request
+  outside them gets a plain sentence and the nearest thing it can do,
+  never a substitute handed over as the thing asked for. Pictures are
+  figures (chapter 4), drawn for real.
+- **It knows what happened to its last proposal.** Every edit turn carries
+  the state of the model's previous proposal (applied, waiting, declined)
+  and what it changed, so "I don't see it" is answered with facts: where
+  the change is (station, field, which print) or that it is not there,
+  and never with a guess or a repeat.
+- **Ask once.** A question the teacher does not answer is not asked again;
+  the model picks a sensible default, writes it into the brief and moves
+  on. (That session was asked "how much time" five turns in a row.)
+
+The proposal itself reads short: one line per change (what came and went,
+and the first new line; a figure or machine described in words), the
+full text behind a tap. An applied proposal says where to look, with
+links to the prints and the editor.
 
 **Models and cost.** A fast model for the conversation
 (`BREAKOUT_CHAT_MODEL`, default `gpt-6.1-terra`) and a stronger one for

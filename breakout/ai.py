@@ -31,6 +31,7 @@ from django.utils import timezone
 from . import text as text_tools
 from .models import (
     Experience,
+    Figure,
     FinalLock,
     Hint,
     Idea,
@@ -41,7 +42,8 @@ from .models import (
     StationMaterial,
     Subject,
 )
-from .sheets import machines
+from .sheets import figures, machines
+from .sheets.toolkit import unprintable
 
 log = logging.getLogger(__name__)
 
@@ -125,6 +127,9 @@ CHAT_SYSTEM = textwrap.dedent(ABOUT + """
     Now you talk with the teacher about their idea until it is clear. Offer concrete proposals
     (a story, station ideas, how the code is built), ask at most two questions at a time, and
     read any sketch or photo they attach as inspiration. Keep everything agreed so far.
+    Ask a question once. When the teacher does not answer it, do not ask it again: choose a
+    sensible default, write it into the brief, and move on. When the brief is complete, say so
+    and point to the build button instead of asking more.
 
     Answer JSON only, no fences:
       {"message": "what you say to the teacher, in Hebrew",
@@ -154,7 +159,8 @@ BUILD_SYSTEM = textwrap.dedent(ABOUT + """
                      "estimated_minutes": 8, "setup_notes": "what the teacher prepares, physically",
                      "hints": ["gentle", "clearer", "nearly the answer"],
                      "materials": [{"name": "exact name from the catalogue", "quantity": 1, "note": "..."}],
-                     "machine": null or one machine from the library below}],
+                     "machine": null or one machine from the library below,
+                     "figures": [] or up to two figures from the figure library below}],
        "lock": {"description": "the physical lock", "code_rule": "how the pieces make the code",
                 "final_code": "the code", "final_message": "what the group finds when it opens",
                 "setup_notes": "...", "machine": null or {"key": "m_lock", "code": "the final code"}}}
@@ -172,6 +178,14 @@ BUILD_SYSTEM = textwrap.dedent(ABOUT + """
     The library:
 {machines}
     When the final code is 3 to 5 digits, give the lock the m_lock machine with that code.
+
+    Drawn figures: a station that teaches something (an explanation before the puzzle) may
+    carry up to two small drawings the app draws under its puzzle text, the width of the page,
+    in the station's colour. Use them for whatever a picture says better than words. A figure
+    explains the idea with an example; it never shows the station's answer. The library:
+{figures}
+    Every text is plain text: no arrows, box-drawing characters, brackets as frames or emoji
+    standing in for a picture. When a picture is wanted, give a figure.
 """).strip()
 
 EDIT_SYSTEM = textwrap.dedent(ABOUT + """
@@ -182,17 +196,36 @@ EDIT_SYSTEM = textwrap.dedent(ABOUT + """
     A station's drawn machine (and the lock's, as station 0) is changed by giving it whole; what
     a solved machine shows must stay the station's solution. The machine library:
 {machines}
+    A station's drawn figures (small explaining drawings under its puzzle, up to two) are
+    changed by giving them whole; [] removes them. A figure explains with an example and never
+    shows the station's answer. The figure library:
+{figures}
+
+    What you can change is exactly the targets below, and nothing else: no fonts, layout,
+    colours, page order, and no drawing beyond the figure and machine libraries. When the
+    teacher asks for something outside them, say so plainly in one sentence and offer the
+    nearest thing you can do. Never hand over a substitute as if it were the thing asked for:
+    text built of arrows, dashes and brackets is not a picture; a picture is a figure. Every
+    text is plain text, without arrows, box-drawing characters or emoji.
+    When the teacher says a change did not happen or cannot be seen, do not guess. Look at the
+    current challenge below and at the state of your last proposal, and answer with facts:
+    where the change is (which station, which field; a station's text and figures print on its
+    page in the group's print), or that it is not there. Never re-propose what is already in
+    the challenge, and never say a proposal was not attached when it was.
 
     Answer JSON only, no fences:
       {"message": "what you say, in Hebrew",
        "changes": [{"target": "experience", "field": "title|tagline|story|teacher_notes", "value": "..."},
                    {"target": "machine", "station": 2, "value": {"key": "...", ...its content} or null to remove it},
+                   {"target": "figures", "station": 2, "value": [{"key": "f_grid", ...its content}, ...] or [] to remove them},
                    {"target": "station", "station": 2, "field": "name|story_text|puzzle_text|solution|solution_explained|contribution|setup_notes", "value": "..."},
                    {"target": "hints", "station": 2, "value": ["...", "..."]},
                    {"target": "lock", "field": "description|code_rule|final_code|final_message|setup_notes", "value": "..."}]}
 
     The challenge now:
     {current}
+
+    Your last proposal: {last}
 """).strip()
 
 EXPERIENCE_FIELDS = {"title": True, "tagline": True, "story": False, "teacher_notes": False}  # name: one line
@@ -211,7 +244,7 @@ def build_system():
     materials = ", ".join(Material.objects.filter(is_active=True).values_list("name", flat=True)) or "(none)"
     subjects = ", ".join(f"{s} ({n})" for s, n in Subject.objects.values_list("slug", "name")) or "(none)"
     return (BUILD_SYSTEM.replace("{materials}", materials).replace("{subjects}", subjects)
-            .replace("{machines}", machines.catalogue_for_prompt()))
+            .replace("{machines}", machines.catalogue_for_prompt()).replace("{figures}", figures.catalogue_for_prompt()))
 
 
 def _machine_of(rows, station_id):
@@ -230,7 +263,8 @@ def current_json(exp):
         "stations": [{"n": i, "name": s.name, "story_text": s.story_text, "puzzle_text": s.puzzle_text,
                       "solution": s.solution, "solution_explained": s.solution_explained,
                       "contribution": s.contribution, "setup_notes": s.setup_notes,
-                      "hints": [h.text for h in s.hints.all()], "machine": _machine_of(rows, s.pk)}
+                      "hints": [h.text for h in s.hints.all()], "machine": _machine_of(rows, s.pk),
+                      "figures": [{"key": f.key, **f.params} for f in s.figures.all()]}
                      for i, s in enumerate(exp.stations.all(), start=1)],
         "lock": {**({f: getattr(lock, f) for f in LOCK_FIELDS} if lock else {}), "machine": _machine_of(rows, None)},
     }, ensure_ascii=False)
@@ -328,7 +362,9 @@ def _stub(kind, items):
             return {"name": name, "story_text": f"הגעתם ל{name}.", "puzzle_text": f"החידה של {name}: מה הספרה?",
                     "solution": piece, "solution_explained": f"התשובה היא {piece}.", "contribution": piece,
                     "mechanic": mechanic, "estimated_minutes": 10, "setup_notes": "מדפיסים את דף התחנה.",
-                    "hints": ["הסתכלו שוב על הדף.", f"הספרה קטנה מ-{int(piece) + 1}."], "materials": materials}
+                    "hints": ["הסתכלו שוב על הדף.", f"הספרה קטנה מ-{int(piece) + 1}."], "materials": materials,
+                    "figures": [{"key": "f_chain", "items": ["הודעה", "מפתח", "צופן"], "arrows": ["הצפנה", ""],
+                                 "caption": "כך הודעה הופכת לצופן"}] if mechanic == "decode" else []}
 
         return json.dumps({
             "title": "מסע בזמן", "tagline": "מכונת הזמן נתקעה, ושלוש תקופות מחזיקות את הקוד.",
@@ -341,6 +377,13 @@ def _stub(kind, items):
             "lock": {"description": "מעטפה סגורה במנעול נייר", "code_rule": "הספרות של התחנות לפי הסדר",
                      "final_code": "427", "final_message": "המכונה חוזרת לפעול!", "setup_notes": "",
                      "machine": {"key": "m_lock", "code": "427"}},
+        }, ensure_ascii=False)
+    if "תרשים" in said or "ציור" in said:
+        return json.dumps({
+            "message": "מצב הדגמה: הנה תרשים לתחנה 1, אפשר להחיל או לוותר.",
+            "changes": [{"target": "figures", "station": 1, "value": [
+                {"key": "f_grid", "rows": [["1", "0", "1", "0"], ["0", "1", "1", "0"], ["1", "1", "0", "0"]],
+                 "split_col": 3, "marks": [[1, 4], [2, 4], [3, 4]], "caption": "סיבית הבדיקה של כל שורה"}]}],
         }, ensure_ascii=False)
     return json.dumps({
         "message": "מצב הדגמה: הנה הצעה לשינוי אחד, אפשר להחיל או לוותר.",
@@ -502,7 +545,42 @@ def findings(data, idea):
         out.append(f"The stations' contributions joined in order give {pieces!r}, but the final code is {code!r}.")
     for i, s in enumerate(stations, start=1):
         out += machine_findings(s.get("machine"), f"Station {i}", False, s.get("solution"), s.get("contribution"))
+        out += figure_findings(s.get("figures"), f"Station {i}", s.get("solution"))
+        odd = unprintable(" ".join(str(s.get(f) or "") for f in ("story_text", "puzzle_text", "solution_explained")))
+        if odd:
+            out.append(f"Station {i}'s text has characters the print cannot show: {' '.join(odd)}. Plain text only; a picture is a figure.")
     out += machine_findings(lock.get("machine"), "The lock", True, lock.get("final_code"))
+    return out
+
+
+def figure_list(given):
+    """[(key, params, errors)] for a station's figures as the model wrote them."""
+    out = []
+    for f in (given if isinstance(given, list) else [])[:2]:
+        if not isinstance(f, dict) or not f.get("key"):
+            continue
+        key = f.get("key")
+        if key not in figures.FIGURES:
+            out.append((key, {}, [f"there is no figure {key!r}"]))
+            continue
+        params, errors = figures.FIGURES[key].clean({k: v for k, v in f.items() if k != "key"})
+        out.append((key, params, errors))
+    return out
+
+
+def figure_tells(key, params, solution):
+    """True when the figure's words contain the station's solution."""
+    want = machines.norm(solution)
+    return len(want) >= 2 and want in machines.norm(figures.get(key, params).text())
+
+
+def figure_findings(given, where, solution):
+    out = []
+    for key, params, errors in figure_list(given):
+        if errors:
+            out.append(f"{where}'s figure ({key}): " + " ".join(errors))
+        elif figure_tells(key, params, solution):
+            out.append(f"{where}'s figure ({key}) shows the solution {solution!r}; a figure explains, it never gives the answer.")
     return out
 
 
@@ -572,6 +650,10 @@ def _hebrew_findings(found):
             out.append("למנעול אין קוד")
         elif "machine" in f:
             out.append("מכונה מצוירת לא מראה בדיוק את הפתרון, ולכן לא צירפתי אותה")
+        elif "cannot show" in f:
+            out.append("היו תווים שההדפסה לא מציגה")
+        elif "figure" in f:
+            out.append("תרשים מצויר לא היה תקין או הסגיר את הפתרון, ולכן לא צירפתי אותו")
     return "; ".join(dict.fromkeys(out)) + ". כדאי לבדוק בעורך."
 
 
@@ -623,6 +705,7 @@ def _save_experience(idea, data):
                 quantity = Decimal("1")
             StationMaterial.objects.create(station=station, material=material, quantity=quantity, note=_clip(use.get("note"), 200, True))
         _save_machine(exp, station, s.get("machine"), station.solution, station.contribution)
+        _save_figures(station, s.get("figures"))
     lock = data.get("lock") if isinstance(data.get("lock"), dict) else {}
     lock_row = FinalLock.objects.create(experience=exp, **{f: _clip(lock.get(f), 200 if one else 4000, one) for f, one in LOCK_FIELDS.items()})
     _save_machine(exp, None, lock.get("machine"), lock_row.final_code)
@@ -644,9 +727,54 @@ def _save_machine(exp, station, given, *expected):
                                     title=machines.MACHINES[key].title, order=order)
 
 
+def _save_figures(station, given):
+    """The figures the model gave a station, saved only when clean and
+    telling nothing of the answer; the rest are left out (findings said so)."""
+    order = 0
+    for key, params, errors in figure_list(given):
+        if errors or figure_tells(key, params, station.solution):
+            continue
+        order += 1
+        Figure.objects.create(station=station, key=key, params=params, order=order)
+
+
+def last_proposal(idea, upto=None):
+    """The state of the model's last proposal, in words, so the model
+    answers "I don't see it" with facts and not with a guess."""
+    rows = idea.messages.filter(role=IdeaMessage.AI, changes__isnull=False)
+    if upto is not None:
+        rows = rows.filter(pk__lt=upto.pk)
+    last = rows.order_by("-pk").first()
+    if last is None or not last.changes:
+        return "none yet."
+    state = {IdeaMessage.APPLIED: "APPLIED by the teacher: it is in the challenge now",
+             IdeaMessage.PENDING: "still WAITING for the teacher's click: not in the challenge",
+             IdeaMessage.DECLINED: "DECLINED by the teacher: not in the challenge"}.get(last.changes_state, last.changes_state)
+    return state + ". It changed: " + "; ".join(str(c.get("label", "")) for c in last.changes) + "."
+
+
+def _summary(before, after):
+    """A text change in one line: how many lines came and went, and the first."""
+    old = [line.strip() for line in str(before or "").splitlines() if line.strip()]
+    new = [line.strip() for line in str(after or "").splitlines() if line.strip()]
+    added = [line for line in new if line not in old]
+    removed = [line for line in old if line not in new]
+    if not added and not removed:
+        return "ללא שינוי בתוכן"
+    bits = []
+    if added:
+        bits.append("שורה חדשה אחת" if len(added) == 1 else f"{len(added)} שורות חדשות")
+    if removed:
+        bits.append("שורה אחת הוסרה" if len(removed) == 1 else f"{len(removed)} שורות הוסרו")
+    first = (added or removed)[0]
+    return ", ".join(bits) + " · " + (first[:80] + ("…" if len(first) > 80 else ""))
+
+
 def _edit_turn(msg, idea):
     exp = idea.experience
-    system = EDIT_SYSTEM.replace("{machines}", machines.catalogue_for_prompt()).replace("{current}", current_json(exp))
+    system = (EDIT_SYSTEM.replace("{machines}", machines.catalogue_for_prompt())
+              .replace("{figures}", figures.catalogue_for_prompt())
+              .replace("{current}", current_json(exp)).replace("{last}", last_proposal(idea, msg)))
     raw, usage = _call(IdeaMessage.EDIT, msg.model, history(idea, system, upto=msg))
     _log_usage(msg, msg.model, usage)
     data = parse(raw)
@@ -670,16 +798,29 @@ def clean_change(c, exp):
     station = stations[n - 1] if n and n <= len(stations) else None
     if target == "experience" and c.get("field") in EXPERIENCE_FIELDS:
         f = c["field"]
-        return {"target": target, "field": f, "label": FIELD_LABELS[f], "before": getattr(exp, f),
-                "value": _clip(c.get("value"), 160 if f == "tagline" else 6000, EXPERIENCE_FIELDS[f])}
+        value = _clip(c.get("value"), 160 if f == "tagline" else 6000, EXPERIENCE_FIELDS[f])
+        return {"target": target, "field": f, "label": FIELD_LABELS[f], "before": getattr(exp, f), "value": value,
+                "summary": value if EXPERIENCE_FIELDS[f] else _summary(getattr(exp, f), value)}
     if target == "station" and station and c.get("field") in STATION_FIELDS:
         f = c["field"]
+        value = _clip(c.get("value"), 200 if STATION_FIELDS[f] else 6000, STATION_FIELDS[f])
         return {"target": target, "station": n, "field": f, "label": f"תחנה {n}: {FIELD_LABELS[f]}",
-                "before": getattr(station, f), "value": _clip(c.get("value"), 200 if STATION_FIELDS[f] else 6000, STATION_FIELDS[f])}
+                "before": getattr(station, f), "value": value,
+                "summary": value if STATION_FIELDS[f] else _summary(getattr(station, f), value)}
     if target == "hints" and station and isinstance(c.get("value"), list):
         return {"target": target, "station": n, "label": f"תחנה {n}: רמזים",
                 "before": "\n".join(h.text for h in station.hints.all()),
                 "value": [_clip(h, 1000) for h in c["value"] if str(h).strip()][:5]}
+    if target == "figures" and station and isinstance(c.get("value"), list):
+        kept = [(k, p) for k, p, e in figure_list(c["value"]) if not e and not figure_tells(k, p, station.solution)]
+        if c["value"] and not kept:
+            return None
+        before = "; ".join(f.described for f in station.figures.all())
+        if not kept and not before:
+            return None
+        return {"target": target, "station": n, "label": f"תחנה {n}: תרשימים מצוירים", "before": before,
+                "value": [{"key": k, **p} for k, p in kept],
+                "shown": " | ".join(f"{figures.FIGURES[k].label}: {figures.FIGURES[k].describe(p)}" for k, p in kept) or "להסיר את התרשימים"}
     if target == "machine" and (station or str(c.get("station")) == "0"):
         value = c.get("value")
         rows = list(exp.printables.filter(station=station, generator__in=list(machines.MACHINES)))
@@ -699,8 +840,10 @@ def clean_change(c, exp):
     if target == "lock" and c.get("field") in LOCK_FIELDS:
         f = c["field"]
         lock = FinalLock.objects.filter(experience=exp).first()
-        return {"target": target, "field": f, "label": f"המנעול: {FIELD_LABELS[f]}",
-                "before": getattr(lock, f) if lock else "", "value": _clip(c.get("value"), 200 if LOCK_FIELDS[f] else 4000, LOCK_FIELDS[f])}
+        before = getattr(lock, f) if lock else ""
+        value = _clip(c.get("value"), 200 if LOCK_FIELDS[f] else 4000, LOCK_FIELDS[f])
+        return {"target": target, "field": f, "label": f"המנעול: {FIELD_LABELS[f]}", "before": before, "value": value,
+                "summary": value if LOCK_FIELDS[f] else _summary(before, value)}
     return None
 
 
@@ -732,6 +875,11 @@ def apply_changes(msg):
             lock, _made = FinalLock.objects.get_or_create(experience=exp)
             setattr(lock, c["field"], c["value"])
             lock.save(update_fields=[c["field"]])
+        elif c["target"] == "figures":
+            s = stations[c["station"] - 1]
+            s.figures.all().delete()
+            for i, (key, params, _errors) in enumerate(figure_list(c["value"]), start=1):
+                Figure.objects.create(station=s, key=key, params=params, order=i)
         elif c["target"] == "machine":
             station = stations[c["station"] - 1] if c["station"] else None
             exp.printables.filter(station=station, generator__in=list(machines.MACHINES)).delete()
