@@ -15,6 +15,8 @@
         </div>
         <h1 class="a360-h1" dir="auto">{% if r.title %}{{ r.title }} {% endif %}{{ r.name_he }}</h1>
         <div class="a360-mute a360-sub a360-sub-row">{% if r.name_en %}<span dir="ltr">{{ r.name_en }}</span>{% endif %}{% if r.position %}<span dir="auto">{{ r.position }}</span>{% endif %}</div>
+        {# I.3: where it is confirmed that the person is here now #}
+        <p class="a360-mute a360-small a360-affil">{% if r.affiliation_source %}השיוך למוסד אומת ב<a href="{{ r.affiliation_url }}" rel="noopener">{{ r.get_affiliation_source_display }}</a>{% if r.affiliation_as_of %}, {{ r.affiliation_as_of|date:"m.Y" }}{% endif %}.{% else %}השיוך למוסד עוד לא אומת ממקור רשמי.{% endif %}</p>
         {% if r.focus %}<p class="a360-lede a360-narrow" dir="auto">{{ r.focus }}</p>{% elif r.areas %}<p class="a360-lede a360-narrow" dir="auto">{{ r.areas }}</p>{% endif %}
         {% if r.bio %}<div class="a360-prose a360-narrow a360-bio" dir="auto">{{ r.bio|a360_md }}</div>{% endif %}
         {% if thin %}<p class="a360-mute a360-narrow">על {{ r.name_he }} יש כאן בינתיים רק את השורות שלמעלה. כשייאסף עוד, הוא יופיע כאן עם המקור והתאריך שלו.</p>{% endif %}

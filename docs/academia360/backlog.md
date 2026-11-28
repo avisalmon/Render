@@ -22,6 +22,7 @@
 | H. Leader's assistant | Policies, building the request, readiness view, KPI guidance | planned |
 | **I.1 The first research pass** | The 12 empty institutions filled by public research, every fact with its link, landed by `load_research` | LIVE 2026-11-27 22:40 |
 | **I.2 The recheck of every institution** | All 36 rechecked against public sources: corrections by row id, removals, more researchers (441 to 780), OpenAlex numbers in one central pass | LIVE 2026-11-28 10:25 (train T1128-101620; 9,183 rows replicated, 649 removed rows mirrored) |
+| **I.3 Formal sources for researchers** | Who works where confirmed from the university's official research portal (Pure, by OAI-PMH), the person's ORCID record, or a staff page on the institution's site; the page says which, with the link and date. Numbers from OpenAlex by exact ORCID | built in dev 2026-11-28: 598 of 772 confirmed (portal 255, ORCID 225, staff page 118), numbers 557 to 618, 2 wrong-person profiles replaced |
 | I. Enrichment at scale | Agent runs as a routine, health view | planned |
 | J. Later | Mail bot, scheduler, English, open data | planned |
 
@@ -290,6 +291,33 @@ empty); recheck of the other 23 is still open.
 | I.1 Load and land | loader + command, review pass, land in dev, render every page | lands with source and drops what does not fit; a second run adds nothing and keeps an admin edit; coverage reads rich and the command records a run; one name at two institutions gets two addresses | built in dev 2026-11-27 evening; 4 tests |
 | I.1b OpenAlex backfill | publications and metrics for people the agents could not reach, by stored OpenAlex id or a sure affiliation match | | done inside I.2 (the central OpenAlex pass) |
 
+
+## I.3 Formal sources for researchers
+
+Avi, 2026-11-28: "Don't we have a better formal source? ... Figure it out
+and get reliable info."
+
+- Seven universities (Tel Aviv, Technion, Hebrew U, Ben-Gurion, Haifa,
+  Bar-Ilan, Ariel) run an official Elsevier Pure portal. Its pages sit
+  behind a bot check, but its OAI-PMH endpoint is the machine interface it
+  offers for harvesting: the persons set is the official roster with each
+  person's profile link. 254 of our 272 university researchers are on it.
+  Some rosters are partial (the Technion's lists 595 people), so absence
+  proves nothing and hides nobody.
+- ORCID (public API, no key): a name search must give exactly one record
+  at this institution, or the stored ORCID link is used; then its
+  employments must show a current position there (no end year, or one in
+  the future).
+- A stored staff link on the institution's own domain counts only if the
+  page loads now and names the person (certificate checking stays on).
+- Numbers: OpenAlex asked by exact ORCID (50 per request). Two profiles an
+  earlier name match had taken were another person and were replaced.
+- `Researcher.affiliation_source / _url / _as_of` (migration 0010),
+  `academia360/affiliation.py`, `manage.py confirm_affiliations`, link
+  kind `portal`. A stronger source is never downgraded.
+- Not confirmed by any source: 174, mostly at colleges with no portal and
+  few ORCID records; listed for review, nothing hidden. Four people whose
+  ORCID says the position ended in 2025: for review.
 
 ## I.2 The recheck of every institution
 
