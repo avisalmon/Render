@@ -51,10 +51,13 @@ def register_fonts():
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
-    if "Heebo" not in pdfmetrics.getRegisteredFontNames():
-        pdfmetrics.registerFont(TTFont("Heebo", str(FONT_REGULAR)))
-        pdfmetrics.registerFont(TTFont("Heebo-Bold", str(FONT_BOLD)))
-        pdfmetrics.registerFont(TTFont("Symbols", str(FONT_SYMBOLS)))
+    # Each font on its own: another app's PDF code may have registered
+    # "Heebo" already in this process (the registry is global), and the
+    # symbols font must still get in.
+    names = pdfmetrics.getRegisteredFontNames()
+    for name, path in (("Heebo", FONT_REGULAR), ("Heebo-Bold", FONT_BOLD), ("Symbols", FONT_SYMBOLS)):
+        if name not in names:
+            pdfmetrics.registerFont(TTFont(name, str(path)))
 
 
 _COVERAGE = {}

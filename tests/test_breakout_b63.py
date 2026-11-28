@@ -99,6 +99,22 @@ def test_arrows_and_box_lines_print_through_the_symbols_font_and_the_rest_is_nam
     assert b"DejaVuSans" in buffer.getvalue()
 
 
+def test_the_symbols_font_gets_in_even_when_another_app_registered_heebo_first(db):
+    """The font registry is one per process; exo and academia360 register
+    "Heebo" themselves. The train's full run had them first, and the
+    symbols font was never registered (T1128-190926)."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    pdfmetrics._fonts.pop("Symbols", None)
+    toolkit._COVERAGE.clear()
+    if "Heebo" not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont("Heebo", str(toolkit.FONT_REGULAR)))
+    assert "Symbols" not in pdfmetrics.getRegisteredFontNames()
+    assert [f for f, _s in toolkit.runs("א ← ב")] == ["Heebo", "Symbols", "Heebo"]
+    assert "Symbols" in pdfmetrics.getRegisteredFontNames()
+
+
 def test_a_station_text_made_of_arrows_prints_them_and_the_checklist_names_what_cannot_print(maya):
     exp, s = _own(maya, puzzle_text="[א גלויה] ── 3 צעדים קדימה ──> [ד מוצפנת]\n│ 1 │ 0 │")
     pdf = kit.compose(exp, 1).pdf()
