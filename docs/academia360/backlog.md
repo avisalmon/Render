@@ -22,7 +22,7 @@
 | H. Leader's assistant | Policies, building the request, readiness view, KPI guidance | planned |
 | **I.1 The first research pass** | The 12 empty institutions filled by public research, every fact with its link, landed by `load_research` | LIVE 2026-11-27 22:40 |
 | **I.2 The recheck of every institution** | All 36 rechecked against public sources: corrections by row id, removals, more researchers (441 to 780), OpenAlex numbers in one central pass | LIVE 2026-11-28 10:25 (train T1128-101620; 9,183 rows replicated, 649 removed rows mirrored) |
-| **I.3 Formal sources for researchers** | Who works where confirmed from the university's official research portal (Pure, by OAI-PMH), the person's ORCID record, or a staff page on the institution's site; the page says which, with the link and date. Numbers from OpenAlex by exact ORCID | built in dev 2026-11-28: 598 of 772 confirmed (portal 255, ORCID 225, staff page 118), numbers 557 to 618, 2 wrong-person profiles replaced |
+| **I.3 Formal sources for researchers** | Who works where confirmed from the university's official research portal (Pure, by OAI-PMH), the person's ORCID record, or a staff page on the institution's site; the page says which, with the link and date. Numbers from OpenAlex by exact ORCID | LIVE 2026-11-28 (train T1128-161555, production replicated and mirrored): 598 of 772 confirmed (portal 255, ORCID 225, staff page 118), numbers 557 to 618, 2 wrong-person profiles replaced |
 | I. Enrichment at scale | Agent runs as a routine, health view | planned |
 | J. Later | Mail bot, scheduler, English, open data | planned |
 
