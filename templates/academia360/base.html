@@ -17,6 +17,8 @@
 </head>
 <body class="a360" data-signed-in="{% if user.is_authenticated %}1{% endif %}">
   {# The pilot banner (spec 4.10): every page, every role, never dismissable. #}
+  {# Avi 2026-11-28: on desktop the pilot line and the menu stick to the top together #}
+  <div class="a360-top">
   <div class="a360-pilot" id="a360-pilot" role="note">אתר פיילוט שנבנה על ידי אבי סלמון · אינו אתר רשמי של הממשלה, מל״ג/ות״ת, אינטל או כל מוסד</div>
   <header class="a360-bar">
     <div class="a360-wrap a360-bar-in">
@@ -43,6 +45,7 @@
       </div>
     </div>
   </header>
+  </div>
 
   <main class="a360-main">
     {% if messages %}<div class="a360-flash" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
