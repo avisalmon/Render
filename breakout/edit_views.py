@@ -31,6 +31,7 @@ from .edit_forms import (
     StoryForm,
 )
 from .models import Experience, Hint, MaterialRequest, Printable, Station, StationMaterial
+from .sheets import machines
 
 STEPS = [
     ("about", "אודות"),
@@ -83,6 +84,19 @@ def checklist(exp):
     add(not no_materials, False, "חומרים בכל תחנה" + (": חסרים ב" + ", ".join(s.name for s in no_materials) if no_materials else ""))
     add(bool(lock and lock.final_code), False, "מנעול סופי עם קוד")
     add(bool(exp.teacher_notes), False, "הערות הכנה למורה")
+    # The drawn machines (B.6.2): what a solved machine shows must be what
+    # the station (or the lock) expects. Listed only when there are machines.
+    by_pk = {s.pk: s for s in stations}
+    rows = [p for p in exp.printables.all() if p.generator in machines.MACHINES]
+    if rows:
+        off = []
+        for p in rows:
+            s = by_pk.get(p.station_id)
+            if s is not None and not machines.matches(p.generator, p.params, s.solution, s.contribution):
+                off.append(s.name)
+            elif s is None and not machines.matches(p.generator, p.params, lock.final_code if lock else ""):
+                off.append("המנעול הסופי")
+        add(not off, False, "המכונות המצוירות מראות את הפתרון" + (": לא תואם ב" + ", ".join(off) if off else ""))
     can_publish = all(i["ok"] for i in items if i["blocking"])
     return items, can_publish
 
@@ -221,6 +235,7 @@ def station(request, slug, pk):
         exp, "stations", form=form, station=row,
         hint_form=HintForm(), material_form=StationMaterialForm(), request_form=MaterialRequestForm(),
         printable_form=PrintableForm(), open_requests=requests_open,
+        station_machines=[machines.MACHINES[k] for k in machines.STATION_MACHINES], machine_keys=machines.STATION_MACHINES,
     ))
 
 
@@ -358,7 +373,8 @@ def lock(request, slug):
         touch(exp)
         messages.success(request, "המנעול נשמר.")
         return redirect("breakout:edit", exp.slug)
-    return render(request, "breakout/edit/lock.html", _ctx(exp, "lock", form=form))
+    lock_machine = exp.printables.filter(station__isnull=True, generator="m_lock").first()
+    return render(request, "breakout/edit/lock.html", _ctx(exp, "lock", form=form, lock_machine=lock_machine))
 
 
 @access.signed_in

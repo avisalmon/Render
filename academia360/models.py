@@ -451,6 +451,13 @@ class Researcher(Row):
     photo = models.ImageField(upload_to="academia360/researchers/", blank=True)
     bio = models.TextField(blank=True)
     verified = models.BooleanField(default=True)
+    # I.3: where it is confirmed that the person is at this institution now, strongest first
+    PORTAL, ORCID, STAFF = "portal", "orcid", "staff"
+    AFFILIATION_SOURCES = [(PORTAL, "פורטל המחקר הרשמי של המוסד"), (ORCID, "רשומת ORCID של החוקר"),
+                           (STAFF, "דף הסגל באתר המוסד")]
+    affiliation_source = models.CharField(max_length=8, choices=AFFILIATION_SOURCES, blank=True)
+    affiliation_url = models.URLField(blank=True)
+    affiliation_as_of = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["institution_id", "-is_leading", "name_he"]
@@ -482,8 +489,8 @@ class ResearcherLink(Row):
     CIRCLE = PUBLIC
     INSTITUTION_PATH = "researcher__institution"
 
-    KINDS = [("scholar", "Google Scholar"), ("orcid", "ORCID"), ("dblp", "DBLP"), ("homepage", "דף אישי"),
-             ("other", "אחר")]
+    KINDS = [("portal", "פורטל המחקר"), ("scholar", "Google Scholar"), ("orcid", "ORCID"), ("dblp", "DBLP"),
+             ("homepage", "דף אישי"), ("other", "אחר")]
 
     researcher = models.ForeignKey(Researcher, on_delete=models.CASCADE, related_name="links")
     kind = models.CharField(max_length=12, choices=KINDS)

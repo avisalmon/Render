@@ -69,7 +69,8 @@ def _as(user):
 
 
 def test_every_sheet_is_registered_fits_the_page_and_says_something():
-    assert sorted(sheets.keys()) == sorted(ALL_SHEETS)
+    assert sorted(k for k in sheets.keys() if not sheets.is_machine(k)) == sorted(ALL_SHEETS)
+    assert sorted(k for k in sheets.keys() if sheets.is_machine(k)) == ["m_cards", "m_grille", "m_lock", "m_wheel"]  # B.6.2
     for key in ALL_SHEETS:
         sheet = sheets.get(key)
         assert sheet.fits(), f"{key} draws outside the printable area: {sheet.bounds()}"

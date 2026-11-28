@@ -89,6 +89,10 @@ img { max-width: 100%; height: auto; display: block; }
 .br-tag--published { background: var(--br-green); color: #fff; }
 .br-tag--creator { background: var(--br-blue); color: #fff; }
 .br-tag--curator { background: var(--br-ink); color: #fff; }
+.br-tag--warn { background: var(--br-note); color: var(--br-ink); }
+.br-machine-state { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; }
+.br-machines { display: grid; gap: 10px; margin-top: 10px; }
+.br-machine-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .br-flag { display: inline-block; padding: 2px 10px; background: var(--br-note); box-shadow: 2px 2px 0 var(--br-note-shadow); font-weight: 700; font-size: .85rem; transform: rotate(-2deg); margin-bottom: 6px; }
 .br-chips { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .br-chips li { padding: 2px 10px; border: 1.5px solid var(--br-ink-soft); border-radius: 999px; font-size: .85rem; color: var(--br-ink-soft); background: var(--br-paper); }

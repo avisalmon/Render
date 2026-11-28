@@ -17,6 +17,59 @@ Newest first.
 
 ---
 
+## PM-122 · 2026-11-28 · breakout B.6.2 (the machine library): a guard for a rare case was tested where the case never happened (sprint end)
+
+**What happened.** The cards machine prints its cards shuffled and has a
+guard: if the shuffle comes out in the right order, it moves the cards.
+Breaking each rule on purpose before calling the tests done, removing
+that guard left every test green. The test shuffled one fixed seed per
+card count, and none of them happened to come out in order, so the guard
+was never used. The new test runs 200 seeds of three cards (in order one
+time in six), and fails without the guard. Also this sprint: an edit
+script passed through a shell heredoc turned a `\n` inside a string into
+a real line break in a test file (mistake 75, again); it was seen at once
+in the diff and fixed with the editor.
+
+**Why the process let it.** The perturbation step (mistakes 4 and 5)
+caught it, which is what it is for. The test itself was written from the
+rule ("never in order") without asking how often the case the guard
+handles actually happens in the inputs the test uses.
+
+**Rule.** A guard for a rare case (a random result that must not happen,
+a collision, an empty pick) is tested with inputs where the case does
+happen: enough seeds that it happens many times over, or an input built
+to force it. Then remove the guard once and watch the test fail.
+
+- Here: `docs/building_an_app.md` (mistake 97), `tests/test_breakout_b62.py`.
+- BKM: 9fd954b
+
+---
+
+## PM-121 · 2026-11-28 · Academia360 I.3: formal sources for who works where (sprint end)
+
+**What happened.** Avi asked for a formal source behind the researchers.
+The universities' official research portals block automated page reads,
+but each offers a standard harvesting interface (OAI-PMH) that returns
+its official person roster. ORCID's public API gives a person's
+employments with years. Matching the numbers by exact ORCID showed that
+two earlier name matches had taken another person's profile.
+
+**Why the process let it.** The recheck matched external records by name,
+and treated a staff page an agent once opened as proof forever.
+
+**Rule.** (a) Before scraping a site, look for the machine interface it
+publishes for harvesting (OAI-PMH, a public API) and use that. (b) A
+partial official list proves presence, never absence: it confirms, it does
+not hide. (c) Records about a person are matched by a registry id (ORCID)
+when one exists, and the page says which source confirmed the fact and
+when.
+
+- Here: `docs/building_an_app.md` (mistake 96), `academia360/affiliation.py`,
+  `tests/test_academia360_i3.py`, `docs/academia360/backlog.md` (I.3).
+- BKM: 7067917
+
+---
+
 ## PM-120 · 2026-11-28 · Academia360: five duplicate researchers reached production with the I.2 recheck
 
 **What happened.** Right after the recheck went live, while applying Avi's

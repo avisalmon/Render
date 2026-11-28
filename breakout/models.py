@@ -312,6 +312,10 @@ class Printable(models.Model):
     # (breakout/sheets): the row says which sheet, the code draws it.
     file = models.FileField(upload_to=printable_path, storage=private_storage, blank=True)
     generator = models.CharField(max_length=40, blank=True)
+    # A machine's content (B.6.2, sheets/machines.py): the message a wheel
+    # enciphers, the cards, the hidden word, the lock's code. Only ever
+    # written through machines.clean; the flagship's own sheets leave it {}.
+    params = models.JSONField(default=dict, blank=True)
     page_count = models.PositiveSmallIntegerField(default=1)
     width_px = models.PositiveIntegerField(null=True, blank=True)
     height_px = models.PositiveIntegerField(null=True, blank=True)

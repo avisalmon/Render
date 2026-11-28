@@ -218,8 +218,29 @@ class StationMaterialViewSet(ChildOfExperience):
 class PrintableSerializer(serializers.ModelSerializer):
     class Meta:
         model = Printable
-        fields = ["id", "experience", "station", "kind", "title", "file", "generator", "page_count", "width_px", "height_px", "order", "uploaded_at"]
-        read_only_fields = ["generator", "width_px", "height_px", "uploaded_at"]
+        fields = ["id", "experience", "station", "kind", "title", "file", "generator", "params", "page_count", "width_px", "height_px", "order", "uploaded_at"]
+        read_only_fields = ["width_px", "height_px", "uploaded_at"]
+
+    def validate(self, data):
+        """A generator is a known sheet; a machine's params pass its own
+        clean (B.6.2), and anything else carries none."""
+        from . import sheets
+        from .sheets import machines
+
+        key = data.get("generator", getattr(self.instance, "generator", ""))
+        params = data.get("params", getattr(self.instance, "params", {}))
+        if key and sheets.REGISTRY.get(key) is None:
+            raise serializers.ValidationError({"generator": "No such sheet."})
+        if key in machines.MACHINES:
+            cleaned, errors = machines.clean(key, params)
+            if errors:
+                raise serializers.ValidationError({"params": errors})
+            data["params"] = cleaned
+            if machines.MACHINES[key].for_lock and data.get("station", getattr(self.instance, "station", None)):
+                raise serializers.ValidationError({"station": "The lock's machine belongs to the whole challenge."})
+        elif "params" in data and params:
+            raise serializers.ValidationError({"params": "Only a machine takes params."})
+        return data
 
 
 class PrintableViewSet(ChildOfExperience):

@@ -110,3 +110,12 @@ def test_the_doors_point_at_the_request(client, world):
     assert 'href="/academia360/join/?kind=leader"' in home and 'href="/academia360/join/?kind=committee"' in home
     login = client.get("/academia360/login/").content.decode()
     assert 'href="/academia360/join/"' in login
+
+
+def test_the_door_puts_google_first_and_tucks_the_password_away(client):
+    """Avi, 2026-11-28: sign in with Google, the email and password in the background."""
+    html = client.get("/academia360/login/").content.decode()
+    google, more, password = html.index("a360-google"), html.index("<details class=\"a360-more\""), html.index('type="password"')
+    assert google < more < password and "<details class=\"a360-more\" open" not in html
+    failed = client.post("/academia360/login/", {"username": "nobody@example.com", "password": "wrong"}).content.decode()
+    assert "<details class=\"a360-more\" open" in failed  # a failed password login shows the form open

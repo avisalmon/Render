@@ -25,7 +25,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import close_old_connections, transaction
-from django.db.models import Sum
+from django.db.models import Max, Sum
 from django.utils import timezone
 
 from . import text as text_tools
@@ -36,10 +36,12 @@ from .models import (
     Idea,
     IdeaMessage,
     Material,
+    Printable,
     Station,
     StationMaterial,
     Subject,
 )
+from .sheets import machines
 
 log = logging.getLogger(__name__)
 
@@ -151,15 +153,25 @@ BUILD_SYSTEM = textwrap.dedent(ABOUT + """
                      "mechanic": "decode|logic|find_the_error|order|sort|cipher|assemble|other",
                      "estimated_minutes": 8, "setup_notes": "what the teacher prepares, physically",
                      "hints": ["gentle", "clearer", "nearly the answer"],
-                     "materials": [{"name": "exact name from the catalogue", "quantity": 1, "note": "..."}]}],
+                     "materials": [{"name": "exact name from the catalogue", "quantity": 1, "note": "..."}],
+                     "machine": null or one machine from the library below}],
        "lock": {"description": "the physical lock", "code_rule": "how the pieces make the code",
                 "final_code": "the code", "final_message": "what the group finds when it opens",
-                "setup_notes": "..."}}
+                "setup_notes": "...", "machine": null or {"key": "m_lock", "code": "the final code"}}}
 
     Rules: exactly the agreed number of stations. Every station has a puzzle and an exact
     solution. The final code is the stations' contributions in station order, joined; say so in
     code_rule. Two or three hints per station, from gentle to nearly the answer. Materials only
     from this catalogue, by exact name: {materials}. Subjects only from: {subjects}.
+
+    Drawn machines: the app draws these cut-out sheets with your content, printed on card for
+    each group. Give a station a machine when it makes the station hands-on and fits the puzzle;
+    at most one per station; a station without one prints as text. What the group reads off a
+    solved machine must be the station's solution exactly (or its contribution). The machine's
+    content is the puzzle's material, so the puzzle_text tells the group what to do with it.
+    The library:
+{machines}
+    When the final code is 3 to 5 digits, give the lock the m_lock machine with that code.
 """).strip()
 
 EDIT_SYSTEM = textwrap.dedent(ABOUT + """
@@ -167,10 +179,14 @@ EDIT_SYSTEM = textwrap.dedent(ABOUT + """
     JSON, stations numbered from 1. Propose the changes that do what they ask; nothing changes
     until the teacher applies your proposal. If they only ask a question, answer with no changes.
     If a change breaks the chain from the stations' pieces to the final code, change the lock too.
+    A station's drawn machine (and the lock's, as station 0) is changed by giving it whole; what
+    a solved machine shows must stay the station's solution. The machine library:
+{machines}
 
     Answer JSON only, no fences:
       {"message": "what you say, in Hebrew",
        "changes": [{"target": "experience", "field": "title|tagline|story|teacher_notes", "value": "..."},
+                   {"target": "machine", "station": 2, "value": {"key": "...", ...its content} or null to remove it},
                    {"target": "station", "station": 2, "field": "name|story_text|puzzle_text|solution|solution_explained|contribution|setup_notes", "value": "..."},
                    {"target": "hints", "station": 2, "value": ["...", "..."]},
                    {"target": "lock", "field": "description|code_rule|final_code|final_message|setup_notes", "value": "..."}]}
@@ -194,19 +210,29 @@ FIELD_LABELS = {
 def build_system():
     materials = ", ".join(Material.objects.filter(is_active=True).values_list("name", flat=True)) or "(none)"
     subjects = ", ".join(f"{s} ({n})" for s, n in Subject.objects.values_list("slug", "name")) or "(none)"
-    return BUILD_SYSTEM.replace("{materials}", materials).replace("{subjects}", subjects)
+    return (BUILD_SYSTEM.replace("{materials}", materials).replace("{subjects}", subjects)
+            .replace("{machines}", machines.catalogue_for_prompt()))
+
+
+def _machine_of(rows, station_id):
+    """The first machine row of a station (or of the lock, station_id None)."""
+    for p in rows:
+        if p.station_id == station_id and p.generator in machines.MACHINES:
+            return {"key": p.generator, **p.params}
+    return None
 
 
 def current_json(exp):
     lock = FinalLock.objects.filter(experience=exp).first()
+    rows = list(exp.printables.all())
     return json.dumps({
         "title": exp.title, "tagline": exp.tagline, "story": exp.story, "teacher_notes": exp.teacher_notes,
         "stations": [{"n": i, "name": s.name, "story_text": s.story_text, "puzzle_text": s.puzzle_text,
                       "solution": s.solution, "solution_explained": s.solution_explained,
                       "contribution": s.contribution, "setup_notes": s.setup_notes,
-                      "hints": [h.text for h in s.hints.all()]}
+                      "hints": [h.text for h in s.hints.all()], "machine": _machine_of(rows, s.pk)}
                      for i, s in enumerate(exp.stations.all(), start=1)],
-        "lock": {f: getattr(lock, f) for f in LOCK_FIELDS} if lock else {},
+        "lock": {**({f: getattr(lock, f) for f in LOCK_FIELDS} if lock else {}), "machine": _machine_of(rows, None)},
     }, ensure_ascii=False)
 
 
@@ -313,7 +339,8 @@ def _stub(kind, items):
             "stations": [station("מצרים העתיקה", "4", "decode"), station("יוון", "2", "logic"),
                          station("ימי הביניים", "7", "assemble")],
             "lock": {"description": "מעטפה סגורה במנעול נייר", "code_rule": "הספרות של התחנות לפי הסדר",
-                     "final_code": "427", "final_message": "המכונה חוזרת לפעול!", "setup_notes": ""},
+                     "final_code": "427", "final_message": "המכונה חוזרת לפעול!", "setup_notes": "",
+                     "machine": {"key": "m_lock", "code": "427"}},
         }, ensure_ascii=False)
     return json.dumps({
         "message": "מצב הדגמה: הנה הצעה לשינוי אחד, אפשר להחיל או לוותר.",
@@ -473,7 +500,35 @@ def findings(data, idea):
         out.append("The lock has no final code.")
     elif pieces != code:
         out.append(f"The stations' contributions joined in order give {pieces!r}, but the final code is {code!r}.")
+    for i, s in enumerate(stations, start=1):
+        out += machine_findings(s.get("machine"), f"Station {i}", False, s.get("solution"), s.get("contribution"))
+    out += machine_findings(lock.get("machine"), "The lock", True, lock.get("final_code"))
     return out
+
+
+def machine_params(given, for_lock):
+    """(key, params, errors) for a machine as the model wrote it; (None, ...) when none."""
+    if not isinstance(given, dict) or not given.get("key"):
+        return None, {}, []
+    key = given.get("key")
+    cls = machines.MACHINES.get(key)
+    if cls is None or cls.for_lock != for_lock:
+        where = "lock" if for_lock else "station"
+        return key, {}, [f"there is no {where} machine {key!r}"]
+    params, errors = cls.clean({k: v for k, v in given.items() if k != "key"})
+    return key, params, errors
+
+
+def machine_findings(given, where, for_lock, *expected):
+    key, params, errors = machine_params(given, for_lock)
+    if key is None:
+        return []
+    if errors:
+        return [f"{where}'s machine: " + " ".join(errors)]
+    if not machines.matches(key, params, *expected):
+        shown = machines.MACHINES[key].answer(params)
+        return [f"{where}'s machine ({key}) shows {shown!r} when solved, which is not the solution {expected[0]!r}."]
+    return []
 
 
 def _build_turn(msg, idea):
@@ -515,6 +570,8 @@ def _hebrew_findings(found):
             out.append("מספר התחנות שונה ממה שסיכמנו")
         elif "no final code" in f:
             out.append("למנעול אין קוד")
+        elif "machine" in f:
+            out.append("מכונה מצוירת לא מראה בדיוק את הפתרון, ולכן לא צירפתי אותה")
     return "; ".join(dict.fromkeys(out)) + ". כדאי לבדוק בעורך."
 
 
@@ -565,8 +622,10 @@ def _save_experience(idea, data):
             except Exception:
                 quantity = Decimal("1")
             StationMaterial.objects.create(station=station, material=material, quantity=quantity, note=_clip(use.get("note"), 200, True))
+        _save_machine(exp, station, s.get("machine"), station.solution, station.contribution)
     lock = data.get("lock") if isinstance(data.get("lock"), dict) else {}
-    FinalLock.objects.create(experience=exp, **{f: _clip(lock.get(f), 200 if one else 4000, one) for f, one in LOCK_FIELDS.items()})
+    lock_row = FinalLock.objects.create(experience=exp, **{f: _clip(lock.get(f), 200 if one else 4000, one) for f, one in LOCK_FIELDS.items()})
+    _save_machine(exp, None, lock.get("machine"), lock_row.final_code)
     idea.experience = exp
     idea.state = Idea.BUILT
     idea.title = title
@@ -574,9 +633,20 @@ def _save_experience(idea, data):
     return exp, missing
 
 
+def _save_machine(exp, station, given, *expected):
+    """A machine the model gave, saved as a Printable only when its content
+    is clean and what it shows is what the station (or the lock) expects."""
+    key, params, errors = machine_params(given, station is None)
+    if key is None or errors or not machines.matches(key, params, *expected):
+        return None
+    order = (Printable.objects.filter(experience=exp).aggregate(m=Max("order"))["m"] or 0) + 1
+    return Printable.objects.create(experience=exp, station=station, generator=key, params=params, kind="cut_out",
+                                    title=machines.MACHINES[key].title, order=order)
+
+
 def _edit_turn(msg, idea):
     exp = idea.experience
-    system = EDIT_SYSTEM.replace("{current}", current_json(exp))
+    system = EDIT_SYSTEM.replace("{machines}", machines.catalogue_for_prompt()).replace("{current}", current_json(exp))
     raw, usage = _call(IdeaMessage.EDIT, msg.model, history(idea, system, upto=msg))
     _log_usage(msg, msg.model, usage)
     data = parse(raw)
@@ -610,6 +680,22 @@ def clean_change(c, exp):
         return {"target": target, "station": n, "label": f"תחנה {n}: רמזים",
                 "before": "\n".join(h.text for h in station.hints.all()),
                 "value": [_clip(h, 1000) for h in c["value"] if str(h).strip()][:5]}
+    if target == "machine" and (station or str(c.get("station")) == "0"):
+        value = c.get("value")
+        rows = list(exp.printables.filter(station=station, generator__in=list(machines.MACHINES)))
+        before = machines.MACHINES[rows[0].generator].describe(rows[0].params) if rows else ""
+        where = f"תחנה {n}: מכונה מצוירת" if station else "המנעול: מנעול מצויר"
+        if not value:
+            if not rows:
+                return None
+            return {"target": target, "station": n if station else 0, "label": where, "before": before,
+                    "value": None, "shown": "להסיר את המכונה"}
+        key, params, errors = machine_params(value, station is None)
+        if key is None or errors:
+            return None
+        cls = machines.MACHINES[key]
+        return {"target": target, "station": n if station else 0, "label": f"{where}: {cls.label}", "before": before,
+                "value": {"key": key, **params}, "shown": cls.describe(params)}
     if target == "lock" and c.get("field") in LOCK_FIELDS:
         f = c["field"]
         lock = FinalLock.objects.filter(experience=exp).first()
@@ -646,6 +732,14 @@ def apply_changes(msg):
             lock, _made = FinalLock.objects.get_or_create(experience=exp)
             setattr(lock, c["field"], c["value"])
             lock.save(update_fields=[c["field"]])
+        elif c["target"] == "machine":
+            station = stations[c["station"] - 1] if c["station"] else None
+            exp.printables.filter(station=station, generator__in=list(machines.MACHINES)).delete()
+            if c["value"]:
+                key, params, _errors = machine_params(c["value"], station is None)
+                order = (exp.printables.aggregate(m=Max("order"))["m"] or 0) + 1
+                Printable.objects.create(experience=exp, station=station, generator=key, params=params, kind="cut_out",
+                                         title=machines.MACHINES[key].title, order=order)
     msg.changes_state = IdeaMessage.APPLIED
     msg.save(update_fields=["changes_state"])
     touch(exp)

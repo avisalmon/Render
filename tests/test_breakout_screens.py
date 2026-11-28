@@ -139,7 +139,15 @@ def build_world():
         tagline="הקבוצה מפענחת שרשרת צפנים כדי לגלות מה הטכנולוגיה ממציאה בעוד חמישים שנה. " * 2,
         status=Experience.PUBLISHED, audience_from=5, audience_to=8, duration_minutes=60, difficulty=Experience.HARD,
     )
-    Station.objects.create(experience=second, order=1, name="הצופן הראשון", puzzle_text="א" * 40, solution="ב", estimated_minutes=10)
+    first = Station.objects.create(experience=second, order=1, name="הצופן הראשון", puzzle_text="א" * 40, solution="ב", estimated_minutes=10)
+    # A drawn machine (B.6.2) whose answer is not the station's: the warning state.
+    from breakout.models import Printable
+    from breakout.sheets import machines
+
+    cards, _errors = machines.clean("m_cards", {"cards": [
+        {"mark": "א", "text": "המצאת הגלגל"}, {"mark": "ב", "text": "הדפוס"},
+        {"mark": "ג", "text": "הטלפון"}, {"mark": "ד", "text": "האינטרנט"}], "instruction": "מהישן לחדש"})
+    Printable.objects.create(experience=second, station=first, generator="m_cards", params=cards, kind="cut_out", title="קלפים לגזירה וסידור")
     # Writing with AI (B.6), in stub mode: one conversation still talking, with
     # a sketch, and one built with a change proposal waiting.
     import io
@@ -181,6 +189,7 @@ def _screens(flagship, second):
 
     station = flagship.stations.order_by("order").first()
     talking, built = Idea.objects.get(state=Idea.TALKING), Idea.objects.get(state=Idea.BUILT)
+    machine = second.printables.get(generator="m_cards")
     return [
         ("login", None, "/breakout/login/"),
         ("signup", None, "/breakout/signup/"),
@@ -202,6 +211,10 @@ def _screens(flagship, second):
         ("edit-station", "avi", f"/breakout/x/{flagship.slug}/edit/stations/{station.pk}/"),
         ("edit-lock", "avi", f"/breakout/x/{flagship.slug}/edit/lock/"),
         ("edit-hub-thin", "dana", f"/breakout/x/{second.slug}/edit/"),
+        # The machine library (B.6.2): an existing machine, a new one, the lock's.
+        ("edit-machine", "dana", f"/breakout/x/{second.slug}/edit/stations/{machine.station_id}/machines/{machine.pk}/"),
+        ("edit-machine-new", "dana", f"/breakout/x/{second.slug}/edit/stations/{machine.station_id}/machines/new/?key=m_wheel"),
+        ("edit-lock-machine", "dana", f"/breakout/x/{second.slug}/edit/lock/machine/"),
         # Writing with AI (B.6).
         ("ideas", "dana", "/breakout/ideas/"),
         ("idea", "dana", f"/breakout/ideas/{talking.pk}/"),

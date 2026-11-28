@@ -98,6 +98,17 @@
   </details>
 </article>
 
+<article class="br-sheet" id="br-machines">
+  <h2 class="br-h2">מכונה מצוירת</h2>
+  <p class="br-small br-muted">דף גזירה שמצויר בשבילכם, עם התוכן של התחנה: אתם כותבים מה בתוכו, הדף מצייר את השאר.</p>
+  <div class="br-machines">
+    {% for m in station_machines %}
+      <a class="br-btn" href="{% url 'breakout:machine_new' exp.slug station.pk %}?key={{ m.key }}" id="br-machine-{{ m.key }}"><b>{{ m.label }}</b></a>
+      <p class="br-small br-muted">{{ m.summary }}</p>
+    {% endfor %}
+  </div>
+</article>
+
 <article class="br-sheet" id="br-printables">
   <h2 class="br-h2">דפים מצורפים ({{ station.printables.all|length }})</h2>
   <p class="br-small br-muted">דף גזירה, תמונה או עמוד מוכן להדפסה. תמונה (PNG/JPG) נכנסת לערכה המודפסת בעמוד שלם; PDF מוצע להורדה מעמוד האתגר.</p>
@@ -107,6 +118,7 @@
         <li class="br-row">
           <div class="br-row-main"><a class="br-row-title" href="{% url 'breakout:printable_file' p.pk %}" dir="auto">{{ p.title }}</a><span class="br-row-meta">{{ p.get_kind_display }}{% if p.generator %} · מצויר בקוד{% elif p.width_px %} · {{ p.width_px }}×{{ p.height_px }}{% else %} · {{ p.page_count }} עמודים{% endif %}</span></div>
           <div class="br-row-actions">
+            {% if p.generator in machine_keys %}<a class="br-btn br-btn--quiet" href="{% url 'breakout:machine_edit' exp.slug station.pk p.pk %}" aria-label="לערוך את {{ p.title }}">עריכה</a>{% endif %}
             <form method="post" action="{% url 'breakout:printable_delete' exp.slug station.pk p.pk %}" data-confirm="למחוק את הדף &quot;{{ p.title }}&quot;?">{% csrf_token %}<button type="submit" class="br-iconbtn br-iconbtn--danger" aria-label="למחוק את {{ p.title }}">✕</button></form>
           </div>
         </li>

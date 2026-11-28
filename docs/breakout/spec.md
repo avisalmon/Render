@@ -250,6 +250,37 @@ lock whose four key quarters line up only at the code. The shopping list
 counts the printed pages and the per-group tools (scissors, tape, glue, a
 split pin).
 
+**The machine library (B.6.2, Avi 2026-11-28: "Go" after B.6).** The
+flagship's sheets draw one challenge's content. A **machine** draws any
+challenge's: the content is the `Printable` row's `params`, the drawing is
+code (`breakout/sheets/machines.py`), one A4 card page each, with its own
+three or four numbered steps on the page. Four machines:
+
+- **גלגל צופן** (`m_wheel`): two discs with the 22 letters; the sheet prints
+  the message enciphered by a shift of 1 to 21 and, if the teacher wants,
+  the setting ("א of the small disc facing ד"). The plain message is never
+  printed.
+- **קלפים לגזירה וסידור** (`m_cards`): 3 to 12 cards, each a text and a mark
+  in the corner, printed in a fixed shuffle (never the right order). In the
+  right order the marks spell the answer.
+- **רשת אותיות וחלון** (`m_grille`): a 6 by 6 letter grid and a window card;
+  laid corner on corner, the windows show the answer's letters and no other.
+- **מנעול קומבינציה מנייר** (`m_lock`): the flagship's paper lock for any
+  code of 3 to 5 digits; the key's pieces fill its outline only at the code.
+  The lock's machine belongs to the whole challenge (no station).
+
+What a solved machine shows is checked against the station's solution (or
+its piece of the code) and the lock's against the final code: in the
+editor (a tag on the machine's page, an advice line on the review
+checklist), in the API (a machine's params pass its own clean, nothing
+else takes params), and in the AI build (a machine that does not match goes
+back to the model with the findings, and is left out if it still does not).
+Each machine refuses content it cannot draw right (too long, not Hebrew
+letters, the answer written on a card). The editor adds a machine from the
+station's page ("מכונה מצוירת") and the lock's page ("מנעול מצויר"); the
+chat proposes a machine like any other change. The sheets go in the card
+print with the other cut-outs.
+
 Hebrew PDF is made the way exo makes its download (ReportLab, the Heebo font
 from `static/fonts/`, python-bidi for shaping), in the app's own module
 (`breakout/kit.py`); exo's code is the reference, not an import (Rule 2).
@@ -454,9 +485,10 @@ listed in the chat, to be asked for through the material request.
 
 **Sketches are inspiration, not printouts.** The AI reads a sketch to
 understand the idea. The printed sheets are the station pages the kit
-already composes. Drawn cut-out sheets filled with new content (a decoder
-wheel with any alphabet, a paper lock for any code) are **B.6.2, the
-machine library**: today's sheets are drawn for the flagship only.
+already composes, plus the drawn machines the build chooses (B.6.2,
+chapter 4): the model gets the machine library in its prompt, may give a
+station one machine and the lock the paper lock, and its content is
+checked like the code chain.
 
 **Models and cost.** A fast model for the conversation
 (`BREAKOUT_CHAT_MODEL`, default `gpt-6.1-terra`) and a stronger one for
