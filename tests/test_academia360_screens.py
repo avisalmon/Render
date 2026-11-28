@@ -76,7 +76,10 @@ A11Y_JS = """() => {
     });
     if (!document.querySelector('main')) bad.push('no main');
     if (!document.querySelector('h1')) bad.push('no h1');
-    if (document.body.firstElementChild.className !== 'a360-pilot') bad.push('banner not first');
+    // the pilot line comes first; since 2026-11-28 it sits first inside the box that sticks on a desktop
+    const top = document.body.firstElementChild;
+    const first = top.className === 'a360-top' ? top.firstElementChild : top;
+    if (first.className !== 'a360-pilot') bad.push('banner not first');
     return bad;
 }"""
 
@@ -371,6 +374,7 @@ def _context(browser, live_server, who, width):
     if who:
         page = ctx.new_page()
         page.goto(f"{live_server.url}/academia360/login/", wait_until="domcontentloaded")
+        page.click("details.a360-more summary")  # the password is tucked behind Google (2026-11-28)
         page.fill('input[name="username"]', f"{who}@example.com")
         page.fill('input[name="password"]', PASSWORD)
         page.click("form.a360-form button[type=submit]")

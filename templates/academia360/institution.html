@@ -11,9 +11,12 @@
         <div class="a360-tags">
           <span class="a360-tag a360-tag-teal">{{ inst.get_kind_display }}</span>
           {% if inst.city %}<span class="a360-tag a360-tag-line" dir="auto">{{ inst.city }}</span>{% endif %}
+          {% if not inst.budgeted_by_vatat %}<span class="a360-tag a360-tag-red">לא מתוקצב על ידי ות״ת</span>{% endif %}
         </div>
         <h1 class="a360-h1" dir="auto">{{ inst.name_he }}</h1>
         <div class="a360-mute a360-small a360-sub a360-sub-row">{% if inst.name_en %}<span dir="ltr">{{ inst.name_en }}</span>{% endif %}{% if inst.founded %}<span>נוסד {{ inst.founded }}</span>{% endif %}{% if inst.website %}<a href="{{ inst.website }}" rel="noopener" dir="ltr">{{ inst.website|cut:"https://"|cut:"http://"|cut:"www."|cut:"/" }}</a>{% endif %}</div>
+        {# I.4 (Avi, 2026-11-28): no category of its own, one honest sentence #}
+        {% if not inst.budgeted_by_vatat %}<p class="a360-small a360-outside">המוסד מוכר על ידי <a href="https://che.org.il/institutions/" rel="noopener">המועצה להשכלה גבוהה</a> אך אינו מתוקצב על ידי ות״ת, ולכן אינו חלק מתכנית אקדמיה 360. הוא מוצג כאן כדי שהתמונה של ההשכלה הגבוהה בישראל תהיה שלמה.</p>{% endif %}
         {% if inst.tagline %}<p class="a360-tagline" dir="auto">{{ inst.tagline }}</p>{% endif %}
         {% if inst.identity %}
         <p class="a360-lede a360-identity" dir="auto">{{ inst.identity }}</p>

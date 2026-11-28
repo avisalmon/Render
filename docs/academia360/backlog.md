@@ -22,6 +22,7 @@
 | H. Leader's assistant | Policies, building the request, readiness view, KPI guidance | planned |
 | **I.1 The first research pass** | The 12 empty institutions filled by public research, every fact with its link, landed by `load_research` | LIVE 2026-11-27 22:40 |
 | **I.2 The recheck of every institution** | All 36 rechecked against public sources: corrections by row id, removals, more researchers (441 to 780), OpenAlex numbers in one central pass | LIVE 2026-11-28 10:25 (train T1128-101620; 9,183 rows replicated, 649 removed rows mirrored) |
+| **I.4 Institutions outside the program** | The 10 institutions the CHE recognizes and ות"ת does not budget (Reichman, Ono, Netanya, Sha'arei Mishpat, Law and Business, Peres, the Israel Academic College, Shalem, Schechter, and the College of Management already here), shown with a red asterisk in the list and a red tag and one sentence on their page; no category of their own (Avi). Home's "who takes part", its count and the door to join list budgeted institutions only | built in dev 2026-11-28 |
 | **I.3 Formal sources for researchers** | Who works where confirmed from the university's official research portal (Pure, by OAI-PMH), the person's ORCID record, or a staff page on the institution's site; the page says which, with the link and date. Numbers from OpenAlex by exact ORCID | LIVE 2026-11-28 (train T1128-161555, production replicated and mirrored): 598 of 772 confirmed (portal 255, ORCID 225, staff page 118), numbers 557 to 618, 2 wrong-person profiles replaced |
 | I. Enrichment at scale | Agent runs as a routine, health view | planned |
 | J. Later | Mail bot, scheduler, English, open data | planned |
@@ -291,6 +292,26 @@ empty); recheck of the other 23 is still open.
 | I.1 Load and land | loader + command, review pass, land in dev, render every page | lands with source and drops what does not fit; a second run adds nothing and keeps an admin edit; coverage reads rich and the command records a run; one name at two institutions gets two addresses | built in dev 2026-11-27 evening; 4 tests |
 | I.1b OpenAlex backfill | publications and metrics for people the agents could not reach, by stored OpenAlex id or a sure affiliation match | | done inside I.2 (the central OpenAlex pass) |
 
+
+## I.4 Institutions outside the program
+
+Avi, 2026-11-28: find the academic institutions ות"ת does not budget, like
+Reichman; then: "not a category, maybe an asterisk or red, and say it on
+the institution page".
+
+- The list: the CHE institutions page marks each "מוסדות לא מתוקצבים"; CHE
+  table 8 for 2024/25 lists the same 10 (58,833 students); the Knesset
+  Research Center (2022) and Kohelet (2023) count 10 as well.
+- Left out on purpose: the 14 colleges of education the Ministry of
+  Education budgets (public, not private), foreign branches (the CHE says
+  they are not Israeli institutions), and closed or merged ones (Or Yehuda,
+  Society and the Arts, Carmel, Lander, WIZO Haifa).
+- Each new institution: identity paragraph, tagline, city and map pin
+  (approximate), website, founding year (secondary sources), and the
+  2024/25 student numbers from CHE table 8 as InstitutionMetric rows.
+  The College of Management's numbers brought to 2024/25 too.
+- No model change: `Institution.budgeted_by_vatat` already existed.
+  Tests: `tests/test_academia360_i4.py`.
 
 ## I.3 Formal sources for researchers
 

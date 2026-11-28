@@ -27,7 +27,8 @@
       var colour = r.applied ? (COLOURS[r.kind] || "#323435") : "#B7BABA";
       var m = L.circleMarker([r.lat, r.lng], { radius: 8, color: "#fff", weight: 2, fillColor: colour, fillOpacity: 0.95 }).addTo(map);
       var city = r.city ? " · " + r.city : "";
-      m.bindPopup('<a href="' + r.url + '">' + r.name + "</a>" + city + (r.applied ? "" : "<br><small>לא ניגש למחזור תשפ״ה</small>"));
+      m.bindPopup('<a href="' + r.url + '">' + r.name + "</a>" + (r.budgeted === false ? '<span class="a360-star">*</span>' : "") + city
+        + (r.budgeted === false ? "<br><small>אינו מתוקצב על ידי ות״ת</small>" : (r.applied ? "" : "<br><small>לא ניגש למחזור תשפ״ה</small>")));
       m.on("mouseover", function () { m.setRadius(11); }).on("mouseout", function () { m.setRadius(8); });
       bounds.push([r.lat, r.lng]);
     });
