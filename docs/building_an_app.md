@@ -1859,3 +1859,16 @@ what that renderer can show: a coverage check against the font, a
 fallback for what is common (a symbols font, run by run), a named
 warning for what remains, and a test that renders the awkward
 characters and reads the result back.
+
+### 100. A process-wide registry is tested with the neighbours already there
+
+breakout registered its symbols font inside "if Heebo is not registered
+yet". Alone, green; on the train's full run exo had registered Heebo
+first, the symbols font never got in, six tests failed (PM-124).
+
+**The rule.** Code that writes to a registry shared by the whole process
+(fonts, signal handlers, codecs, module-level caches) registers each item
+on its own, never behind "if the first one is missing", and has a test
+that fills the registry the way a neighbour would before calling it. A
+sprint that touches such a global runs the neighbours' tests before the
+train does.
