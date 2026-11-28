@@ -22,7 +22,7 @@
 | H. Leader's assistant | Policies, building the request, readiness view, KPI guidance | planned |
 | **I.1 The first research pass** | The 12 empty institutions filled by public research, every fact with its link, landed by `load_research` | LIVE 2026-11-27 22:40 |
 | **I.2 The recheck of every institution** | All 36 rechecked against public sources: corrections by row id, removals, more researchers (441 to 780), OpenAlex numbers in one central pass | LIVE 2026-11-28 10:25 (train T1128-101620; 9,183 rows replicated, 649 removed rows mirrored) |
-| **I.4 Institutions outside the program** | The 10 institutions the CHE recognizes and ות"ת does not budget (Reichman, Ono, Netanya, Sha'arei Mishpat, Law and Business, Peres, the Israel Academic College, Shalem, Schechter, and the College of Management already here), shown with a red asterisk in the list and a red tag and one sentence on their page; no category of their own (Avi). Home's "who takes part", its count and the door to join list budgeted institutions only | built in dev 2026-11-28 |
+| **I.4 Institutions outside the program** | The 10 institutions the CHE recognizes and ות"ת does not budget (Reichman, Ono, Netanya, Sha'arei Mishpat, Law and Business, Peres, the Israel Academic College, Shalem, Schechter, and the College of Management already here), shown with a red asterisk in the list and a red tag and one sentence on their page; no category of their own (Avi). Home's "who takes part", its count and the door to join list budgeted institutions only | built in dev 2026-11-28; filled with content 2026-11-29 (I.4b) |
 | **I.3 Formal sources for researchers** | Who works where confirmed from the university's official research portal (Pure, by OAI-PMH), the person's ORCID record, or a staff page on the institution's site; the page says which, with the link and date. Numbers from OpenAlex by exact ORCID | LIVE 2026-11-28 (train T1128-161555, production replicated and mirrored): 598 of 772 confirmed (portal 255, ORCID 225, staff page 118), numbers 557 to 618, 2 wrong-person profiles replaced |
 | I. Enrichment at scale | Agent runs as a routine, health view | planned |
 | J. Later | Mail bot, scheduler, English, open data | planned |
@@ -312,6 +312,17 @@ the institution page".
   The College of Management's numbers brought to 2024/25 too.
 - No model change: `Institution.budgeted_by_vatat` already existed.
   Tests: `tests/test_academia360_i4.py`.
+- I.4b, filled (Avi, 2026-11-29: "and fill them with content"): one research
+  agent per institution on the I.1 brief plus an addendum (never claim the
+  program; researchers by ORCID; every researcher on a current staff page).
+  Review removed self-reported undated rankings (Peres, Netanya, Ono, Law and
+  Business ICC), a bar-exam head count, a newspaper listing and a paragraph
+  that rested on sponsored content (Israel Academic College). 1,212 rows
+  landed in dev; 83 of 85 researchers confirmed (ORCID 43, staff page 40).
+  Sha'arei Mishpat moved to Ra'anana (the college site). On these pages the
+  documents heading reads "תעסוקה, הוראה וקהילה, במילים של ..." and the
+  committee box never shows. OpenAlex numbers for 28 people wait for the
+  daily limit (a backfill by ORCID).
 
 ## I.3 Formal sources for researchers
 

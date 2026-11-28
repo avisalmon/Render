@@ -58,3 +58,16 @@ def test_who_takes_part_and_the_door_count_only_budgeted_institutions(client, wo
     client.login(username="dana@example.com", password="pw-4410-x")
     join = client.get(reverse("academia360:join"))
     assert [i.slug for i in join.context["institutions"]] == ["technion"]
+
+
+def test_an_unbudgeted_page_never_frames_its_documents_as_the_program_or_shows_the_committee_box(client, world):
+    from academia360.models import PublicDocument, Role
+    PublicDocument.objects.create(institution=world["runi"], kind="vision", title="חזון", url="https://example.org/v",
+                                  summary="חזון המוסד", verified=True)
+    u = User.objects.create_user("c@example.com", "c@example.com", "pw-4410-x")
+    Role.objects.create(user=u, kind=Role.COMMITTEE_MEMBER)
+    client.login(username="c@example.com", password="pw-4410-x")
+    html = client.get(reverse("academia360:institution", args=["reichman-university"])).content.decode()
+    assert "מה שחשוב לאקדמיה 360" not in html and "במילים של" in html
+    assert "a360-status-box" not in html
+    assert "a360-status-box" in client.get(reverse("academia360:institution", args=["technion"])).content.decode()

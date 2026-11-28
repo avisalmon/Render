@@ -6,7 +6,7 @@
   <svg class="a360-arc a360-arc-tr" aria-hidden="true" viewBox="0 0 560 560"><circle cx="280" cy="280" r="210" fill="none" stroke="#E7F5F7" stroke-width="90" stroke-dasharray="900 500" stroke-linecap="round" transform="rotate(140 280 280)"/></svg>
   <div class="a360-wrap a360-rel">
     <nav class="a360-crumbs" aria-label="מיקום"><a href="{% url 'academia360:home' %}">הבית</a><span>›</span><a href="{% url 'academia360:institutions' %}">המוסדות</a><span>›</span><span dir="auto">{{ inst.name }}</span></nav>
-    <div class="a360-hero-in a360-hero-in-inst{% if not committee %} a360-hero-in-one{% endif %}">
+    <div class="a360-hero-in a360-hero-in-inst{% if not committee or not inst.budgeted_by_vatat %} a360-hero-in-one{% endif %}">
       <div class="a360-hero-text">
         <div class="a360-tags">
           <span class="a360-tag a360-tag-teal">{{ inst.get_kind_display }}</span>
@@ -25,7 +25,7 @@
         <p class="a360-lede a360-mute a360-narrow">על המוסד הזה עוד לא נאסף חומר מעבר לשורות שלמעלה. כשייאסף, הוא יופיע כאן עם המקור והתאריך שלו.</p>
         {% endif %}
       </div>
-      {% if committee %}
+      {% if committee and inst.budgeted_by_vatat %}
       <div class="a360-card a360-pad a360-prog-box a360-status-box">
         <b>באקדמיה 360 <span class="a360-mute a360-small">· לחברי הוועדה</span></b>
         <div class="a360-rows">
@@ -45,8 +45,13 @@
 <section id="a360" class="a360-band a360-band-white">
   <div class="a360-wrap a360-two">
     <div>
+      {% if inst.budgeted_by_vatat %}
       <h2 class="a360-h2">מה שחשוב לאקדמיה 360, במילים של {{ inst.name }}</h2>
       <p class="a360-mute">חומר שהמוסד עצמו פרסם ונוגע למה שהתכנית מבקשת: דמות הבוגר, חזון, תכניות מיוחדות. מה שהוגש לוועדה נשאר בין המוסד לוועדה.</p>
+      {% else %}
+      <h2 class="a360-h2">תעסוקה, הוראה וקהילה, במילים של {{ inst.name }}</h2>
+      <p class="a360-mute">חומר שהמוסד עצמו פרסם על הנושאים שתכנית אקדמיה 360 עוסקת בהם. המוסד אינו חלק מהתכנית; החומר מוצג להשוואה.</p>
+      {% endif %}
     </div>
     <div class="a360-stack a360-stack-tight">
       {% for d in documents %}
