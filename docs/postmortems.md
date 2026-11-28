@@ -17,6 +17,34 @@ Newest first.
 
 ---
 
+## PM-124 · 2026-11-28 · breakout B.6.3: the symbols font passed the app's tests and failed on the train (a shared registry)
+
+**What happened.** The new symbols font was registered inside the same
+`if "Heebo" not in registered fonts` block as Heebo. Every breakout test
+was green. The train runs the whole site's suite in one process, where
+exo and academia360 register "Heebo" themselves; they ran first, the
+block never ran, and six figure tests failed with `KeyError: 'Symbols'`
+(T1128-190926). Fixed in e560ff5: each font registers on its own, with
+a test that puts Heebo in the registry first.
+
+**Why the process let it.** ReportLab's font registry is one per
+process, so the code's correctness depended on who else had run before
+it, and the sprint's tests only ever ran breakout alone. Nothing asked
+"who else writes here?" when touching a global.
+
+**Rule.** Code that writes to a process-wide registry (fonts, signal
+handlers, codecs, module-level caches) registers each item on its own,
+never behind "if the first one is missing", and gets a test that fills
+the registry the way a neighbour would before calling it. When a sprint
+touches such a global, say so in the report and run the neighbours' tests
+(here: the other PDF apps) before the train does.
+
+- Here: `docs/building_an_app.md` (mistake 100), `breakout/sheets/toolkit.py`
+  (`register_fonts`), `tests/test_breakout_b63.py`.
+- BKM: 7f6af0f
+
+---
+
 ## PM-123 · 2026-11-28 · breakout B.6: the AI said "done" to a request it could not do, and the print could not show what it wrote (Avi's first real session)
 
 **What happened.** Avi's first real writing session after B.6 went live.
