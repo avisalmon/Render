@@ -17,6 +17,31 @@ Newest first.
 
 ---
 
+## PM-121 · 2026-11-28 · Academia360 I.3: formal sources for who works where (sprint end)
+
+**What happened.** Avi asked for a formal source behind the researchers.
+The universities' official research portals block automated page reads,
+but each offers a standard harvesting interface (OAI-PMH) that returns
+its official person roster. ORCID's public API gives a person's
+employments with years. Matching the numbers by exact ORCID showed that
+two earlier name matches had taken another person's profile.
+
+**Why the process let it.** The recheck matched external records by name,
+and treated a staff page an agent once opened as proof forever.
+
+**Rule.** (a) Before scraping a site, look for the machine interface it
+publishes for harvesting (OAI-PMH, a public API) and use that. (b) A
+partial official list proves presence, never absence: it confirms, it does
+not hide. (c) Records about a person are matched by a registry id (ORCID)
+when one exists, and the page says which source confirmed the fact and
+when.
+
+- Here: `docs/building_an_app.md` (mistake 96), `academia360/affiliation.py`,
+  `tests/test_academia360_i3.py`, `docs/academia360/backlog.md` (I.3).
+- BKM: 7067917
+
+---
+
 ## PM-120 · 2026-11-28 · Academia360: five duplicate researchers reached production with the I.2 recheck
 
 **What happened.** Right after the recheck went live, while applying Avi's

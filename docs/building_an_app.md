@@ -1806,3 +1806,14 @@ public site (PM-120).
 attaches data (a prize, numbers, a link) to someone not found is reported
 as unmatched, never made into a new record. After a load that adds
 people, look for empty rows and same-id pairs before publishing.
+
+### 96. Look for the harvesting interface before scraping, and let a partial list confirm only
+
+Academia360's universities block automated page reads, but each publishes
+an OAI-PMH endpoint with its official roster; ORCID's public API gives
+employments with years (PM-121).
+
+**The rule.** Use the machine interface a site publishes for harvesting
+before reading its pages. A partial official list confirms presence and
+never proves absence. Match records about a person by a registry id when
+one exists, and show which source confirmed the fact and when.
