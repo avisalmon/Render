@@ -1872,3 +1872,12 @@ on its own, never behind "if the first one is missing", and has a test
 that fills the registry the way a neighbour would before calling it. A
 sprint that touches such a global runs the neighbours' tests before the
 train does.
+
+### 101. A change to the shared shell runs the test of every screen
+
+Academia360's door and sticky menu each broke the browser test that walks
+every screen; only the feature's own tests had run (PM-125).
+
+**The rule.** When a change touches what every page shares (base
+template, menu, sign-in, shared CSS), run the app's whole-screen browser
+test before committing, even when it is the slow one.

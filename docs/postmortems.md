@@ -17,6 +17,27 @@ Newest first.
 
 ---
 
+## PM-125 · 2026-11-28 · Academia360: two shell changes broke the screens test, and nobody ran it
+
+**What happened.** The Google-first door tucked the password behind a
+link, and the sticky menu wrapped the pilot line in a box. Both shipped
+with only the feature's own tests run. The app's browser test of every
+screen signs in by typing the password and checks that the pilot line
+comes first, so it failed on both; it was found a sprint later.
+
+**Why the process let it.** "Run your app's tests" was read as "run the
+tests near the change". The screens test is slow, so it was skipped, but
+it is the one test that walks the shared shell (base template, door).
+
+**Rule.** A change to anything every page shares (the base template, the
+menu, the sign-in door, the shared CSS) runs the app's browser test of
+every screen before it is committed, however slow it is.
+
+- Here: `docs/building_an_app.md` (mistake 101), `tests/test_academia360_screens.py`.
+- BKM: 4efec29
+
+---
+
 ## PM-124 · 2026-11-28 · breakout B.6.3: the symbols font passed the app's tests and failed on the train (a shared registry)
 
 **What happened.** The new symbols font was registered inside the same
