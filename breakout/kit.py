@@ -51,6 +51,8 @@ from bidi.algorithm import get_display
 from django.conf import settings
 from django.utils import timezone
 
+from .sheets.toolkit import MM, draw_string, string_width
+
 FONT_REGULAR = settings.BASE_DIR / "static" / "fonts" / "Heebo_400Regular.ttf"
 FONT_BOLD = settings.BASE_DIR / "static" / "fonts" / "Heebo_700Bold.ttf"
 
@@ -102,6 +104,7 @@ class Block:
     text: str = ""
     path: str = ""  # an image file, for kind "image"; the sheet's key, for "sheet"
     sheet: object = None  # for kind "sheet": the sheet with its content (sheets.for_printable)
+    figure: object = None  # for kind "figure": a drawn figure with its content (sheets.figures.for_row)
 
 
 @dataclass
@@ -244,6 +247,7 @@ def _teacher_part(exp, stations, lock, groups):
         if station.puzzle_text:
             part.add("h4", "החידה")
             part.paragraphs(station.puzzle_text, kind="mono")
+        _station_figures(part, station)
         part.add("h4", "הפתרון")
         part.add("solution", station.solution or "(לא נרשם)")
         if station.solution_explained:
@@ -293,6 +297,7 @@ def _group_set(exp, stations, which):
             if station.puzzle_text:
                 part.add("gap")
                 part.paragraphs(station.puzzle_text, kind="kidsmono")
+            _station_figures(part, station)
         for p in station.printables.all():
             if p.for_players and p.paper == which:
                 _add_printable(part, p)
@@ -318,6 +323,7 @@ def _players_part(exp, stations, groups):
             if station.puzzle_text:
                 part.add("gap")
                 part.paragraphs(station.puzzle_text, kind="kidsmono")
+            _station_figures(part, station)
             for p in station.printables.all():
                 if p.for_players:
                     _add_printable(part, p)
@@ -326,6 +332,16 @@ def _players_part(exp, stations, groups):
             if p.station_id is None and p.for_players:
                 _add_printable(part, p)
     return part
+
+
+def _station_figures(part, station):
+    """The station's drawn figures (B.6.3), under its puzzle, inline."""
+    from .sheets import figures
+
+    for row in station.figures.all():
+        fig = figures.for_row(row)
+        if fig is not None:
+            part.add("figure", fig.text(), figure=fig)
 
 
 def _add_printable(part, p):
@@ -402,12 +418,9 @@ _SOFT = (0.37, 0.32, 0.28)
 
 
 def _register_fonts():
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.ttfonts import TTFont
+    from .sheets.toolkit import register_fonts
 
-    if "Heebo" not in pdfmetrics.getRegisteredFontNames():
-        pdfmetrics.registerFont(TTFont("Heebo", str(FONT_REGULAR)))
-        pdfmetrics.registerFont(TTFont("Heebo-Bold", str(FONT_BOLD)))
+    register_fonts()
 
 
 def _visual(text):
@@ -470,12 +483,13 @@ class _Page:
             self.begin(self.part)
 
     def wrap(self, text, font, size, width):
-        from reportlab.pdfbase import pdfmetrics
+        from .sheets.toolkit import MM, string_width
 
+        bold = font.endswith("Bold")
         words, lines, current = text.split(" "), [], ""
         for word in words:
             candidate = f"{current} {word}" if current else word
-            if pdfmetrics.stringWidth(candidate, font, size) <= width or not current:
+            if string_width(candidate, size, bold) * MM <= width or not current:
                 current = candidate
             else:
                 lines.append(current)
@@ -491,18 +505,17 @@ class _Page:
         lead = len(raw) - len(raw.lstrip(" "))
         indent += lead * 2.6 * size / 10
         self.y -= _BEFORE.get(block.kind, 0)
-        self.c.setFont(font, size)
         color = _RED if block.kind in ("warn", "solution", "code", "stamp") else (_SOFT if block.kind in ("kv", "note", "header") else _INK)
-        self.c.setFillColorRGB(*color)
         bullet = block.kind == "item"
+        bold = font.endswith("Bold")
         for n, line in enumerate(self.wrap(raw.strip(" "), font, size, self.line_width - indent)):
             self.need(leading)
-            self.c.setFont(font, size)
             self.c.setFillColorRGB(*color)
             x = self.right - indent
             if bullet and n == 0:
-                self.c.drawRightString(self.right - 2, self.y, "•")
-            self.c.drawRightString(x, self.y, _visual(line))
+                draw_string(self.c, self.right - 2 - string_width("•", size) * MM, self.y, "•", size)
+            # Right-aligned, run by run: Heebo for the Hebrew, the symbols font for arrows and lines.
+            draw_string(self.c, x - string_width(line, size, bold) * MM, self.y, _visual(line), size, bold)
             self.y -= leading
         self.y -= after
         self.c.setFillColorRGB(*_INK)
@@ -516,6 +529,19 @@ class _Page:
         self.c.setLineWidth(0.8)
         self.c.line(self.margin, self.y - 4, self.right, self.y - 4)
         self.y -= 14
+
+    def figure(self, block):
+        """A drawn figure (B.6.3) inline: the width of the text, right where
+        the pen is, through the sheets' Pen (millimetres from the top-left)."""
+        from .sheets.toolkit import Pen
+
+        width_mm = self.line_width / MM
+        h = block.figure.height(width_mm) * MM
+        self.need(h + 10)
+        top_mm = (self.height - self.y) / MM + 1.5
+        block.figure.draw(Pen(self.c), self.right / MM, top_mm, width_mm)
+        self.c.setFillColorRGB(*_INK)
+        self.y -= h + 12
 
     def sheet(self, block):
         """A generated sheet: its own full pages, drawn by breakout.sheets.
@@ -577,6 +603,8 @@ def render(kit):
                 page.image(block.path)
             elif block.kind == "sheet":
                 page.sheet(block)
+            elif block.kind == "figure":
+                page.figure(block)
             else:
                 page.text(block)
     c.showPage()

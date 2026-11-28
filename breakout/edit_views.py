@@ -31,7 +31,8 @@ from .edit_forms import (
     StoryForm,
 )
 from .models import Experience, Hint, MaterialRequest, Printable, Station, StationMaterial
-from .sheets import machines
+from .sheets import figures, machines
+from .sheets.toolkit import unprintable
 
 STEPS = [
     ("about", "אודות"),
@@ -97,6 +98,23 @@ def checklist(exp):
             elif s is None and not machines.matches(p.generator, p.params, lock.final_code if lock else ""):
                 off.append("המנעול הסופי")
         add(not off, False, "המכונות המצוירות מראות את הפתרון" + (": לא תואם ב" + ", ".join(off) if off else ""))
+    # The drawn figures (B.6.3) explain; none may give the station's answer away.
+    telling = []
+    for s in stations:
+        for row in s.figures.all():
+            fig = figures.for_row(row)
+            if fig is not None and machines.norm(s.solution) and len(machines.norm(s.solution)) >= 2 \
+                    and machines.norm(s.solution) in machines.norm(fig.text()):
+                telling.append(s.name)
+    if telling:
+        add(False, False, "תרשים מצויר מסגיר את הפתרון ב" + ", ".join(dict.fromkeys(telling)))
+    # Characters no print font can show (an emoji, a rare symbol) print as nothing.
+    odd = []
+    for s in stations:
+        for ch in unprintable(" ".join([s.story_text, s.puzzle_text, s.solution_explained])):
+            odd.append(ch)
+    if odd:
+        add(False, False, "תווים שההדפסה לא יכולה להציג, והם ייעלמו בדף: " + " ".join(dict.fromkeys(odd)))
     can_publish = all(i["ok"] for i in items if i["blocking"])
     return items, can_publish
 
@@ -236,6 +254,7 @@ def station(request, slug, pk):
         hint_form=HintForm(), material_form=StationMaterialForm(), request_form=MaterialRequestForm(),
         printable_form=PrintableForm(), open_requests=requests_open,
         station_machines=[machines.MACHINES[k] for k in machines.STATION_MACHINES], machine_keys=machines.STATION_MACHINES,
+        figure_kinds=list(figures.FIGURES.values()),
     ))
 
 

@@ -24,6 +24,9 @@ SAFE = 10.0  # printers' margin, mm
 
 FONT_REGULAR = settings.BASE_DIR / "static" / "fonts" / "Heebo_400Regular.ttf"
 FONT_BOLD = settings.BASE_DIR / "static" / "fonts" / "Heebo_700Bold.ttf"
+# Heebo has no arrows, box lines or check marks. A second font fills in those
+# glyphs (B.6.3), so a text with "←" or "│" prints as written and not as blanks.
+FONT_SYMBOLS = settings.BASE_DIR / "static" / "fonts" / "DejaVuSans.ttf"
 
 INK = (0.16, 0.14, 0.13)
 SOFT = (0.40, 0.36, 0.33)
@@ -51,6 +54,63 @@ def register_fonts():
     if "Heebo" not in pdfmetrics.getRegisteredFontNames():
         pdfmetrics.registerFont(TTFont("Heebo", str(FONT_REGULAR)))
         pdfmetrics.registerFont(TTFont("Heebo-Bold", str(FONT_BOLD)))
+        pdfmetrics.registerFont(TTFont("Symbols", str(FONT_SYMBOLS)))
+
+
+_COVERAGE = {}
+
+
+def _covers(font):
+    """The code points a registered font has a glyph for."""
+    if font not in _COVERAGE:
+        from reportlab.pdfbase import pdfmetrics
+
+        register_fonts()
+        _COVERAGE[font] = set(pdfmetrics.getFont(font).face.charToGlyph)
+    return _COVERAGE[font]
+
+
+def runs(text, bold=False):
+    """A string as (font, piece) runs: Heebo wherever it has the glyph, the
+    symbols font for what it lacks. A character neither font has is left out
+    (`unprintable` names them, so the editor can warn)."""
+    main = "Heebo-Bold" if bold else "Heebo"
+    heebo, symbols = _covers(main), _covers("Symbols")
+    out = []
+    for ch in text or "":
+        if ord(ch) in heebo or ch == " ":
+            font = main
+        elif ord(ch) in symbols:
+            font = "Symbols"
+        else:
+            continue
+        if out and out[-1][0] == font:
+            out[-1][1] += ch
+        else:
+            out.append([font, ch])
+    return [(f, s) for f, s in out]
+
+
+def unprintable(text):
+    """The characters of a text that no print font can show (an emoji, a
+    rare symbol), each once, in order."""
+    heebo, symbols = _covers("Heebo"), _covers("Symbols")
+    seen = []
+    for ch in text or "":
+        if not ch.isspace() and ord(ch) not in heebo and ord(ch) not in symbols and ch not in seen:
+            seen.append(ch)
+    return seen
+
+
+def draw_string(canvas, x, y, text, size, bold=False):
+    """Draw a visual-order string with its left end at (x, y) in points, run
+    by run, each run in the font that has its glyphs."""
+    from reportlab.pdfbase import pdfmetrics
+
+    for font, piece in runs(text, bold):
+        canvas.setFont(font, size)
+        canvas.drawString(x, y, piece)
+        x += pdfmetrics.stringWidth(piece, font, size)
 
 
 def has_rtl(text):
@@ -70,7 +130,7 @@ def string_width(text, size, bold=False):
     from reportlab.pdfbase import pdfmetrics
 
     register_fonts()
-    return pdfmetrics.stringWidth(text, "Heebo-Bold" if bold else "Heebo", size) / MM
+    return sum(pdfmetrics.stringWidth(piece, font, size) for font, piece in runs(text, bold)) / MM
 
 
 class Pen:
@@ -224,16 +284,15 @@ class Pen:
             self._touch(x, y, max(w, h))
         if self.c is None:
             return
-        self.c.setFont("Heebo-Bold" if bold else "Heebo", size)
         self._color(color)
         if angle:
             self.c.saveState()
             self.c.translate(*self._pt(x, y))
             self.c.rotate(angle)
-            self.c.drawString(-w * MM if align == "right" else (-w / 2 * MM if align == "center" else 0), 0, visual(s))
+            draw_string(self.c, -w * MM if align == "right" else (-w / 2 * MM if align == "center" else 0), 0, visual(s), size, bold)
             self.c.restoreState()
         else:
-            self.c.drawString(x0 * MM, self._pt(0, y)[1], visual(s))
+            draw_string(self.c, x0 * MM, self._pt(0, y)[1], visual(s), size, bold)
 
     def wrap(self, s, size, width, bold=False):
         words, lines, current = s.split(" "), [], ""

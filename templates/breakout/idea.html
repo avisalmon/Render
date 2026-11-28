@@ -52,15 +52,24 @@
                 <ul class="br-changes">
                   {% for c in m.changes %}
                     <li>
-                      <b dir="auto">{{ c.label }}</b>
-                      {% if c.target == 'machine' %}
+                      {% if c.target == 'machine' or c.target == 'figures' %}
+                        <b dir="auto">{{ c.label }}</b>
                         <span class="br-change-new" dir="auto">{{ c.shown }}</span>
+                        {% if c.before %}<span class="br-change-old" dir="auto">היה: {{ c.before|truncatechars:160 }}</span>{% endif %}
                       {% elif c.target == 'hints' %}
+                        <b dir="auto">{{ c.label }}</b>
                         <ol class="br-plan">{% for h in c.value %}<li dir="auto">{{ h }}</li>{% endfor %}</ol>
+                      {% elif c.summary and c.summary != c.value %}
+                        <details class="br-change">
+                          <summary><b dir="auto">{{ c.label }}</b> <span class="br-change-sum" dir="auto">{{ c.summary }}</span> <span class="br-change-more">הטקסט המלא</span></summary>
+                          <span class="br-change-new" dir="auto">{{ c.value|linebreaksbr }}</span>
+                          {% if c.before %}<span class="br-change-old" dir="auto">היה: {{ c.before|truncatechars:300 }}</span>{% endif %}
+                        </details>
                       {% else %}
+                        <b dir="auto">{{ c.label }}</b>
                         <span class="br-change-new" dir="auto">{{ c.value|linebreaksbr }}</span>
+                        {% if c.before %}<span class="br-change-old" dir="auto">היה: {{ c.before|truncatechars:160 }}</span>{% endif %}
                       {% endif %}
-                      {% if c.before %}<span class="br-change-old" dir="auto">היה: {{ c.before|truncatechars:160 }}</span>{% endif %}
                     </li>
                   {% endfor %}
                 </ul>
@@ -70,7 +79,7 @@
                     <form method="post" action="{% url 'breakout:idea_changes' idea.pk m.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button type="submit" class="br-btn br-btn--quiet">לא, תודה</button></form>
                   </div>
                 {% elif m.changes_state == 'applied' %}
-                  <span class="br-tag br-tag--published">הוחל</span>
+                  <p class="br-where"><span class="br-tag br-tag--published">הוחל</span> נכנס לאתגר. רואים את זה <a href="{% url 'breakout:prep' idea.experience.slug %}">בדפי ההדפסה</a> (עמוד התחנה בדפי הקבוצה) <a href="{% url 'breakout:edit' idea.experience.slug %}">ובעורך</a>.</p>
                 {% else %}
                   <span class="br-tag">נדחה</span>
                 {% endif %}

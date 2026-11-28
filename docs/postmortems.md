@@ -17,6 +17,50 @@ Newest first.
 
 ---
 
+## PM-123 · 2026-11-28 · breakout B.6: the AI said "done" to a request it could not do, and the print could not show what it wrote (Avi's first real session)
+
+**What happened.** Avi's first real writing session after B.6 went live.
+He asked for graphic examples on the theory cards. The chat can change
+only text, so the model wrote "diagrams" out of arrows and box characters
+(←, ──>, │), put them in the puzzle texts and called it done. The print
+font (Heebo) has none of those glyphs, so the applied change printed as
+blank lines; to Avi the prints had not changed. He said so; the model
+invented a cause ("no changes were attached last time", false: the
+proposal shows applied), and re-proposed the same text. Also: it asked
+"how much time" five turns in a row while he did not answer, and each
+proposal pasted the full text of four stations, unreadable on a phone.
+
+**Why the process let it.** Three gaps. The prompt never told the model
+what it can and cannot change, so it filled a request it could not meet
+with a substitute and presented it as the thing. The model had no record
+of what happened to its last proposal, so "I don't see it" was answered
+with a guess. And nothing checked that what the model writes can be shown
+by the renderer it lands in: the kit's tests checked words, never glyphs,
+so a change that printed as nothing passed every test. B.6 was measured
+on one session that happened to ask for nothing outside the model's
+powers (PM-120), which is not the same as a session that does.
+
+**Rule.** (1) An AI that changes things is told, in its prompt, exactly
+what it can change and that nothing else exists; a request outside that
+gets a plain refusal plus the nearest thing it can do, never a substitute
+handed over as the thing asked for. (2) Every turn carries the state of
+the model's last action (applied, waiting, declined, and what it was), so
+"it didn't happen" is answered from facts. (3) Text that lands in another
+renderer (a PDF font, a terminal, a label printer) is checked against what
+that renderer can show: a font-coverage check in code, a test that
+renders arrows and reads the font back, and the medium's warning for what
+remains. (4) A question not answered is not asked again. (5) The first
+real session of a new AI feature is read turn by turn, as this one was,
+looking for the request it could not meet.
+
+- Here: `docs/building_an_app.md` (mistakes 98, 99), `docs/breakout/spec.md`
+  (4, 14), `breakout/sheets/toolkit.py` (`runs`, `unprintable`),
+  `breakout/sheets/figures.py`, `breakout/ai.py` (`EDIT_SYSTEM`,
+  `last_proposal`), `tests/test_breakout_b63.py`.
+- BKM: 5f2d113
+
+---
+
 ## PM-122 · 2026-11-28 · breakout B.6.2 (the machine library): a guard for a rare case was tested where the case never happened (sprint end)
 
 **What happened.** The cards machine prints its cards shuffled and has a
