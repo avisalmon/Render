@@ -21,10 +21,11 @@ signed-in only (the project default). Who may do what:
 """
 
 from django.utils import timezone
-from rest_framework import mixins, permissions, serializers, viewsets
+from rest_framework import authentication, mixins, permissions, serializers, viewsets
 from rest_framework.exceptions import PermissionDenied
 
 from . import access
+from .agent_auth import AgentReadsOnly, AgentTokenAuthentication
 from .models import (
     Comment,
     Download,
@@ -472,8 +473,12 @@ class IdeaSerializer(serializers.ModelSerializer):
 
 
 class IdeaViewSet(viewsets.ModelViewSet):
+    """A creator's own ideas. Also the agent's window (B.6.4): the agent
+    token reads them as the account it acts as, and writes nothing."""
+
     serializer_class = IdeaSerializer
-    permission_classes = [IsTeacher, IsCreator]
+    authentication_classes = [AgentTokenAuthentication, authentication.SessionAuthentication]
+    permission_classes = [IsTeacher, IsCreator, AgentReadsOnly]
 
     def get_queryset(self):
         return Idea.objects.filter(author=self.request.user)
@@ -492,10 +497,13 @@ class IdeaMessageSerializer(serializers.ModelSerializer):
 
 class IdeaMessageViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = IdeaMessageSerializer
-    permission_classes = [IsTeacher, IsCreator]
+    authentication_classes = [AgentTokenAuthentication, authentication.SessionAuthentication]
+    permission_classes = [IsTeacher, IsCreator, AgentReadsOnly]
 
     def get_queryset(self):
-        return IdeaMessage.objects.filter(idea__author=self.request.user)
+        rows = IdeaMessage.objects.filter(idea__author=self.request.user).order_by("pk")
+        idea = self.request.query_params.get("idea")
+        return rows.filter(idea_id=idea) if idea and idea.isdigit() else rows
 
 
 ROUTES = [
