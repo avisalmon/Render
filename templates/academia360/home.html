@@ -42,6 +42,19 @@
   </div>
 </section>
 
+{% if asks %}
+<section class="a360-ask-band" aria-label="לקחת חלק בתכנית">
+  <div class="a360-wrap a360-ask-in">
+    <b>רוצים לקחת חלק?</b>
+    {% for a in asks %}
+      {% if a.state == "held" %}<span class="a360-ask-state">את/ה {{ a.word }}</span>
+      {% elif a.state == "waiting" %}<span class="a360-ask-state">הבקשה להיות {{ a.word }} ממתינה לאישור</span>
+      {% else %}<a class="a360-pill a360-pill-line a360-pill-sm" href="{% url 'academia360:join' %}?kind={{ a.kind }}">לבקש להיות {{ a.word }}</a>{% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section id="program" class="a360-band a360-band-white">
   <div class="a360-wrap a360-two">
     <div>

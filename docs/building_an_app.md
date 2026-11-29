@@ -1901,7 +1901,7 @@ edit on the decorator line (or the blank lines above it), never on the
 serves a file or a private page keeps a test that an anonymous visitor
 is turned away, so a moved decorator fails loudly.
 
-### 101. A change to the shared shell runs the test of every screen
+### 103. A change to the shared shell runs the test of every screen
 
 Academia360's door and sticky menu each broke the browser test that walks
 every screen; only the feature's own tests had run (PM-125).
@@ -1909,3 +1909,16 @@ every screen; only the feature's own tests had run (PM-125).
 **The rule.** When a change touches what every page shares (base
 template, menu, sign-in, shared CSS), run the app's whole-screen browser
 test before committing, even when it is the slow one.
+
+### 104. A new CSS class name is searched for before it is used
+
+Academia360's admin search reused two class names that already meant
+something else in the same stylesheet (a researcher card, a search hit).
+The later rule won, so the admin's rows were drawn as cards, a bug that
+had sat in the committee list unseen; only the screenshot showed it
+(PM-126).
+
+**The rule.** Before giving an element a new class, grep the app's
+stylesheet for that name. If it exists, pick another name, or scope the
+rule under the screen's own class. And look at the screenshot of every
+new screen at desktop and phone width before calling it done.

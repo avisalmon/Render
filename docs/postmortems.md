@@ -33,8 +33,31 @@ it is the one test that walks the shared shell (base template, door).
 menu, the sign-in door, the shared CSS) runs the app's browser test of
 every screen before it is committed, however slow it is.
 
-- Here: `docs/building_an_app.md` (mistake 101), `tests/test_academia360_screens.py`.
+- Here: `docs/building_an_app.md` (mistake 103; first numbered 101, which another chat took too), `tests/test_academia360_screens.py`.
 - BKM: 4efec29
+
+---
+
+## PM-126 · 2026-11-29 · Academia360 C.7: two class names already taken, found only by the screenshot
+
+**What happened.** The admin's new person search gave its rows the
+classes `a360-person` and `a360-found`. Both already existed in the
+stylesheet for other things (the researcher card, a search hit). The
+researcher card rule came later in the file and won, so the search
+result, and the committee list that had used the same class since C.4,
+were drawn as a centred card with a form spilling past its edge on the
+phone. The tests passed; the desktop and phone screenshots showed it.
+
+**Why the process let it.** Nothing checks that a class name is new.
+The tests read the HTML, not how it is drawn.
+
+**Rule.** Grep the stylesheet before naming a class; reuse only on
+purpose, else a new name or a rule scoped to the screen. Every new
+screen is looked at in a screenshot at both widths before it is called
+done.
+
+- Here: `docs/building_an_app.md` (mistake 104), `static/academia360/a360.css` (the room's rows scoped).
+- BKM: c35881b (mistake 116)
 
 ---
 

@@ -66,6 +66,25 @@ def _groups(institutions, program):
     return groups, applied
 
 
+def _asks(user):
+    """C.7 (Avi, 2026-11-29): on the home page every signed-in person may ask
+    to be a committee member or a program leader. Per kind: the role is held,
+    a request waits, or the door. Admins see nothing; they grant."""
+    from .models import Role, RoleRequest
+
+    if not user.is_authenticated or user.is_superuser:
+        return None
+    held = set(Role.objects.filter(user=user, active=True).values_list("kind", flat=True))
+    if Role.ADMIN in held:
+        return None
+    waiting = set(RoleRequest.objects.filter(user=user, status="open").values_list("role_kind", flat=True))
+    rows = []
+    for kind, word in ((Role.COMMITTEE_MEMBER, "חבר/ת ועדה"), (Role.LEADER, "מוביל/ת התכנית במוסד")):
+        state = "held" if kind in held else "waiting" if kind in waiting else "door"
+        rows.append({"kind": kind, "word": word, "state": state})
+    return rows
+
+
 def home(request):
     program = _program()
     criteria = list(Criterion.objects.filter(program=program).exclude(colour="").order_by("order")) if program else []
@@ -75,7 +94,7 @@ def home(request):
     return render(request, "academia360/home.html", {
         "section": "home", "program": program, "criteria": criteria, "groups": groups,
         "count": len(institutions), "applied": len(applied), "not_applied": len(institutions) - len(applied),
-        "timeline": PROGRAM_TIMELINE,
+        "timeline": PROGRAM_TIMELINE, "asks": _asks(request.user),
     })
 
 
