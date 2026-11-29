@@ -93,6 +93,12 @@ services:
         sync: false
       - key: ACADEMIA360_GCS_BUCKET
         sync: false
+      # breakout (docs/breakout/spec.md ch. 14, B.6.4): the agent's window, a
+      # token that reads the admin's conversations with the writing assistant
+      # through /breakout/api/ideas/ and idea-messages/ only, and writes
+      # nothing; unset means closed.
+      - key: BREAKOUT_AGENT_TOKEN
+        sync: false
       - key: ACADEMIA360_GCS_CREDENTIALS_JSON
         sync: false
     disk:

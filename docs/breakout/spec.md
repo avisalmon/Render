@@ -550,6 +550,23 @@ and the first new line; a figure or machine described in words), the
 full text behind a tap. An applied proposal says where to look, with
 links to the prints and the editor.
 
+**The agent's window (B.6.4; Avi, 2026-11-29).** "I want you, here in
+the chat, to be able to look at the conversations in production and
+learn from them what does not work in the communication between us."
+One token, `BREAKOUT_AGENT_TOKEN` (set in Render; unset means closed),
+presented as a Bearer header, authenticates a request as the admin's
+account on exactly two API viewsets, the ideas and their messages
+(`breakout/agent_auth.py`, the Academia 360 door narrowed to reading).
+Those are scoped to the author already, so the token sees Avi's own
+conversations and no other teacher's, and `AgentReadsOnly` refuses every
+write. `scripts/breakout_chat.py --prod list | show <id> | last` prints
+a conversation as a transcript (who, what kind of turn, the words, each
+proposal's changes and what became of them, the model's cost). The
+standing habit (methodology 98): after each of Avi's real sessions, read
+the transcript turn by turn, find the request the assistant could not
+meet or met badly, and fix that. Transcripts are a teacher's words: read
+here, never committed or pasted elsewhere.
+
 **Models and cost.** A fast model for the conversation
 (`BREAKOUT_CHAT_MODEL`, default `gpt-6.1-terra`) and a stronger one for
 the build (`BREAKOUT_BUILD_MODEL`, default `gpt-6.1-sol`), both read from
