@@ -69,7 +69,8 @@ def _groups(institutions, program):
 def home(request):
     program = _program()
     criteria = list(Criterion.objects.filter(program=program).exclude(colour="").order_by("order")) if program else []
-    institutions = list(Institution.objects.filter(active=True).order_by("kind", "name_he"))
+    # I.4: institutions ות"ת does not budget are outside the program, so not in "who takes part" or its count
+    institutions = list(Institution.objects.filter(active=True, budgeted_by_vatat=True).order_by("kind", "name_he"))
     groups, applied = _groups(institutions, program)
     return render(request, "academia360/home.html", {
         "section": "home", "program": program, "criteria": criteria, "groups": groups,
@@ -123,7 +124,8 @@ def institutions(request):
     kinds = [(k, label, k == kind) for k, label in Institution.KINDS]
     regions = [(k, label, k == region) for k, label in REGIONS]
     pins = [{"slug": i.slug, "name": i.name_he, "city": i.city, "kind": i.kind, "applied": i.applied,
-             "lat": i.lat, "lng": i.lng, "url": reverse("academia360:institution", args=[i.slug])}
+             "lat": i.lat, "lng": i.lng, "url": reverse("academia360:institution", args=[i.slug]),
+             "budgeted": i.budgeted_by_vatat}
             for i in rows if i.lat is not None and i.lng is not None]
     keep = {}
     if kind:

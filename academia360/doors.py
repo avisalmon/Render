@@ -38,7 +38,7 @@ def join(request):
     """Ask to be a program leader (institution, title) or a committee member."""
     if not request.user.is_authenticated:
         return _sign_in_first(request)
-    institutions = list(Institution.objects.filter(active=True).order_by("name_he"))
+    institutions = list(Institution.objects.filter(active=True, budgeted_by_vatat=True).order_by("name_he"))  # I.4
     form = {"kind": request.POST.get("kind") or request.GET.get("kind") or "",
             "institution": request.POST.get("institution") or request.GET.get("institution") or "",
             "title": request.POST.get("title", ""), "message": request.POST.get("message", "")}

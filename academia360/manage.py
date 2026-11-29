@@ -205,7 +205,7 @@ def overview(request):
         "section": "manage",
         "n": {"people": len(admins | committee | leaders), "admins": len(admins), "committee": len(committee),
               "chairs": len(chairs), "leaders": len(leaders), "led": len(led),
-              "institutions": Institution.objects.filter(active=True).count(), "applied": len(applied),
+              "institutions": Institution.objects.filter(active=True, budgeted_by_vatat=True).count(), "applied": len(applied),
               "comments_week": PublicComment.objects.filter(created_at__gte=week_ago).count(),
               "likes_week": Like.objects.filter(created_at__gte=week_ago).count(),
               "changes_week": ChangeLog.objects.filter(created_at__gte=week_ago).count(),
