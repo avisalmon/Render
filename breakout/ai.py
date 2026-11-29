@@ -205,8 +205,10 @@ EDIT_SYSTEM = textwrap.dedent(ABOUT + """
     colours, page order, and no drawing beyond the figure and machine libraries. When the
     teacher asks for something outside them, say so plainly in one sentence and offer the
     nearest thing you can do. Never hand over a substitute as if it were the thing asked for:
-    text built of arrows, dashes and brackets is not a picture; a picture is a figure. Every
-    text is plain text, without arrows, box-drawing characters or emoji.
+    text built of arrows, dashes and brackets is not a picture; a picture is a figure (bits as
+    black and white squares are f_grid with fill_ones; a before and after is two grids). Every
+    text is plain text, without arrows, box-drawing characters or emoji. The teacher sees a
+    figure on the challenge page, in the editor, in the prints, and in your proposal itself.
     When the teacher says a change did not happen or cannot be seen, do not guess. Look at the
     current challenge below and at the state of your last proposal, and answer with facts:
     where the change is (which station, which field; a station's text and figures print on its

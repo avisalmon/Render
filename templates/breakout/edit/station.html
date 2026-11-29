@@ -116,7 +116,7 @@
     <ul class="br-rows">
       {% for f in station.figures.all %}
         <li class="br-row">
-          <div class="br-row-main"><a class="br-row-title" href="{% url 'breakout:figure_edit' exp.slug station.pk f.pk %}">{{ f.label }}</a><span class="br-row-meta" dir="auto">{{ f.described }}</span></div>
+          <div class="br-row-main"><a class="br-row-title" href="{% url 'breakout:figure_edit' exp.slug station.pk f.pk %}">{{ f.label }}</a><span class="br-row-meta" dir="auto">{{ f.described }}</span><img class="br-figure br-figure--thumb" src="{% url 'breakout:figure_image' f.pk %}?v={{ f.stamp }}" alt="" loading="lazy"></div>
           <div class="br-row-actions">
             <a class="br-btn br-btn--quiet" href="{% url 'breakout:figure_pdf' exp.slug station.pk f.pk %}" target="_blank" rel="noopener" aria-label="לראות את {{ f.label }}">PDF</a>
             <a class="br-btn br-btn--quiet" href="{% url 'breakout:figure_edit' exp.slug station.pk f.pk %}" aria-label="לערוך את {{ f.label }}">עריכה</a>

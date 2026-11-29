@@ -96,6 +96,22 @@ def transcript(idea, messages):
     return "\n".join(lines)
 
 
+def challenge_text(exp, stations, figures):
+    """A built challenge as its stations read: the words, the solution, the
+    figures described, so a transcript's "I don't see it" can be checked."""
+    lines = [f"# אתגר {exp.get('id')}: {exp.get('title')} ({exp.get('slug')}) · {exp.get('status')}", ""]
+    for s in sorted(stations, key=lambda s: s.get("order", 0)):
+        lines.append(f"## תחנה {s.get('order')}: {s.get('name')} · פתרון: {s.get('solution')} · תורמת: {s.get('contribution')}")
+        for field, title in (("story_text", "הסיפור"), ("puzzle_text", "החידה")):
+            if s.get(field):
+                lines += [f"[{title}]", s[field].strip()]
+        mine = [f for f in figures if f.get("station") == s.get("id")]
+        for f in mine:
+            lines.append(f"[תרשים] {f.get('key')}: {json.dumps(f.get('params'), ensure_ascii=False)[:400]}")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     where = p.add_mutually_exclusive_group()
@@ -108,6 +124,8 @@ def main():
     show = sub.add_parser("show", help="one conversation as a transcript")
     show.add_argument("id", type=int)
     sub.add_parser("last", help="the newest conversation as a transcript")
+    ch = sub.add_parser("challenge", help="a built challenge: its stations' words and figures")
+    ch.add_argument("which", help="the experience's id or slug")
     a = p.parse_args()
     if not a.token:
         sys.exit("No token: set BREAKOUT_AGENT_TOKEN (the window is closed without it).")
@@ -115,6 +133,14 @@ def main():
     c = Client(base, a.token)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    if a.command == "challenge":
+        exps = c.all("experiences")
+        exp = next((e for e in exps if str(e.get("id")) == a.which or e.get("slug") == a.which), None) or sys.exit(f"no challenge {a.which}")
+        stations = [s for s in c.all("stations") if s.get("experience") == exp["id"]]
+        ids = {s["id"] for s in stations}
+        figures = [f for f in c.all("figures") if f.get("station") in ids]
+        print(challenge_text(exp, stations, figures))
+        return
     ideas = sorted(c.all("ideas"), key=lambda i: i.get("updated_at") or "", reverse=True)
     if a.command == "list":
         for i in ideas:

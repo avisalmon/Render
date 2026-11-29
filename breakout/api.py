@@ -100,7 +100,8 @@ class ExperienceSerializer(serializers.ModelSerializer):
 
 class ExperienceViewSet(viewsets.ModelViewSet):
     serializer_class = ExperienceSerializer
-    permission_classes = [IsTeacher, ReadAnyWriteAuthor]
+    authentication_classes = [authentication.SessionAuthentication, AgentTokenAuthentication]  # the agent's window reads (B.6.5)
+    permission_classes = [IsTeacher, ReadAnyWriteAuthor, AgentReadsOnly]
     lookup_field = "slug"
 
     def owner_of(self, obj):
@@ -130,7 +131,8 @@ class ChildOfExperience(viewsets.ModelViewSet):
     """A row that belongs to an experience: readable with it, writable by
     its author. `experience_of(obj)` finds the experience."""
 
-    permission_classes = [IsTeacher, ReadAnyWriteAuthor]
+    authentication_classes = [authentication.SessionAuthentication, AgentTokenAuthentication]  # the agent's window reads (B.6.5)
+    permission_classes = [IsTeacher, ReadAnyWriteAuthor, AgentReadsOnly]
     experience_lookup = "experience"
 
     def owner_of(self, obj):
@@ -477,7 +479,7 @@ class IdeaViewSet(viewsets.ModelViewSet):
     token reads them as the account it acts as, and writes nothing."""
 
     serializer_class = IdeaSerializer
-    authentication_classes = [AgentTokenAuthentication, authentication.SessionAuthentication]
+    authentication_classes = [authentication.SessionAuthentication, AgentTokenAuthentication]
     permission_classes = [IsTeacher, IsCreator, AgentReadsOnly]
 
     def get_queryset(self):
@@ -497,7 +499,7 @@ class IdeaMessageSerializer(serializers.ModelSerializer):
 
 class IdeaMessageViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = IdeaMessageSerializer
-    authentication_classes = [AgentTokenAuthentication, authentication.SessionAuthentication]
+    authentication_classes = [authentication.SessionAuthentication, AgentTokenAuthentication]
     permission_classes = [IsTeacher, IsCreator, AgentReadsOnly]
 
     def get_queryset(self):

@@ -309,6 +309,27 @@ same clean. The kit draws a station's figures right under its puzzle on
 every print that has the puzzle: the group's pages, the players' stacks
 and the teacher's guide.
 
+**Bits as squares (B.6.5; Avi, 2026-11-29: "משבצות לבנות ושחורות").** The
+grid has a bits style, `fill_ones`: every 1 is a black square, every 0 a
+white one, no digits, the classic picture of parity and error correction;
+marked cells are ringed in the station's colour (the flipped bit, the
+check bits); a short note can sit at the end of each row and under each
+column ("זוגי", "אי־זוגי", "✓", "✗"); two grids in one proposal make a
+before and after.
+
+**The picture is where the words are (B.6.5).** Avi's second session
+applied four figures and said "I don't see it": they were in the PDFs
+only, and the page the card links to shows words. A figure is now
+rendered as a picture (`figures.render_png`, the figure's own PDF through
+PyMuPDF, so the screen shows exactly what prints) and appears everywhere
+its station's words appear: under the puzzle on the challenge page
+(`/breakout/figures/<pk>.png`, to whoever may see the challenge), as a
+thumbnail on the station's editor page and in full on the figure's page,
+and inside the chat's proposal itself before and after the click
+(`/breakout/ideas/<pk>/figures/<msg>/<change>/<n>.png`, the author's
+alone). The URL carries a stamp of the content, so a changed figure is
+never a cached old picture.
+
 Hebrew PDF is made the way exo makes its download (ReportLab, the Heebo font
 from `static/fonts/`, python-bidi for shaping), in the app's own module
 (`breakout/kit.py`); exo's code is the reference, not an import (Rule 2).
@@ -561,7 +582,10 @@ Those are scoped to the author already, so the token sees Avi's own
 conversations and no other teacher's, and `AgentReadsOnly` refuses every
 write. `scripts/breakout_chat.py --prod list | show <id> | last` prints
 a conversation as a transcript (who, what kind of turn, the words, each
-proposal's changes and what became of them, the model's cost). The
+proposal's changes and what became of them, the model's cost), and
+`challenge <id or slug>` prints a built challenge's stations with their
+words and figures (B.6.5: the token also reads the experiences and their
+children, still writing nothing). The
 standing habit (methodology 98): after each of Avi's real sessions, read
 the transcript turn by turn, find the request the assistant could not
 meet or met badly, and fix that. Transcripts are a teacher's words: read

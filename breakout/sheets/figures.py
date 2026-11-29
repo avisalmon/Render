@@ -32,6 +32,20 @@ def _lines(raw):
     return []
 
 
+def _slots(raw):
+    """A positional list field (a label or note per row or column): blanks
+    inside are kept, so an empty slot stays empty; trailing blanks go."""
+    if isinstance(raw, str):
+        items = [line.strip() for line in raw.replace("\r\n", "\n").split("\n")]
+    elif isinstance(raw, (list, tuple)):
+        items = [" ".join(str(x).split()) for x in raw]
+    else:
+        return []
+    while items and not items[-1]:
+        items.pop()
+    return items
+
+
 class Figure:
     """One drawing with content. `fields` are what the teacher fills (for the
     editor's form and the model); kind: text | int | lines | cells | pairs."""
@@ -103,19 +117,26 @@ class Grid(Figure):
 
     key = "f_grid"
     label = "רשת משבצות"
-    summary = "טבלה של תאים, עד 8×8, עם תאים מסומנים וקו מפריד; לסיביות בדיקה, טבלאות ומפות"
+    summary = "טבלה של תאים, עד 8×8: ספרות, או סיביות כריבועים שחורים ולבנים; תאים מסומנים, קו מפריד, הערה לכל שורה ועמודה"
     fields = [
         ("rows", "השורות", "cells", "שורה בכל שורה, התאים מופרדים ברווח; קו | מסמן איפה עובר הקו המפריד. תא ריק: -"),
+        ("fill_ones", "סיביות כריבועים", "bool", "1 = ריבוע שחור, 0 = ריבוע לבן, בלי ספרות; לזוגיות ולתיקון שגיאות"),
         ("col_labels", "כותרות העמודות", "lines", "לא חובה, אחת בכל שורה, מימין לשמאל"),
         ("row_labels", "כותרות השורות", "lines", "לא חובה, אחת בכל שורה, מלמעלה למטה"),
-        ("marks", "תאים מסומנים", "pairs", "שורה,עמודה בכל שורה, למשל 1,3"),
+        ("row_notes", "הערה בסוף כל שורה", "lines", "לא חובה, למשל זוגי / אי־זוגי או ✓ / ✗"),
+        ("col_notes", "הערה מתחת לכל עמודה", "lines", "לא חובה, מימין לשמאל"),
+        ("marks", "תאים מסומנים", "pairs", "שורה,עמודה בכל שורה, למשל 1,3; מסומנים במסגרת צבעונית"),
         ("split_row", "קו מפריד אחרי שורה", "int", "0 = בלי"),
         ("caption", "כיתוב", "text", "שורה או שתיים מתחת לתרשים"),
     ]
     prompt = ("f_grid: {\"rows\": [[\"1\",\"0\",\"1\",\"1\"], ...] up to 8x8, column 1 is the rightmost; "
+              "\"fill_ones\": true draws every 1 as a black square and every 0 as a white one, no digits (the classic "
+              "picture of bits: use it for parity, check bits and error correction), false prints the cells' text; "
               "\"split_col\": 3 and \"split_row\": 3 draw the heavier line after that many data columns/rows (0 = none); "
-              "\"marks\": [[row, col], ...] highlights cells (1-based); \"col_labels\"/\"row_labels\" optional short labels; "
-              "\"caption\": one line under it. A cell is up to 4 characters, \"-\" or \"\" for empty.")
+              "\"marks\": [[row, col], ...] rings cells in the station's colour (1-based), e.g. the flipped bit; "
+              "\"row_notes\" / \"col_notes\": optional short note per row / column, e.g. \"זוגי\", \"אי־זוגי\", \"✓\", \"✗\"; "
+              "\"col_labels\" / \"row_labels\": optional short labels; \"caption\": one line under it. "
+              "A cell is up to 4 characters, \"-\" or \"\" for empty. Two grids side by side in the list make a before and after.")
 
     @classmethod
     def clean(cls, raw):
@@ -137,12 +158,19 @@ class Grid(Figure):
         cols = len(rows[0]) if rows else 0
         if rows and (not 1 <= cols <= 8 or any(len(r) != cols for r in rows)):
             errors.append("בכל שורה אותו מספר תאים, 1 עד 8")
-        col_labels = [_text(x, 12) for x in _lines(raw.get("col_labels"))]
-        row_labels = [_text(x, 12) for x in _lines(raw.get("row_labels"))]
+        col_labels = [_text(x, 12) for x in _slots(raw.get("col_labels"))]
+        row_labels = [_text(x, 12) for x in _slots(raw.get("row_labels"))]
+        col_notes = [_text(x, 10) for x in _slots(raw.get("col_notes"))]
+        row_notes = [_text(x, 10) for x in _slots(raw.get("row_notes"))]
         if col_labels and len(col_labels) != cols:
             errors.append("כותרת לכל עמודה, או בלי כותרות")
         if row_labels and len(row_labels) != len(rows):
             errors.append("כותרת לכל שורה, או בלי כותרות")
+        if col_notes and len(col_notes) != cols:
+            errors.append("הערה לכל עמודה, או בלי הערות")
+        if row_notes and len(row_notes) != len(rows):
+            errors.append("הערה לכל שורה, או בלי הערות")
+        fill_ones = str(raw.get("fill_ones") or "").strip().lower() in ("1", "true", "on", "yes", "כן")
         marks = []
         pairs = raw.get("marks")
         if isinstance(pairs, str):
@@ -157,14 +185,15 @@ class Grid(Figure):
         split_row = _int(raw.get("split_row")) or 0
         if not 0 <= split_col < max(cols, 1) or not 0 <= split_row < max(len(rows), 1):
             errors.append("הקו המפריד עובר בתוך הרשת")
-        params = {"rows": rows, "col_labels": col_labels, "row_labels": row_labels, "marks": marks[:16],
+        params = {"rows": rows, "fill_ones": fill_ones, "col_labels": col_labels, "row_labels": row_labels,
+                  "row_notes": row_notes, "col_notes": col_notes, "marks": marks[:16],
                   "split_col": split_col, "split_row": split_row, "caption": _text(raw.get("caption"), 200)}
         return params, errors
 
     @classmethod
     def describe(cls, params):
         rows = params.get("rows") or []
-        bits = [f"רשת {len(rows)}×{len(rows[0]) if rows else 0}"]
+        bits = [f"רשת {len(rows)}×{len(rows[0]) if rows else 0}" + (" של ריבועים שחורים ולבנים" if params.get("fill_ones") else "")]
         if params.get("marks"):
             bits.append(f"{len(params['marks'])} תאים מסומנים")
         if params.get("caption"):
@@ -175,40 +204,56 @@ class Grid(Figure):
         rows = self.params.get("rows") or [[]]
         cols = len(rows[0]) if rows else 1
         label_w = 24.0 if self.params.get("row_labels") else 0.0
-        cell = min(9.5, (width - label_w) / max(cols, 1))
+        notes_w = 18.0 if self.params.get("row_notes") else 0.0
+        cell = min(9.5, (width - label_w - notes_w) / max(cols, 1))
         top = 6.0 if self.params.get("col_labels") else 0.0
-        return rows, cols, label_w, cell, top
+        bottom = 6.0 if self.params.get("col_notes") else 0.0
+        return rows, cols, label_w, cell, top, bottom
 
     def height(self, width=TEXT_W):
-        rows, cols, label_w, cell, top = self._geometry(width)
-        return top + len(rows) * cell + self.caption_height(width)
+        rows, cols, label_w, cell, top, bottom = self._geometry(width)
+        return top + len(rows) * cell + bottom + self.caption_height(width)
 
     def draw(self, pen, x_right, y_top, width=TEXT_W):
-        rows, cols, label_w, cell, top = self._geometry(width)
+        rows, cols, label_w, cell, top, bottom = self._geometry(width)
         main, light = self.colours
         marks = {tuple(m) for m in self.params.get("marks") or []}
+        bits = bool(self.params.get("fill_ones"))
         grid_right = x_right - label_w
+        grid_left = grid_right - cols * cell
         size = 10 if cell >= 8 else 8
+        row_labels, row_notes = self.params.get("row_labels") or [], self.params.get("row_notes") or []
         for r, row in enumerate(rows, start=1):
             y = y_top + top + (r - 1) * cell
-            if self.params.get("row_labels"):
-                pen.text(x_right, y + cell / 2 + 1.4, self.params["row_labels"][r - 1], 8, color=SOFT)
+            if r <= len(row_labels) and row_labels[r - 1]:
+                pen.text(x_right, y + cell / 2 + 1.4, row_labels[r - 1], 8, color=SOFT)
+            if r <= len(row_notes) and row_notes[r - 1]:
+                pen.text(grid_left - 2.5, y + cell / 2 + 1.4, row_notes[r - 1], 8, color=main, bold=True)
             for c, value in enumerate(row, start=1):
                 x = grid_right - c * cell
-                pen.rect(x, y, cell, cell, fill=light if (r, c) in marks else WHITE, stroke=INK, width=0.35)
-                if value:
-                    pen.text(x + cell / 2, y + cell / 2 + size / 7, value, size, bold=(r, c) in marks, align="center")
-        if self.params.get("col_labels"):
-            for c, label in enumerate(self.params["col_labels"], start=1):
+                if bits:
+                    # The classic picture of bits: a 1 is a black square, a 0 a white one.
+                    pen.rect(x, y, cell, cell, fill=INK if value.strip() == "1" else WHITE, stroke=INK, width=0.35)
+                else:
+                    pen.rect(x, y, cell, cell, fill=light if (r, c) in marks else WHITE, stroke=INK, width=0.35)
+                    if value:
+                        pen.text(x + cell / 2, y + cell / 2 + size / 7, value, size, bold=(r, c) in marks, align="center")
+                if (r, c) in marks:
+                    pen.rect(x + 0.7, y + 0.7, cell - 1.4, cell - 1.4, fill=None, stroke=main, width=1.4)
+        for c, label in enumerate((self.params.get("col_labels") or [])[:cols], start=1):
+            if label:
                 pen.text(grid_right - (c - 0.5) * cell, y_top + 4.2, label, 7.5, color=SOFT, align="center")
         h = len(rows) * cell
+        for c, note in enumerate((self.params.get("col_notes") or [])[:cols], start=1):
+            if note:
+                pen.text(grid_right - (c - 0.5) * cell, y_top + top + h + 4.4, note, 8, color=main, bold=True, align="center")
         if self.params.get("split_col"):
             x = grid_right - self.params["split_col"] * cell
             pen.line(x, y_top + top, x, y_top + top + h, width=1.3, color=main)
         if self.params.get("split_row"):
             y = y_top + top + self.params["split_row"] * cell
-            pen.line(grid_right - cols * cell, y, grid_right, y, width=1.3, color=main)
-        self.caption(pen, x_right, y_top + top + h, width)
+            pen.line(grid_left, y, grid_right, y, width=1.3, color=main)
+        self.caption(pen, x_right, y_top + top + h + bottom, width)
 
 
 # ---------------------------------------------------------------- the chain
@@ -378,13 +423,16 @@ def catalogue_for_prompt():
     return "\n".join(f"    - {cls.prompt}" for cls in FIGURES.values())
 
 
+PREVIEW_RIGHT, PREVIEW_TOP = 190.0, 32.0  # where the preview page puts the figure, mm
+
+
 def render_pdf(figure, title=""):
     """The figure alone on an A4 page (the editor's preview)."""
     import io
 
     from reportlab.pdfgen import canvas as pdf_canvas
 
-    from .toolkit import MM, PAGE_H, PAGE_W, SAFE, register_fonts
+    from .toolkit import MM, PAGE_H, PAGE_W, register_fonts
 
     register_fonts()
     buffer = io.BytesIO()
@@ -392,8 +440,27 @@ def render_pdf(figure, title=""):
     c.setTitle(title or figure.label)
     c.setAuthor("חדרי בריחה מנייר")
     pen = Pen(c)
-    pen.text(PAGE_W - SAFE - 10, SAFE + 12, title or figure.label, 12, bold=True)
-    figure.draw(pen, PAGE_W - SAFE - 10, SAFE + 22, TEXT_W)
+    pen.text(PREVIEW_RIGHT, PREVIEW_TOP - 10, title or figure.label, 12, bold=True)
+    figure.draw(pen, PREVIEW_RIGHT, PREVIEW_TOP, TEXT_W)
     c.showPage()
     c.save()
     return buffer.getvalue()
+
+
+def render_png(figure, dpi=170):
+    """The figure as a picture (B.6.5): the same drawing, rendered from its
+    PDF, so the screen shows exactly what the print will. Used by the
+    experience page, the editor and the chat's proposals."""
+    import pymupdf
+
+    from .toolkit import MM
+
+    pad = 2.0
+    x1, y0 = PREVIEW_RIGHT + pad, PREVIEW_TOP - pad
+    x0, y1 = PREVIEW_RIGHT - TEXT_W - pad, PREVIEW_TOP + figure.height(TEXT_W) + pad
+    doc = pymupdf.open(stream=render_pdf(figure), filetype="pdf")
+    try:
+        pix = doc[0].get_pixmap(dpi=dpi, clip=pymupdf.Rect(x0 * MM, y0 * MM, x1 * MM, y1 * MM))
+        return pix.tobytes("png")
+    finally:
+        doc.close()
