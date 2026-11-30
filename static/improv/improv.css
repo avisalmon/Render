@@ -470,3 +470,10 @@
   .im-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; box-shadow: 0 -6px 18px rgba(0, 0, 0, .45); }
   html[data-input="touch"] .im-body { padding-bottom: calc(clamp(7rem, 30vh, 14rem) + 3.4rem); }
 }
+/* log in and sign up: Google first and prominent, the password tucked away (Avi, 2026-11-30) */
+.im-google { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; width: min(100%, 22rem); box-sizing: border-box; padding: .6rem 1.2rem; margin: .3rem 0 .6rem; background: #fff; color: #1f1f1f; font-size: 1.05rem; }
+.im-google svg { width: 1.2rem; height: 1.2rem; flex: none; }
+.im-google:hover { background: #f1efe9; }
+.im-gate-more > summary { cursor: pointer; color: var(--im-muted); font-size: .9rem; text-decoration: underline; padding: .2rem 0; }
+.im-gate-more > summary:hover, .im-gate-more[open] > summary { color: var(--im-fg); }
+.im-gate-more[open] > summary { margin-bottom: .3rem; }
