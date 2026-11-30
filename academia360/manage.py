@@ -14,7 +14,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -74,9 +74,41 @@ def _people_rows():
     return admins, committee, leaders
 
 
+def search_people(q, limit=20):
+    """C.7 (Avi, 2026-11-29): find any account by name or email, a part of
+    either. Every word must match the email, the username, the first or last
+    name, or the name the person set for comments."""
+    words = [w for w in (q or "").split() if w][:5]
+    if not words or len("".join(words)) < 2:
+        return []
+    found = User.objects.filter(is_active=True)
+    for w in words:
+        found = found.filter(Q(email__icontains=w) | Q(username__icontains=w) | Q(first_name__icontains=w)
+                             | Q(last_name__icontains=w) | Q(a360_profile__display_name__icontains=w))
+    users = list(found.distinct().order_by("first_name", "last_name", "email")[:limit])
+    ids = [u.pk for u in users]
+    words_of = dict(Role.KINDS)
+    held, asked, leads = {}, {}, {}
+    for r in Role.objects.filter(user_id__in=ids, active=True):
+        held.setdefault(r.user_id, []).append(words_of.get(r.kind, r.kind))
+    for lead in LeaderOf.objects.filter(user_id__in=ids, active=True).select_related("institution"):
+        leads.setdefault(lead.user_id, []).append(lead.institution.short_name_he or lead.institution.name_he)
+    for r in RoleRequest.objects.filter(user_id__in=ids, status="open").select_related("institution"):
+        asked.setdefault(r.user_id, []).append(r)
+    for u in users:
+        u.held = held.get(u.pk, [])
+        if u.is_superuser and words_of[Role.ADMIN] not in u.held:
+            u.held.insert(0, words_of[Role.ADMIN])
+        u.leads = leads.get(u.pk, [])
+        u.asked = asked.get(u.pk, [])
+    return users
+
+
 @admin_only
 def people_page(request):
     admins, committee, leaders = _people_rows()
+    q = (request.GET.get("q") or "").strip()[:80]
+    found = search_people(q) if q else None
     queue = list(RoleRequest.objects.filter(status="open").select_related("user", "institution").order_by("created_at"))
     decided = list(RoleRequest.objects.exclude(status="open").select_related("user", "institution", "decided_by")
                    .order_by("-decided_at")[:10])
@@ -86,6 +118,7 @@ def people_page(request):
     institutions = list(Institution.objects.filter(active=True).order_by("name_he"))
     return render(request, "academia360/manage/people.html", {
         "section": "manage", "admins": admins, "committee": committee, "leaders": leaders,
+        "q": q, "found": found, "here": request.get_full_path(),
         "queue": queue, "decided": decided, "invitations": invitations, "institutions": institutions,
         "role_kinds": [(Role.COMMITTEE_MEMBER, "חבר/ת ועדה"), (Role.LEADER, "מוביל/ת תכנית במוסד"), (Role.ADMIN, "מנהל/ת המערכת")],
         "counts": {"people": len({u.pk for u in admins} | {c["user"].pk for c in committee}

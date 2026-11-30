@@ -246,6 +246,14 @@ class Figure(models.Model):
         cls = figures.FIGURES.get(self.key)
         return cls.describe(self.params) if cls else ""
 
+    @property
+    def stamp(self):
+        """Changes with the content: the picture's cache key in a URL."""
+        import hashlib
+        import json
+
+        return hashlib.md5(json.dumps(self.params, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:10]
+
 
 class Hint(models.Model):
     station = models.ForeignKey(Station, on_delete=models.CASCADE, related_name="hints")

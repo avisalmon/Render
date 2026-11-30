@@ -7,6 +7,36 @@
     <h1 class="a360-h1 a360-h1-page">אנשים ותפקידים</h1>
     <p class="a360-lede a360-mute a360-narrow">{{ counts.people }} אנשים עם תפקיד: {{ admins|length }} מנהלים, {{ committee|length }} חברי ועדה, {{ counts.leaders }} מובילים ב־{{ leaders|length }} מוסדות. כל פעולה כאן עוברת בפונקציה אחת שרושמת, מתעדת ושולחת מייל, והמסך אומר אם המייל יצא.</p>
 
+    <h2 class="a360-h2 a360-room-h2" id="find">למצוא אדם</h2>
+    <form method="get" action="{% url 'academia360:manage_people' %}#find" class="a360-find" role="search">
+      <label class="a360-field a360-field-grow"><span class="a360-sr">שם או אימייל</span><input type="search" name="q" value="{{ q }}" placeholder="שם או אימייל, גם חלק מהם" dir="auto" minlength="2" maxlength="80"></label>
+      <button type="submit" class="a360-pill a360-pill-dark">לחפש</button>
+    </form>
+    {% if found is not None %}
+    {% if found %}<p class="a360-small a360-mute">{{ found|length }}{% if found|length == 20 %} ראשונים{% endif %} חשבונות ל״{{ q }}״.</p>{% endif %}
+    <div class="a360-rows">
+      {% for u in found %}
+      <div class="a360-row a360-person a360-findrow">
+        <div class="a360-row-main">
+          <b dir="auto">{{ u|a360_name }}</b>{% if u|a360_has_name %} <span class="a360-small a360-mute">{{ u.email }}</span>{% endif %}
+          <div class="a360-small a360-mute">{% if u.held %}{{ u.held|join:", " }}{% if u.leads %} ({{ u.leads|join:", " }}){% endif %}{% else %}בלי תפקיד{% endif %}{% for r in u.asked %} · <span class="a360-status a360-status-open">ביקש/ה: {{ r.get_role_kind_display }}{% if r.institution %} ב{{ r.institution.short_name_he|default:r.institution.name_he }}{% endif %}</span>{% endfor %}</div>
+        </div>
+        <details class="a360-acts"{% if found|length == 1 %} open{% endif %}><summary class="a360-chip">לתת תפקיד</summary>
+          <form method="post" action="{% url 'academia360:manage_act' %}" class="a360-acts-in a360-form a360-form-tight">
+            {% csrf_token %}<input type="hidden" name="action" value="grant"><input type="hidden" name="email" value="{{ u.email|default:u.username }}"><input type="hidden" name="next" value="{{ here }}">
+            <label class="a360-field"><span>התפקיד</span><select name="kind">{% for v, l in role_kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+            <label class="a360-field"><span>המוסד (למוביל)</span><select name="institution"><option value="">בלי מוסד</option>{% for i in institutions %}<option value="{{ i.pk }}">{{ i.name_he }}</option>{% endfor %}</select></label>
+            <label class="a360-field"><span>התפקיד במוסד (למוביל)</span><input name="title" maxlength="160" dir="auto"></label>
+            <button type="submit" class="a360-pill a360-pill-dark">לאשר</button>
+          </form>
+        </details>
+      </div>
+      {% empty %}
+      <p class="a360-mute">אין חשבון שמתאים ל״{{ q }}״. אפשר <a href="#invite">להזמין</a> במייל.</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <h2 class="a360-h2 a360-room-h2" id="queue">בתור <span class="a360-mute a360-small">· {{ queue|length }}</span></h2>
     {% for r in queue %}
     <div class="a360-card a360-queue-item">

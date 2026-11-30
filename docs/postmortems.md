@@ -33,8 +33,95 @@ it is the one test that walks the shared shell (base template, door).
 menu, the sign-in door, the shared CSS) runs the app's browser test of
 every screen before it is committed, however slow it is.
 
-- Here: `docs/building_an_app.md` (mistake 101), `tests/test_academia360_screens.py`.
+- Here: `docs/building_an_app.md` (mistake 103; first numbered 101, which another chat took too), `tests/test_academia360_screens.py`.
 - BKM: 4efec29
+
+---
+
+## PM-127 · 2026-11-30 · Academia360 C.7 stopped another app's train: a class with no rule
+
+**What happened.** The admin's search marks a waiting request with
+`a360-status a360-status-open`. The other statuses have a rule; `open`
+had none. The app's test that every class used in a template is defined
+caught it, but in the next train (T1129-190500, a breakout train), which
+failed on it, because the C.7 commit was already ready to ship.
+
+**Why the process let it.** Before committing, C.7 ran its own tests, the
+people tests and the screens test, but not the app's class contract
+test, which lives in the foundation sprint's file (a1).
+
+**Rule.** A template or CSS change runs the app's whole-app checks (the
+class contract and the screens test) before it is committed, because the
+commit is ready to ship and any train carries it.
+
+- Here: `docs/building_an_app.md` (mistake 105), `static/academia360/a360.css`.
+- BKM: 381e3e1 (mistake 117)
+
+---
+
+## PM-126 · 2026-11-29 · Academia360 C.7: two class names already taken, found only by the screenshot
+
+**What happened.** The admin's new person search gave its rows the
+classes `a360-person` and `a360-found`. Both already existed in the
+stylesheet for other things (the researcher card, a search hit). The
+researcher card rule came later in the file and won, so the search
+result, and the committee list that had used the same class since C.4,
+were drawn as a centred card with a form spilling past its edge on the
+phone. The tests passed; the desktop and phone screenshots showed it.
+
+**Why the process let it.** Nothing checks that a class name is new.
+The tests read the HTML, not how it is drawn.
+
+**Rule.** Grep the stylesheet before naming a class; reuse only on
+purpose, else a new name or a rule scoped to the screen. Every new
+screen is looked at in a screenshot at both widths before it is called
+done.
+
+- Here: `docs/building_an_app.md` (mistake 104), `static/academia360/a360.css` (the room's rows scoped).
+- BKM: c35881b (mistake 116)
+
+---
+
+## PM-125 · 2026-11-29 · breakout B.6.3: the figures existed, and the teacher still could not see them (read through the window)
+
+**What happened.** The first transcript read through the agent's window
+(B.6.4) showed the morning after B.6.3 went live: Avi asked for
+illustrations, the assistant proposed four real figures, he applied
+them, and said "I don't see it". The assistant answered with facts this
+time (they are saved, they print under the task), and both were right:
+the figures were drawn in the PDFs only, while the page the idea card
+links to first shows each station's words as HTML. He then asked for
+bits as black and white squares; the grid drew digits, so the assistant
+said it could not, and offered digits with highlights.
+
+**Why the process let it.** B.6.3 added a new kind of content and
+rendered it in one place (the kit), without asking where else the
+station's words are shown. The figure's picture existed only as paper.
+And the figure library was designed from the model's point of view
+("what can it fill") rather than from the classroom's ("what does the
+picture of parity look like": black and white squares).
+
+**Rule.** A new kind of content is shown everywhere the content around it
+is shown, from the first sprint: list the screens that show the parent
+(here: the challenge page, the editor, the prints, the chat's own
+proposal) and put the new thing on each, as a picture when it is a
+picture. And the reading habit worked: the window found both gaps in
+one transcript within an hour of shipping; keep reading every real
+session.
+
+**Also this sprint.** Inserting the new picture view above `printable_file`
+with the edit anchored on its `def` line moved that view's
+`@access.signed_in` onto the new function: the file download opened to
+anonymous visitors. The app's own earlier tests (B.3, B.4, B.5: "a
+stranger is sent to the door") caught it in the full run before the
+train, as they should. Rule: insert new code above a decorated function
+by anchoring on the decorator, never on the `def`, and read the diff for
+a decorator that moved (mistake 102).
+
+- Here: `docs/building_an_app.md` (mistakes 101, 102), `docs/breakout/spec.md`
+  (4, 14), `breakout/sheets/figures.py` (`render_png`, `fill_ones`),
+  `tests/test_breakout_b65.py`.
+- BKM: 70eba08 (mistake 114), 0de640d (mistake 115)
 
 ---
 

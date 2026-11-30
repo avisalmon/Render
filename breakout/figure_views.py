@@ -49,6 +49,8 @@ def form_for(cls, data=None, params=None):
     for name, label, kind, help_text in cls.fields:
         if kind == "int":
             fields[name] = forms.IntegerField(label=label, help_text=help_text, required=False)
+        elif kind == "bool":
+            fields[name] = forms.BooleanField(label=label, help_text=help_text, required=False)
         elif kind in ("lines", "cells", "pairs"):
             fields[name] = forms.CharField(label=label, help_text=help_text, required=False,
                                            widget=forms.Textarea(attrs={"rows": 5 if kind == "cells" else 3, "dir": "auto"}))

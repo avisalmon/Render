@@ -55,6 +55,7 @@
                       {% if c.target == 'machine' or c.target == 'figures' %}
                         <b dir="auto">{{ c.label }}</b>
                         <span class="br-change-new" dir="auto">{{ c.shown }}</span>
+                        {% if c.target == 'figures' and c.value %}<div class="br-figures">{% for f in c.value %}<img class="br-figure" src="{% url 'breakout:idea_figure' idea.pk m.pk forloop.parentloop.counter0 forloop.counter0 %}" alt="{{ c.shown }}" loading="lazy">{% endfor %}</div>{% endif %}
                         {% if c.before %}<span class="br-change-old" dir="auto">היה: {{ c.before|truncatechars:160 }}</span>{% endif %}
                       {% elif c.target == 'hints' %}
                         <b dir="auto">{{ c.label }}</b>

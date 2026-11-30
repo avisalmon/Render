@@ -318,6 +318,9 @@ a.br-row-title { text-decoration: underline; text-decoration-color: var(--br-kra
 .br-change[open] .br-change-more { display: none; }
 .br-change > .br-change-new { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--br-kraft-dark); }
 .br-where { margin: 0; font-size: .9rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.br-figure { display: block; max-width: 100%; height: auto; margin: 8px 0; background: #fff; border: 1px solid var(--br-kraft-dark); }
+.br-figure--thumb { max-width: 240px; margin: 6px 0 0; }
+.br-figures { display: grid; gap: 6px; }
 .br-composer { display: grid; gap: 10px; padding: 12px 14px; background: var(--br-paper); box-shadow: 0 3px 0 var(--br-kraft-dark); }
 .br-composer-row { display: grid; gap: 10px; align-items: end; }
 @media (min-width: 560px) { .br-composer-row { grid-template-columns: minmax(0, 1fr) auto; } }

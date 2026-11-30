@@ -7,7 +7,7 @@ page polls one small JSON route and reloads when it is done.
 """
 
 from django.contrib import messages
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
@@ -134,6 +134,29 @@ def idea_delete(request, pk):
 
 
 @access.signed_in
+def idea_figure(request, pk, msg_pk, index, sub):
+    """A proposed figure as a picture (B.6.5), in the chat itself, before
+    and after the click: change `index` of the message, figure `sub`."""
+    idea = _idea(request, pk)
+    msg = get_object_or_404(IdeaMessage, pk=msg_pk, idea=idea)
+    try:
+        change = (msg.changes or [])[index]
+        given = change["value"][sub]
+    except (IndexError, KeyError, TypeError):
+        raise Http404
+    if change.get("target") != "figures" or not isinstance(given, dict):
+        raise Http404
+    from .sheets import figures
+
+    fig = figures.get(given.get("key"), {k: v for k, v in given.items() if k != "key"}, station=change.get("station") or 1)
+    if fig is None:
+        raise Http404
+    response = HttpResponse(figures.render_png(fig), content_type="image/png")
+    response["Cache-Control"] = "private, max-age=86400"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 def idea_picture(request, pk, msg_pk):
     idea = _idea(request, pk)
     msg = get_object_or_404(IdeaMessage, pk=msg_pk, idea=idea)

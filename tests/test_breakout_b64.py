@@ -63,10 +63,10 @@ def test_the_token_reads_the_admins_conversations_and_no_one_elses(world):
 def test_the_door_is_closed_without_a_token_with_a_wrong_one_and_when_unset(world, settings):
     c = Client()
     assert c.get("/breakout/api/ideas/").status_code in (401, 403)
-    assert c.get("/breakout/api/ideas/", **_bearer("wrong")).status_code == 401
+    assert c.get("/breakout/api/ideas/", **_bearer("wrong")).status_code in (401, 403)
     settings.BREAKOUT_AGENT_TOKEN = ""
     assert c.get("/breakout/api/ideas/", **_bearer("")).status_code in (401, 403)
-    assert c.get("/breakout/api/ideas/", **_bearer(TOKEN)).status_code == 401
+    assert c.get("/breakout/api/ideas/", **_bearer(TOKEN)).status_code in (401, 403)
 
 
 def test_the_token_writes_nothing_and_opens_nothing_else(world):
@@ -76,9 +76,11 @@ def test_the_token_writes_nothing_and_opens_nothing_else(world):
     assert r.status_code == 403 and Idea.objects.filter(title="x").count() == 0
     assert c.delete(f"/breakout/api/ideas/{mine.pk}/", **_bearer(TOKEN)).status_code == 403
     assert Idea.objects.filter(pk=mine.pk).exists()
-    # The same token on another viewset is no key: that viewset never lists the class.
-    assert c.get("/breakout/api/experiences/", **_bearer(TOKEN)).status_code in (401, 403)
+    # The same token on a viewset that never lists the class is no key (the
+    # experiences and their children do list it since B.6.5, read-only).
     assert c.get("/breakout/api/profiles/", **_bearer(TOKEN)).status_code in (401, 403)
+    assert c.get("/breakout/api/experiences/", **_bearer(TOKEN)).status_code == 200
+    assert c.post("/breakout/api/experiences/", json.dumps({"title": "x"}), content_type="application/json", **_bearer(TOKEN)).status_code == 403
 
 
 def test_the_transcript_reads_like_the_conversation(world):

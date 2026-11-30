@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 
 from . import access, kit
 from .forms import TeacherAskForm
-from .models import Download, Experience, Like, Printable, Profile, Subject, hebrew_grade
+from .models import Download, Experience, Figure, Like, Printable, Profile, Subject, hebrew_grade
 
 DIFFICULTY_LABELS = dict(Experience.DIFFICULTIES)
 
@@ -68,7 +68,7 @@ def experience(request, slug):
     access.profile_for(request.user)
     qs = _with_counts(access.visible_experiences(request.user), request.user)
     exp = get_object_or_404(qs, slug=slug)
-    stations = list(exp.stations.prefetch_related("hints", "materials__material", "printables"))
+    stations = list(exp.stations.prefetch_related("hints", "materials__material", "printables", "figures"))
     final_lock = getattr(exp, "final_lock", None)
     total_minutes = sum(s.estimated_minutes for s in stations)
     return render(request, "breakout/experience.html", {
@@ -204,6 +204,21 @@ def kit_pdf(request, slug):
     Download.objects.create(experience=exp, user=request.user, groups=groups)
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = content_disposition_header(True, kit.filename_for(exp, groups))
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@access.signed_in
+def figure_image(request, pk):
+    """A station's drawn figure as a picture (B.6.5), to whoever may see its
+    experience: the same drawing the print has, so the screen tells the truth."""
+    row = get_object_or_404(Figure.objects.select_related("station__experience"), pk=pk)
+    if not access.may_see(request.user, row.station.experience):
+        raise Http404
+    from .sheets import figures
+
+    response = HttpResponse(figures.render_png(figures.for_row(row)), content_type="image/png")
+    response["Cache-Control"] = "private, max-age=86400"
     response["X-Content-Type-Options"] = "nosniff"
     return response
 

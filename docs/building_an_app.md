@@ -1873,7 +1873,35 @@ that fills the registry the way a neighbour would before calling it. A
 sprint that touches such a global runs the neighbours' tests before the
 train does.
 
-### 101. A change to the shared shell runs the test of every screen
+### 101. A new kind of content is shown everywhere its parent is shown
+
+breakout's drawn figures were rendered in the printed kit only. The
+challenge page, the editor and the chat showed the station's words
+without them, so the teacher applied four figures and said "I don't see
+it" (PM-125).
+
+**The rule.** When a sprint adds a new kind of content under an existing
+thing, list every screen that shows that thing and put the new content
+on each of them in the same sprint, as a picture when it is a picture.
+"It is in the PDF" is not shown. Design the content from the user's side
+(what the picture of the idea looks like in their world), not from the
+generator's (what the fields can hold).
+
+### 102. Insert above the decorator, not above the def
+
+A new view was inserted above breakout's file download with the edit
+anchored on `def printable_file`. The download's `@access.signed_in`
+stayed where it was, now decorating the new function, and the download
+opened to anonymous visitors. The earlier sprints' door tests caught it
+in the full run (PM-125).
+
+**The rule.** When inserting code above a decorated function, anchor the
+edit on the decorator line (or the blank lines above it), never on the
+`def`; then read the diff for a decorator that moved. Every route that
+serves a file or a private page keeps a test that an anonymous visitor
+is turned away, so a moved decorator fails loudly.
+
+### 103. A change to the shared shell runs the test of every screen
 
 Academia360's door and sticky menu each broke the browser test that walks
 every screen; only the feature's own tests had run (PM-125).
@@ -1881,3 +1909,27 @@ every screen; only the feature's own tests had run (PM-125).
 **The rule.** When a change touches what every page shares (base
 template, menu, sign-in, shared CSS), run the app's whole-screen browser
 test before committing, even when it is the slow one.
+
+### 104. A new CSS class name is searched for before it is used
+
+Academia360's admin search reused two class names that already meant
+something else in the same stylesheet (a researcher card, a search hit).
+The later rule won, so the admin's rows were drawn as cards, a bug that
+had sat in the committee list unseen; only the screenshot showed it
+(PM-126).
+
+**The rule.** Before giving an element a new class, grep the app's
+stylesheet for that name. If it exists, pick another name, or scope the
+rule under the screen's own class. And look at the screenshot of every
+new screen at desktop and phone width before calling it done.
+
+### 105. A committed change runs the app's whole-app checks first
+
+Academia360 C.7 used a status class with no rule in the stylesheet. The
+app has a test that every class used is defined, but only the tests near
+the change were run, and the commit stopped another app's train (PM-127).
+
+**The rule.** A commit here is ready to ship the moment it lands, so any
+train may carry it. Before committing a template or CSS change, run the
+app's whole-app checks (the class contract, the screens test) along with
+the feature's own tests.
