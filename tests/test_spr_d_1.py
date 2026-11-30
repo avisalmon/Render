@@ -173,6 +173,16 @@ def test_google_sign_in_is_offered_inside_the_clinics_chrome(client):
     assert "Pilot. Not an official system" in body
 
 
+def test_google_comes_first_and_the_password_form_is_folded(client):
+    """Avi, 2026-11-30: Google first and prominent, the email and password tucked away."""
+    body = client.get("/dentist/login/").content.decode()
+    google = body.index('href="/accounts/google/login/')
+    details = body.index('<details class="dn-more">')
+    assert google < details < body.index('name="password"') < body.index("</details>", details)
+    wrong = client.post("/dentist/login/", {"username": "noa@example.com", "password": "wrong"}).content.decode()
+    assert '<details class="dn-more" open>' in wrong
+
+
 def test_there_is_no_sign_up_route(client):
     """Rule 3.2 and 3.4: members arrive by invitation, patients by a link."""
     assert client.get("/dentist/signup/").status_code == 404

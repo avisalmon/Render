@@ -196,6 +196,12 @@ a.dn-figure:hover { border-color: var(--dn-teal); }
 .dn-btn--quiet { background: transparent; border-color: transparent; color: var(--dn-dim); }
 .dn-btn--wide { width: 100%; }
 .dn-btn--sm { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+/* Google first on the sign-in screen, the email and password folded under a quiet line (Avi, 2026-11-30). */
+.dn-google { min-height: 56px; gap: 10px; font-size: 17px; }
+.dn-google svg { width: 20px; height: 20px; flex: none; }
+.dn-more { margin-top: 14px; }
+.dn-more > summary { cursor: pointer; color: var(--dn-dim); font-size: 15px; text-decoration: underline; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.dn-more[open] > summary { margin-bottom: 8px; }
 .dn-field { display: block; margin-bottom: 14px; }
 .dn-field > span { display: block; font-size: 14px; color: var(--dn-dim); margin-bottom: 5px; }
 .dn-input, select.dn-input, textarea.dn-input {
