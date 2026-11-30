@@ -129,6 +129,16 @@ def test_a_new_account_can_post_at_once(client, db):
     assert response.status_code == 302 and response["Location"].startswith("/gallery/training/?next=")
 
 
+@pytest.mark.parametrize("path", ["/gallery/login/", "/gallery/signup/"])
+def test_google_comes_first_and_the_password_is_folded_away(client, db, path):
+    """Avi, 2026-11-30: Google first and prominent, the email and password inside a <details>."""
+    page = client.get(path + "?next=/gallery/new/").content.decode()
+    google = page.index("/accounts/google/login/?process=login&amp;next=/gallery/new/")
+    details = page.index('<details class="gl-gate-more"')
+    form = page.index('<form method="post" class="gl-form"')
+    assert google < details < form < page.index("</details>", details)
+
+
 def test_login_next_cannot_leave_the_gallery(client, people):
     response = client.post("/gallery/login/?next=https://evil.example/", {
         "username": "dana@example.com", "password": PASSWORD, "next": "https://evil.example/"})
