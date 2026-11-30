@@ -149,6 +149,8 @@ def _a_finished_concept(user):
 
 def _sign_in(page, live_server, name="phone-member"):
     page.goto(live_server.url + "/exo/login/", wait_until="domcontentloaded")
+    # Avi, 2026-11-30: Google first, the password folded away; open it.
+    page.click("details.exo-auth-more > summary")
     page.fill("#id_username", name)
     page.fill("#id_password", PASSWORD)
     page.click("button[type=submit]")
