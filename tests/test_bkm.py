@@ -88,6 +88,15 @@ def test_the_gate_puts_google_first_and_the_password_folded(client, db):
     assert "next=/bkm/%23de10-lite" in login and main.index("Continue with Google") < main.index("<details")
 
 
+def test_signup_puts_google_first_and_the_password_folded(client, db):
+    """Avi, 2026-11-30: the signup page leads with Google too."""
+    main = client.get("/bkm/signup/?next=/bkm/").content.decode().split("<main", 1)[1]
+    details = main.index('<details class="bm-gate-more">')
+    assert main.index("Continue with Google") < details < main.index('name="password1"') < main.index("</details>", details)
+    bad = client.post("/bkm/signup/", {"name": "", "email": "x", "password1": "a", "password2": "b"}).content.decode()
+    assert '<details class="bm-gate-more" open>' in bad
+
+
 def test_signed_in_the_cards_open_and_count(client, world):
     """REQ-B.10 to B.13"""
     Like.objects.create(reader=Reader.objects.create(user=world["eli"], display_name="Eli"), bkm=world["kit"])
