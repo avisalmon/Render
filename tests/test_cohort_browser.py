@@ -104,6 +104,8 @@ def test_on_a_phone_a_teacher_joins_hangs_a_site_and_talks_about_it(browser, liv
     page.goto(live_server.url + "/cohort/")
     assert page.locator("#cb-disclaimer").is_visible()
     page.click("text=הרשמה")
+    # Avi, 2026-11-30: Google first, the password form folded away; open it.
+    page.click("details.cb-more > summary")
     page.fill("#id_name", "נועה ברק")
     page.fill("#id_email", "noa@example.com")
     page.fill("#id_password1", "noa-long-pass-6612")

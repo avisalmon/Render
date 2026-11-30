@@ -181,6 +181,12 @@ img { max-width: 100%; height: auto; display: block; }
 .cb-door { display: grid; place-items: start center; padding-top: 30px; }
 .cb-door-paper { max-width: 620px; width: 100%; }
 .cb-door-state { font-weight: 600; }
+/* sign-in and sign-up: Google first and big, the password folded away (Avi, 2026-11-30) */
+.cb-google { width: 100%; min-height: 52px; margin: 6px 0 16px; font-size: 1.05rem; gap: 10px; }
+.cb-google svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.cb-more { font-size: .92rem; color: var(--ink-soft); }
+.cb-more > summary { cursor: pointer; text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }
+.cb-more[open] > summary { margin-bottom: 8px; }
 .cb-state-wait { background: var(--note); padding: 10px 12px; }
 .cb-upload { position: relative; display: inline-block; }
 .cb-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
