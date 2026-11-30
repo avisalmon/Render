@@ -36,7 +36,8 @@
             {% if row.on %}<span class="mz-tag mz-tag-done">פתוחה להם</span>{% endif %}
           </div>
           {% if row.note %}<p class="mz-worklist-said">{{ row.note }}</p>{% endif %}
-          <form method="post" class="mz-inline-form">
+          <form method="post" class="mz-inline-form"{% if row.on %}
+                data-mz-confirm="האם את/ה בטוח/ה שברצונך להוריד את ההדרכה {{ row.title }} מהמדף?"{% endif %}>
             {% csrf_token %}
             <input type="hidden" name="slug" value="{{ row.slug }}">
             {% if row.on %}

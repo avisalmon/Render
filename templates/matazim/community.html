@@ -88,7 +88,8 @@
           <div class="mz-post-actions">
             {% if post.author_id == request.user.id %}
               <form method="post" action="{% url 'matazim:unshare_post' post.pk %}"
-                    class="mz-inline-form">
+                    class="mz-inline-form"
+                    data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את הפוסט?">
                 {% csrf_token %}
                 <button type="submit" class="mz-linkbtn">מחיקה</button>
               </form>

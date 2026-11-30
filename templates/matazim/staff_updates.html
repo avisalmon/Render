@@ -44,7 +44,7 @@
           <label class="mz-checkline"><input type="checkbox" name="pinned"{% if row.pinned %} checked{% endif %}> להצמיד למעלה</label>
           <button type="submit" class="mz-btn mz-btn-primary">שמירה</button>
         </form>
-        <form method="post" action="{% url 'matazim:delete_update' row.pk %}">
+        <form method="post" action="{% url 'matazim:delete_update' row.pk %}" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את העדכון {{ row.title }}?">
           {% csrf_token %}
           <button type="submit" class="mz-btn mz-btn-ghost">מחיקה</button>
         </form>

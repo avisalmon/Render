@@ -18,6 +18,7 @@
   </div>
 
   {% if error %}<div class="mz-alert" role="alert">{{ error }}</div>{% endif %}
+  {% if deleted %}<div class="mz-alert" role="status">הכיתה נמחקה. המטצים שהיו בה נשארו ברשימה שלך.</div>{% endif %}
 
   {% if leader %}
   <section class="mz-panel">
@@ -51,6 +52,14 @@
               <a class="mz-linkbtn" href="{% url 'matazim:roster' %}?class={{ c.pk }}">
                 {{ c.students.count }} מטצים
               </a>
+              {% comment %}SPR-M.92, REQ-M.232 - Naomi: what a leader made, the leader may delete, after "are you sure".{% endcomment %}
+              <form method="post" class="mz-inline-form"
+                    data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את הכיתה {{ c.name }}? המטצים שבה נשארים אצלך, רק הכיתה נמחקת.">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_class">
+                <input type="hidden" name="class_id" value="{{ c.pk }}">
+                <button type="submit" class="mz-btn mz-btn-ghost mz-btn-sm">מחיקה</button>
+              </form>
             </span>
           </li>
         {% endfor %}
