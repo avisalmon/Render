@@ -184,6 +184,7 @@ def _signed_in(page, live_server, django_user_model):
     django_user_model.objects.filter(username="gate-tester").delete()
     django_user_model.objects.create_user("gate-tester", password=PASSWORD)
     page.goto(live_server.url + "/sensorlab/login/", wait_until="domcontentloaded")
+    page.click("details.sl-gate-more > summary")  # the password is folded away under Google
     page.fill("#id_username", "gate-tester")
     page.fill("#id_password", PASSWORD)
     page.click("button[type=submit]")

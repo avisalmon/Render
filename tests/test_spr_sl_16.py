@@ -355,6 +355,7 @@ def test_the_predict_step_is_usable_on_a_phone(phone_page, live_server, django_u
         attempt.advance()
 
     phone_page.goto(live_server.url + "/sensorlab/login/", wait_until="domcontentloaded")
+    phone_page.click("details.sl-gate-more > summary")  # the password is folded away under Google
     phone_page.fill("#id_username", "phone-e2")
     phone_page.fill("#id_password", "phone-pass-w0rd")
     phone_page.click("button[type=submit]")

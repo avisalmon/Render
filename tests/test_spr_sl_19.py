@@ -279,6 +279,7 @@ def phone_page():
 
 def _sign_in(page, live_server, username):
     page.goto(live_server.url + "/sensorlab/login/", wait_until="domcontentloaded")
+    page.click("details.sl-gate-more > summary")  # the password is folded away under Google
     page.fill("#id_username", username)
     page.fill("#id_password", PASSWORD)
     page.click("button[type=submit]")

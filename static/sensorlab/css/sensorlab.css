@@ -368,6 +368,29 @@ body {
 /* ------------------------------------------------------------ forms */
 
 .sl-form { display: flex; flex-direction: column; gap: 14px; margin-block: 20px; }
+
+/* Sign in and sign up: Google first and prominent, the password folded
+   away under a quiet line (Avi, 2026-11-30). */
+.sl-google { inline-size: 100%; margin-block: 8px 14px; font-size: 16px; }
+.sl-google-mark {
+  inline-size: 26px;
+  block-size: 26px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: var(--sl-surface);
+  border-radius: var(--sl-radius-pill);
+  flex: none;
+}
+.sl-gate-more > summary {
+  color: var(--sl-ink-soft);
+  font-size: var(--sl-size-small);
+  cursor: pointer;
+  text-decoration: underline;
+  min-block-size: var(--sl-tap);
+  display: flex;
+  align-items: center;
+}
+.sl-gate-more .sl-form { margin-block-start: 6px; }
 .sl-field { display: flex; flex-direction: column; gap: 6px; }
 .sl-field > .sl-field-label { font-size: var(--sl-size-small); color: var(--sl-ink-soft); }
 

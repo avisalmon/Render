@@ -529,6 +529,7 @@ def test_the_runner_holds_up_on_a_phone(phone_page, live_server, django_user_mod
     django_user_model.objects.create_user("phone-d2", password="phone-pass-w0rd")
 
     phone_page.goto(live_server.url + "/sensorlab/login/", wait_until="domcontentloaded")
+    phone_page.click("details.sl-gate-more > summary")  # the password is folded away under Google
     phone_page.fill("#id_username", "phone-d2")
     phone_page.fill("#id_password", "phone-pass-w0rd")
     phone_page.click("button[type=submit]")

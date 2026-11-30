@@ -226,3 +226,25 @@ def test_signing_out_lands_back_on_sensorlabs_own_page(client):
     assert response.status_code == 302
     assert response.headers["Location"].startswith("/sensorlab/")
     assert client.get(LAB).status_code == 302, "still signed in after signing out"
+
+
+# ------------------------------------------- Google first (Avi, 2026-11-30)
+
+
+@pytest.mark.parametrize("path", [LOGIN, SIGNUP])
+def test_google_comes_first_and_the_password_is_folded_away(client, path):
+    html = client.get(path).content.decode()
+    google = html.index("/accounts/google/login/?process=login&amp;next=/sensorlab/")
+    details = html.index('<details class="sl-gate-more">')
+    form = html.index('<form method="post" class="sl-form"')
+    assert google < details < form < html.index("</details>", details)
+
+
+def test_the_google_link_carries_where_the_person_was_going(client):
+    html = client.get(LOGIN + "?next=/sensorlab/lab/").content.decode()
+    assert "next=/sensorlab/lab/" in html
+
+
+def test_a_refused_sign_in_opens_the_folded_password_form(client):
+    html = client.post(LOGIN, {"username": "nobody-here", "password": "wrong-wrong"}).content.decode()
+    assert '<details class="sl-gate-more" open>' in html

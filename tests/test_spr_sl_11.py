@@ -285,6 +285,7 @@ def _phone_sign_in(page, live_server, django_user_model):
     django_user_model.objects.filter(username="phone-b4").delete()
     django_user_model.objects.create_user("phone-b4", password="phone-pass-w0rd")
     page.goto(live_server.url + "/sensorlab/login/", wait_until="domcontentloaded")
+    page.click("details.sl-gate-more > summary")  # the password is folded away under Google
     page.fill("#id_username", "phone-b4")
     page.fill("#id_password", "phone-pass-w0rd")
     page.click("button[type=submit]")
