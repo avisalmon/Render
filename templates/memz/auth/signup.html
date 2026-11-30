@@ -4,12 +4,13 @@
 {% block signin %}{% endblock %}
 {% block content %}
 <h1 class="memz-title">{% trans "פותחים חשבון" %}</h1>
+<p class="memz-lead">{% trans "עם גוגל אין סיסמה לבחור. לחיצה אחת ואתם בפנים." %}</p>
 
 {% comment %}
-  ACT-Z.19: same order as login.html, and for the same reason — the
-  keyboard covers whatever sits under the form the moment somebody starts
-  typing. With Google there is no password to choose at all, which makes
-  it the faster of the two here too.
+  ACT-Z.19: same order as login.html, for the same reason (the keyboard
+  covers whatever sits under the form). 2026-11-30 (Avi, all apps): Google
+  is the way in; the email and password form is folded away under a quiet
+  line, and opens by itself when a sign-up attempt came back with an error.
 {% endcomment %}
 <a class="memz-btn memz-btn--primary memz-btn--wide" href="/accounts/google/login/?process=login&amp;next={{ next|default:'/memz/'|urlencode }}">
   <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:none;fill:currentColor;" aria-hidden="true">
@@ -18,29 +19,25 @@
   {% trans "המשך עם גוגל" %}
 </a>
 
-<p class="memz-divider">{% trans "או עם אימייל וסיסמה" %}</p>
-<p class="memz-fineprint">{% trans "בלי אישורים במייל, בלי המתנה." %}</p>
+<details class="memz-more"{% if form.errors %} open{% endif %}>
+  <summary>{% trans "פותחים חשבון עם אימייל וסיסמה" %}</summary>
+  <p class="memz-fineprint">{% trans "בלי אישורים במייל, בלי המתנה." %}</p>
+  <form method="post" class="memz-card memz-form" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if form.non_field_errors %}<p class="memz-error" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
+    {% for field in form %}
+    <label class="memz-field">
+      <span>{{ field.label }}</span>
+      {{ field }}
+      {% if field.errors %}<span class="memz-error">{{ field.errors.0 }}</span>{% endif %}
+    </label>
+    {% endfor %}
+    <button type="submit" class="memz-btn memz-btn--primary memz-btn--wide">{% trans "יאללה, פותחים" %}</button>
+  </form>
+</details>
 
-<form method="post" class="memz-card memz-form" novalidate>
-  {% csrf_token %}
-  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-  {% if form.non_field_errors %}<p class="memz-error" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
-  {% for field in form %}
-  <label class="memz-field">
-    <span>{{ field.label }}</span>
-    {{ field }}
-    {% if field.errors %}<span class="memz-error">{{ field.errors.0 }}</span>{% endif %}
-  </label>
-  {% endfor %}
-  <button type="submit" class="memz-btn memz-btn--primary memz-btn--wide">{% trans "יאללה, פותחים" %}</button>
-</form>
-
-{% comment %}
-  2026-09-15 (Avi): same Google option as login.html — someone with a Google
-  account skips choosing a password entirely, through the same shared
-  allauth flow babook already offers. Moved above the form in ACT-Z.19.
-{% endcomment %}
 <div class="memz-stack memz-stack--after">
-  <a class="memz-btn memz-btn--secondary" href="{% url 'memz:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans "יש כבר חשבון? כניסה" %}</a>
+  <a class="memz-btn memz-btn--ghost" href="{% url 'memz:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans "יש כבר חשבון? כניסה" %}</a>
 </div>
 {% endblock %}

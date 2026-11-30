@@ -292,6 +292,23 @@ body.memz {
 
 p.memz-error { margin: 0 0 14px; }
 
+/* The email and password way in, folded under a quiet line (Avi,
+   2026-11-30: Google is the way in on every login and signup page). */
+.memz-more { margin-top: 18px; }
+
+.memz-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--memz-tap);
+  cursor: pointer;
+  color: var(--memz-ink-soft);
+  font-size: 15px;
+  text-decoration: underline;
+}
+
+.memz-more[open] > summary { margin-bottom: 10px; }
+
 .memz-fineprint {
   color: var(--memz-ink-soft);
   font-size: 15px;

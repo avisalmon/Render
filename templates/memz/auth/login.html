@@ -4,14 +4,16 @@
 {% block signin %}{% endblock %}
 {% block content %}
 <h1 class="memz-title">{% trans "כניסה" %}</h1>
+<p class="memz-lead">{% trans "לחיצה אחת עם גוגל, ואתם בפנים." %}</p>
 
 {% comment %}
-  ACT-Z.19 (2026-09-20, Avi): Google first, the password form under it.
-  On a phone the moment you touch the email field the keyboard comes up
-  and covers everything below it — so anything sitting under the form is
-  effectively invisible to someone who has started typing, and Google is
-  the faster way in for most people. The order is the whole fix; both
-  options are otherwise unchanged.
+  ACT-Z.19 (2026-09-20, Avi): Google first, the password form under it,
+  because on a phone the keyboard covers whatever sits under the email
+  field. 2026-11-30 (Avi, all apps): Google is the way in; the email and
+  password form is folded away under a quiet line, and opens by itself
+  when a sign-in attempt came back with an error.
+  The Google link is the shared allauth flow babook's own login uses
+  (2026-09-15), carrying `next` the same way the password form does.
 {% endcomment %}
 <a class="memz-btn memz-btn--primary memz-btn--wide" href="/accounts/google/login/?process=login&amp;next={{ next|default:'/memz/'|urlencode }}">
   <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:none;fill:currentColor;" aria-hidden="true">
@@ -20,33 +22,26 @@
   {% trans "המשך עם גוגל" %}
 </a>
 
-<p class="memz-divider">{% trans "או עם אימייל וסיסמה" %}</p>
-
-<form method="post" class="memz-card memz-form" novalidate>
-  {% csrf_token %}
-  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-  {% if form.non_field_errors %}<p class="memz-error" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
-  <label class="memz-field">
-    <span>{{ form.username.label }}</span>
-    {{ form.username }}
-    {% if form.username.errors %}<span class="memz-error">{{ form.username.errors.0 }}</span>{% endif %}
-  </label>
-  <label class="memz-field">
-    <span>{{ form.password.label }}</span>
-    {{ form.password }}
-  </label>
-  <button type="submit" class="memz-btn memz-btn--primary memz-btn--wide">{% trans "נכנסים" %}</button>
-</form>
-
-{% comment %}
-  2026-09-15 (Avi): "google login option... use the babook user auth system."
-  The exact allauth flow babook's own login page (and ustrip's, matazim's)
-  already offer — no new view, no new account system, the same shared User
-  table memz already uses. `next` is carried the same way the password form
-  carries it. Moved above the form in ACT-Z.19; see the note up there.
-{% endcomment %}
-<div class="memz-stack memz-stack--after">
-  <a class="memz-btn memz-btn--secondary" href="{% url 'memz:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans "אין לכם חשבון? פותחים אחד" %}</a>
-  <a class="memz-btn memz-btn--ghost" href="{% url 'memz:password_reset' %}">{% trans "שכחתם את הסיסמה?" %}</a>
-</div>
+<details class="memz-more"{% if form.errors %} open{% endif %}>
+  <summary>{% trans "כניסה עם אימייל וסיסמה" %}</summary>
+  <form method="post" class="memz-card memz-form" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if form.non_field_errors %}<p class="memz-error" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
+    <label class="memz-field">
+      <span>{{ form.username.label }}</span>
+      {{ form.username }}
+      {% if form.username.errors %}<span class="memz-error">{{ form.username.errors.0 }}</span>{% endif %}
+    </label>
+    <label class="memz-field">
+      <span>{{ form.password.label }}</span>
+      {{ form.password }}
+    </label>
+    <button type="submit" class="memz-btn memz-btn--primary memz-btn--wide">{% trans "נכנסים" %}</button>
+  </form>
+  <div class="memz-stack memz-stack--after">
+    <a class="memz-btn memz-btn--secondary" href="{% url 'memz:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans "אין לכם חשבון? פותחים אחד" %}</a>
+    <a class="memz-btn memz-btn--ghost" href="{% url 'memz:password_reset' %}">{% trans "שכחתם את הסיסמה?" %}</a>
+  </div>
+</details>
 {% endblock %}

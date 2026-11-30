@@ -63,3 +63,19 @@ def test_signing_in_with_a_password_still_works(client):
     r = client.post("/memz/login/", {"username": "player@example.com", "password": "pw12345678"})
     assert r.status_code == 302
     assert "/login/" not in r["Location"], r["Location"]
+
+
+@pytest.mark.parametrize("url", ["/memz/login/", "/memz/signup/"])
+def test_the_password_form_is_folded_under_google(client, url):
+    """Avi, 2026-11-30: Google is the way in on every login and signup page;
+    the email and password form sits inside a quiet <details>."""
+    body = client.get(url).content.decode()
+    google_at = body.index(GOOGLE)
+    details_at = body.index('<details class="memz-more">')
+    form_at = body.index('<form method="post"', details_at)
+    assert google_at < details_at < form_at < body.index("</details>", form_at)
+
+
+def test_a_wrong_password_opens_the_folded_form(client):
+    body = client.post("/memz/login/", {"username": "nobody@example.com", "password": "nope"}).content.decode()
+    assert '<details class="memz-more" open>' in body
