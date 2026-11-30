@@ -75,7 +75,7 @@
           {% if r.insight %}<p class="mz-muted" dir="auto">{{ r.insight }}</p>{% endif %}
           {% if r.decision_note %}<p dir="auto">הערת המוביל/ה: {{ r.decision_note }}</p>{% endif %}
           {% if r.status != 'approved' %}
-            <form method="post" action="{% url 'matazim:practicum_delete' r.pk %}" class="mz-inline-form">
+            <form method="post" action="{% url 'matazim:practicum_delete' r.pk %}" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את הדיווח?">
               {% csrf_token %}
               <button type="submit" class="mz-btn mz-btn-ghost">מחיקת הדיווח</button>
             </form>

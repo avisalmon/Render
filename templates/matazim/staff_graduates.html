@@ -41,7 +41,7 @@
         <li>
           <strong dir="auto">מפגש {{ row.meeting.number }}: {{ row.meeting.title }}</strong>{% if row.meeting.on %} · <span dir="ltr">{{ row.meeting.on|date:"j.n.Y" }}</span>{% endif %}
           · {{ row.confirmed }} מתוך {{ row.people|length }} אושרו
-          <form method="post" class="mz-inline-form">
+          <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את המפגש {{ row.meeting.title }}?">
             {% csrf_token %}<input type="hidden" name="do" value="delete_meeting"><input type="hidden" name="id" value="{{ row.meeting.pk }}">
             <button type="submit" class="mz-btn mz-btn-ghost">מחיקה</button>
           </form>
@@ -70,7 +70,7 @@
           <label class="mz-field"><span>תאריך</span><input type="date" name="on" required value="{{ d.on|date:'Y-m-d' }}"></label>
           <button type="submit" class="mz-btn mz-btn-primary">שמירה</button>
         </form>
-        <form method="post">
+        <form method="post" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את התאריך {{ d.title }}?">
           {% csrf_token %}<input type="hidden" name="do" value="delete_date"><input type="hidden" name="id" value="{{ d.pk }}">
           <button type="submit" class="mz-btn mz-btn-ghost">מחיקה</button>
         </form>
@@ -91,7 +91,7 @@
       {% for r in resources %}
         <li>
           <strong dir="auto">{{ r.title }}</strong> · {{ r.get_section_display }}{% if r.link %} · <span dir="ltr">{{ r.link|truncatechars:60 }}</span>{% endif %}
-          <form method="post" class="mz-inline-form">
+          <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את {{ r.title }}?">
             {% csrf_token %}<input type="hidden" name="do" value="delete_resource"><input type="hidden" name="id" value="{{ r.pk }}">
             <button type="submit" class="mz-btn mz-btn-ghost">מחיקה</button>
           </form>

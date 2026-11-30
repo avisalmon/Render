@@ -5447,3 +5447,21 @@ grade 10, sent from the leader's page.
   `/matazim/staff/leaders/<id>/`; replacing the join link replaces both. The year
   path shows the test as "צורף/ה בלי מבחן".
 - Tests: `tests/test_spr_m_91.py`.
+
+## SPR-M.92: delete what you made, after "are you sure"  `DONE 2026-11-30`
+
+Naomi, 2026-11-30 (C53, REQ-M.232): "כל דבר שהמורים המובילים יוצרים שתהיה להם גם
+האפשרות למחוק אותו - עם אישור כפול".
+
+- A leader's own class can be deleted from `/matazim/classes/`. The students stay
+  with the leader; only the grouping goes. Another leader's class id is not found.
+- The open class's end button is now `מחיקת הכיתה`.
+- One confirm handler in `base.html` (`data-mz-confirm`) on every delete: classes,
+  open classes, the shelf, one's own post, a practicum report, and the team's
+  updates, milestones, graduate meetings, dates and resources.
+- Not built: deleting a student. Taking a student out stays REQ-M.203 (nothing is
+  deleted, the team can bring them back), since a student is a child's record and
+  not something the leader made.
+- Tests: `tests/test_spr_m_92.py`, including a browser test that "no" keeps the
+  class and "yes" deletes it, and a guard over every template.
+

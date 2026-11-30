@@ -518,6 +518,15 @@ def classes(request):
                 leader=leader, name=name, defaults={"school_name": school}
             )
             return redirect("matazim:classes")
+    if leader is not None and request.method == "POST" and request.POST.get("action") == "delete_class":
+        # SPR-M.92, REQ-M.232 (Naomi, 2026-11-30): what a leader made, the leader
+        # may delete. Only their own class: the lookup is scoped to `leader`, so
+        # another leader's id is simply not found. The students are not touched;
+        # they only stop being filed under this name.
+        class_id = request.POST.get("class_id") or ""
+        if class_id.isdigit():
+            StudyClass.objects.filter(leader=leader, pk=int(class_id)).delete()
+        return redirect(f"{reverse('matazim:classes')}?deleted=1")
 
     mine = (
         StudyClass.objects.filter(leader=leader).prefetch_related("students")
@@ -547,6 +556,7 @@ def classes(request):
             leader=leader,
             classes=mine,
             error=error,
+            deleted=request.GET.get("deleted") == "1",
             owned=owned,
             joined=joined,
         ),

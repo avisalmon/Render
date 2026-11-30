@@ -66,7 +66,7 @@
           <label class="mz-checkline"><input type="checkbox" name="is_peak_day"{% if m.is_peak_day %} checked{% endif %}> יום שיא</label>
           <button type="submit" class="mz-btn mz-btn-primary">שמירה</button>
         </form>
-        <form method="post" action="{% url 'matazim:delete_milestone' m.pk %}">
+        <form method="post" action="{% url 'matazim:delete_milestone' m.pk %}" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את אבן הדרך {{ m.title }}?">
           {% csrf_token %}
           <button type="submit" class="mz-btn mz-btn-ghost">מחיקה</button>
         </form>
