@@ -38,6 +38,27 @@ every screen before it is committed, however slow it is.
 
 ---
 
+## PM-127 · 2026-11-30 · Academia360 C.7 stopped another app's train: a class with no rule
+
+**What happened.** The admin's search marks a waiting request with
+`a360-status a360-status-open`. The other statuses have a rule; `open`
+had none. The app's test that every class used in a template is defined
+caught it, but in the next train (T1129-190500, a breakout train), which
+failed on it, because the C.7 commit was already ready to ship.
+
+**Why the process let it.** Before committing, C.7 ran its own tests, the
+people tests and the screens test, but not the app's class contract
+test, which lives in the foundation sprint's file (a1).
+
+**Rule.** A template or CSS change runs the app's whole-app checks (the
+class contract and the screens test) before it is committed, because the
+commit is ready to ship and any train carries it.
+
+- Here: `docs/building_an_app.md` (mistake 105), `static/academia360/a360.css`.
+- BKM: 381e3e1 (mistake 117)
+
+---
+
 ## PM-126 · 2026-11-29 · Academia360 C.7: two class names already taken, found only by the screenshot
 
 **What happened.** The admin's new person search gave its rows the

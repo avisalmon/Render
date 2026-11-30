@@ -1922,3 +1922,14 @@ had sat in the committee list unseen; only the screenshot showed it
 stylesheet for that name. If it exists, pick another name, or scope the
 rule under the screen's own class. And look at the screenshot of every
 new screen at desktop and phone width before calling it done.
+
+### 105. A committed change runs the app's whole-app checks first
+
+Academia360 C.7 used a status class with no rule in the stylesheet. The
+app has a test that every class used is defined, but only the tests near
+the change were run, and the commit stopped another app's train (PM-127).
+
+**The rule.** A commit here is ready to ship the moment it lands, so any
+train may carry it. Before committing a template or CSS change, run the
+app's whole-app checks (the class contract, the screens test) along with
+the feature's own tests.

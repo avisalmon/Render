@@ -329,6 +329,7 @@ a:hover { color: #15606A; }
 .a360-correct[open] > summary::after { content: "–"; }
 .a360-correct .a360-h3 { margin: 0; }
 .a360-status { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--a360-yellow-tint); color: var(--a360-yellow-ink); }
+.a360-status-open { background: var(--a360-yellow-tint); color: var(--a360-yellow-ink); }
 .a360-status-accepted { background: var(--a360-green-tint); color: #3E6B14; }
 .a360-status-rejected { background: var(--a360-coral-tint); color: #A3302D; }
 
