@@ -1773,3 +1773,22 @@ def test_the_mic_is_next_to_the_text_box_and_the_phone_does_the_listening(client
     settings.DESIGN3D_VOICE_PAID = True
     page = client.get(f"/design3d/d/{d.pk}/").content.decode()
     assert f'data-url="/design3d/d/{d.pk}/say/"' in page
+
+
+def test_signup_puts_google_first_and_the_password_folded(client, db):
+    """Avi, 2026-11-30: the signup page leads with Google, the password form folded."""
+    html = client.get("/design3d/signup/?next=/design3d/").content.decode()
+    google = html.index('class="d3-btn d3-google"')
+    details = html.index('<details class="d3-more">')
+    assert google < details < html.index('name="password1"') < html.index("</details>", details)
+    bad = client.post("/design3d/signup/", {"email": "x", "name": "", "password1": "a", "password2": "b"}).content.decode()
+    assert '<details class="d3-more" open>' in bad
+
+
+def test_the_invitation_leads_with_google(client, db):
+    from design3d.models import Invite
+    avi = User.objects.create_superuser("avi-inv@example.com", "avi-inv@example.com", "d3-pass-55822")
+    inv = Invite.objects.create(email="noa@example.com", name="Noa", created_by=avi)
+    html = client.get(f"/design3d/i/{inv.token}/").content.decode()
+    assert html.index('id="d3-invite-google"') < html.index('id="d3-invite-signin"') < html.index('id="d3-invite-signup"')
+    assert 'class="d3-btn d3-google" id="d3-invite-google"' in html
