@@ -76,6 +76,7 @@ STRINGS = {
     "signup.title": {"he": "פותחים חשבון", "en": "Create an account"},
     "signup.submit": {"he": "פותחים", "en": "Create"},
     "signup.have_account": {"he": "כבר יש לכם חשבון? נכנסים", "en": "Already have an account? Sign in"},
+    "signup.other": {"he": "פותחים חשבון עם אימייל וסיסמה", "en": "Create an account with email and password instead"},
     "signup.err_taken": {"he": "לא הצלחנו ליצור חשבון עם הפרטים האלה. אם כבר נרשמת, אפשר להיכנס או לאפס סיסמה.", "en": "We could not create an account with these details. If you already signed up, sign in or reset your password."},
     "signup.err_mismatch": {"he": "הסיסמאות לא זהות.", "en": "The passwords do not match."},
     "reset.title": {"he": "שכחתם את הסיסמה?", "en": "Forgot your password?"},

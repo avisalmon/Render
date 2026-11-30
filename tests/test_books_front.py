@@ -81,6 +81,18 @@ def test_a_wrong_password_opens_the_other_way_with_its_error(client, noa):
     assert '<details class="bk-more bk-login-other" open>' in html and 'role="alert"' in html
 
 
+def test_sign_up_leads_with_google_and_folds_the_password(client):
+    html = client.get("/books/signup/").content.decode()
+    google = html.index('class="bk-btn bk-btn--primary bk-btn--wide bk-google"')
+    other = html.index('<details class="bk-more bk-login-other" >')
+    assert google < other < html.index('name="password1"') < html.index("</details>", other)
+
+
+def test_a_failed_sign_up_opens_the_password_way_with_its_error(client):
+    html = client.post("/books/signup/", {"email": "x@example.com", "password1": "a", "password2": "b"}).content.decode()
+    assert '<details class="bk-more bk-login-other" open>' in html and 'role="alert"' in html
+
+
 # ---- the flame -------------------------------------------------------------------------
 
 def test_the_flame_is_dim_until_today_counts(client, noa, book):
