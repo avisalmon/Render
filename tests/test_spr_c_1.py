@@ -68,9 +68,13 @@ def test_no_crashtech_page_links_out_of_crashtech(client):
     """Rule 2.2.3: babook links *in*; CrashTech links nowhere out. A
     Technion participant has no reason to learn that babook exists.
 
-    Static, media and font hosts are not links out of the product.
+    Static, media and font hosts are not links out of the product. Nor is
+    the shared Google sign-in (Avi, 2026-11-30: Google first): it is the
+    one shared thing, the account, and it hands the person straight back
+    to `next` inside CrashTech with no page of its own on the way.
     """
-    allowed = ("/static/", "/media/", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
+    allowed = ("/static/", "/media/", "https://fonts.googleapis.com", "https://fonts.gstatic.com",
+               "/accounts/google/login/?process=login&amp;next=/crashtech/")
     for path in ("/crashtech/", "/crashtech/login/", "/crashtech/signup/"):
         body = client.get(path).content.decode()
         for href in re.findall(r'href="([^"]+)"', body):

@@ -469,7 +469,11 @@ def accept_invitation(request, token):
             f"Create an account with {invitation.email} and your role on "
             f"{invitation.hackathon.name} will be waiting.",
         )
-        return redirect(f"/crashtech/signup/?next=/crashtech/e/{invitation.hackathon.slug}/")
+        # Back to this link, not to the event: signing up with Google never
+        # runs CrashTech's own sign-up, so only this view can redeem for them
+        # (Avi, 2026-11-30: Google first). Coming back here redeems and then
+        # goes on to the event, for the password path too.
+        return redirect(f"/crashtech/signup/?next=/crashtech/invite/{invitation.token}/")
 
     from .invitations import redeem_for
 
