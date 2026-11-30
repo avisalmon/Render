@@ -67,7 +67,6 @@ def test_unverified_banner_shown():
         "username": "banneruser", "name": "דנה", "email": "b@example.com",
         "password": "StrongPass123!",
     })
-    c.post("/welcome/skip/")  # finish onboarding so normal pages render
     body = c.get("/babook/").content.decode()
     assert "אמתו את האימייל" in body
 

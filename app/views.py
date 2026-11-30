@@ -37,7 +37,6 @@ def home(request):
 
     # Pass last-watched lesson so template can show a "Continue watching" card
     last_progress = None
-    recommended = []
     if request.user.is_authenticated:
         last_progress = (
             UserVideoProgress.objects
@@ -46,14 +45,6 @@ def home(request):
             .order_by("-updated_at")
             .first()
         )
-
-        # Personalized "start here" rail (REQ-5.6.3): shown ONCE right after
-        # onboarding, then it lives on the profile page - homepage stays clean.
-        learner = getattr(request.user, "learner_profile", None)
-        if learner is not None and not learner.needs_onboarding:
-            from .onboarding import RECS_ONCE_KEY, build_recommendations
-            if request.session.pop(RECS_ONCE_KEY, False):
-                recommended = build_recommendations(learner)
 
     # Hero joke + worlds intro show only on the user's first day (REQ-7.1.4):
     # anonymous visitors (new) always; logged-in only within 24h of signup.
@@ -117,7 +108,6 @@ def home(request):
     return render(request, "app/home.html", {
         "notes": notes,
         "last_progress": last_progress,
-        "recommended": recommended,
         "show_intro": show_intro,
         "feed_items": feed_items,
         "rail_events": rail_events,
@@ -405,7 +395,7 @@ def register(request):
     from django.utils.http import url_has_allowed_host_and_scheme
 
     from .email_verify import send_verification_email
-    from .onboarding import FIRST_TOUCH_KEY, attach_attribution, mark_signup
+    from .onboarding import FIRST_TOUCH_KEY, attach_attribution
     next_url = request.POST.get("next") or request.GET.get("next") or ""
     if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         next_url = ""
@@ -446,8 +436,13 @@ def register(request):
             # signing up together stays well under the limits.
             if _register_verify_mail_allowed(request):
                 send_verification_email(request, user)
-            mark_signup(request, next_url)
-            return redirect("welcome")
+            # The funnel count fired on the questionnaire page before; it
+            # now fires on the first page after signup (REQ-5.7.1).
+            from .analytics import flash_event
+            flash_event(request, "registered")
+            # No questionnaire (retired 2026-11-30): straight to where they
+            # were heading, or the home page.
+            return redirect(next_url or "/")
     return render(request, "registration/register.html",
                   {"errors": errors, "values": values, "next": next_url})
 
@@ -585,10 +580,12 @@ def profile(request):
             "total": total, "completed": bool(e.completed_at),
         })
 
-    # Personalized recommendations live permanently here (REQ-5.6.3)
+    # Personalized recommendations live permanently here (REQ-5.6.3), for
+    # everyone: since the questionnaire was retired they come from how the
+    # person arrived (REQ-5.2.3), not from answers.
     recommended = []
     learner = getattr(request.user, "learner_profile", None)
-    if learner is not None and not learner.needs_onboarding:
+    if learner is not None:
         from .onboarding import build_recommendations
         recommended = build_recommendations(learner)
 

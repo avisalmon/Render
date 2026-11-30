@@ -17,6 +17,33 @@ Newest first.
 
 ---
 
+## PM-128 · 2026-11-30 · A site-wide questionnaire met every new user of every app; sign-in doors were not Google-first
+
+**What happened.** Avi watched a friend sign up to BKM with Google and get
+sent into the main site's questionnaire (a basics form, then an AI welcome
+chat), which has nothing to do with BKM. It sat in a middleware, so it
+caught new users of every app. He asked to remove it and to make every
+sign-in and sign-up page lead with Google. The sweep found about half the
+apps still showing the password form first, and the main site's join page
+posting fields the signup view does not read, so its email signup could
+never succeed.
+
+**Why the process let it.** The questionnaire was built when babook was one
+site, and stayed as a global hook when the apps came. Nobody walked a new
+user's road from an app's own door (mistake 40 is about walking it from the
+link). Google-first was decided per app as each was built, never written as
+a rule, so older doors kept the old order.
+
+**Rule.** Every door leads with one big Google button; the password is folded
+below it, with a test per page that holds the order. After signing up a
+person lands where they were going: no questionnaire, in any app. A global
+hook that changes where a person lands is checked from every app's door.
+
+- Here: `docs/building_an_app.md` (Auth section), `docs/main_spec.md` (5.5 retired, REQ-7.2.8), `tests/test_spr_5_4.py`.
+- BKM: 71c5e6c
+
+---
+
 ## PM-125 · 2026-11-28 · Academia360: two shell changes broke the screens test, and nobody ran it
 
 **What happened.** The Google-first door tucked the password behind a

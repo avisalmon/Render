@@ -27,13 +27,9 @@ urlpatterns = [
     path("register/", views.register, name="register"),
     path("login/", auth_views.LoginView.as_view(), name="login"),
     path("logout/", views.logout_view, name="logout"),
-    # Onboarding & first-time experience (EPIC-5)
+    # Registration wall (EPIC-5); /welcome/ only redirects since the questionnaire was retired
     path("join/", onboarding_views.join_wall, name="join_wall"),
     path("welcome/", onboarding_views.welcome, name="welcome"),
-    path("welcome/basics/", onboarding_views.welcome_basics, name="welcome_basics"),
-    path("welcome/chat/", onboarding_views.welcome_chat, name="welcome_chat"),
-    path("welcome/complete/", onboarding_views.welcome_complete, name="welcome_complete"),
-    path("welcome/skip/", onboarding_views.welcome_skip, name="welcome_skip"),
     path("cookie-consent/", views.cookie_consent, name="cookie_consent"),
     path("verify-email/", views.verify_email, name="verify_email"),
     path("resend-verification/", views.resend_verification, name="resend_verification"),

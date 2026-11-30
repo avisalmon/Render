@@ -6,47 +6,45 @@
 <div class="row justify-content-center py-4">
   <div class="col-md-5 col-lg-4">
     <h1 class="h3 mb-1 text-center">הצטרפו ל-babook</h1>
-    <p class="text-muted small text-center mb-4">ייקח רק כמה שניות.</p>
+    <p class="text-muted small text-center mb-4">לחיצה אחת עם Google, בלי סיסמה לזכור.</p>
 
-    <!-- Preferred: Google (REQ-7.2.8) -->
-    <a class="btn btn-lg btn-primary w-100 d-flex align-items-center justify-content-center gap-2 mb-2"
-       href="/accounts/google/login/?process=login&next={{ next|urlencode }}">
+    {# Preferred: Google (REQ-7.2.8). Avi, 2026-11-30: the email form is folded away #}
+    <a class="btn btn-lg btn-primary w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
+       id="register-google" href="/accounts/google/login/?process=login&next={{ next|default:'/'|urlencode }}">
       <i class="bi bi-google"></i> המשך עם Google
     </a>
-    <a class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2"
-       href="/accounts/github/login/?process=login&next={{ next|urlencode }}">
-      <i class="bi bi-github"></i> המשך עם GitHub
-    </a>
 
-    <div class="d-flex align-items-center my-4">
-      <hr class="flex-grow-1"><span class="px-2 text-muted small">או עם אימייל</span><hr class="flex-grow-1">
-    </div>
+    <details class="bb-auth-more"{% if errors %} open{% endif %}>
+      <summary class="text-muted small text-center">הרשמה עם אימייל וסיסמה</summary>
+      <a class="btn btn-sm btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2 mt-2"
+         href="/accounts/github/login/?process=login&next={{ next|default:'/'|urlencode }}">
+        <i class="bi bi-github"></i> או עם GitHub
+      </a>
+      <form method="post" class="card-surface p-3 mt-2">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <div class="mb-2">
+          <label class="form-label small" for="reg-name">איך לקרוא לך?</label>
+          <input class="form-control" id="reg-name" name="name" value="{{ values.name|default:'' }}" required autocomplete="name" placeholder="שם פרטי ומשפחה">
+          {% if errors.name %}<div class="text-danger small">{{ errors.name }}</div>{% endif %}
+        </div>
+        <div class="mb-2">
+          <label class="form-label small" for="reg-email">אימייל</label>
+          <input type="email" class="form-control" id="reg-email" name="email" value="{{ values.email|default:'' }}" required autocomplete="email" dir="ltr">
+          {% if errors.email %}<div class="text-danger small">{{ errors.email }}</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small" for="reg-password">סיסמה</label>
+          <input type="password" class="form-control" id="reg-password" name="password" required autocomplete="new-password" dir="ltr">
+          {% if errors.password %}<div class="text-danger small">{{ errors.password }}</div>{% endif %}
+          <small class="text-muted">נשלח קישור אימות לאימייל.</small>
+        </div>
+        <button type="submit" class="btn btn-outline-primary w-100">הרשמה עם אימייל</button>
+      </form>
+    </details>
 
-    <!-- Secondary: email + password (no username - derived from email) -->
-    <form method="post" class="card-surface p-3">
-      {% csrf_token %}
-      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      <div class="mb-2">
-        <label class="form-label small">איך לקרוא לך?</label>
-        <input class="form-control" name="name" value="{{ values.name|default:'' }}" required autocomplete="name" placeholder="שם פרטי ומשפחה">
-        {% if errors.name %}<div class="text-danger small">{{ errors.name }}</div>{% endif %}
-      </div>
-      <div class="mb-2">
-        <label class="form-label small">אימייל</label>
-        <input type="email" class="form-control" name="email" value="{{ values.email|default:'' }}" required autocomplete="email" dir="ltr">
-        {% if errors.email %}<div class="text-danger small">{{ errors.email }}</div>{% endif %}
-      </div>
-      <div class="mb-3">
-        <label class="form-label small">סיסמה</label>
-        <input type="password" class="form-control" name="password" required autocomplete="new-password" dir="ltr">
-        {% if errors.password %}<div class="text-danger small">{{ errors.password }}</div>{% endif %}
-        <small class="text-muted">נשלח קישור אימות לאימייל.</small>
-      </div>
-      <button type="submit" class="btn btn-outline-primary w-100">הרשמה עם אימייל</button>
-    </form>
-
-    <p class="text-center mt-3 small">
-      כבר יש לכם חשבון? <a href="{% url 'login' %}">התחברו</a>
+    <p class="text-center mt-4 small">
+      כבר יש לכם חשבון? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">כניסה</a>
     </p>
   </div>
 </div>

@@ -286,6 +286,20 @@ Build the login/signup/logout pages inside the new app's own look (not the
 main site's branded pages) so a visitor never sees the wrong app's chrome
 mid-flow, but log them in against the one shared `User` table underneath.
 
+**Google first, every door (Avi, 2026-11-30).** Every sign-in and sign-up
+page shows one big "Continue with Google" button first
+(`/accounts/google/login/?process=login&next=<where they were going>`). The
+email and password form sits below it inside a quiet `<details>` ("use an
+email and password instead"), opened only by the person or by a form error.
+We want people on Google, not on passwords. A test per page holds the order:
+the Google link comes before the fold, and every password field is inside it.
+
+**No questionnaire after signing up.** A new account goes straight to where
+it was heading. No interview, no "tell us about yourself" step, in any app;
+the site-wide one was retired the same day because it bothered people and
+gave nothing back. If an app truly needs one fact (Books needs the reading
+language), it asks for that one fact on one short screen, and only that.
+
 ## Interactivity: a JSON API and fetch, not full-page form posts
 
 > **Superseded by Rule 6 above** (full DRF-based CRUD API is now the

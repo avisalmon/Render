@@ -81,8 +81,9 @@ def test_register_persists_attribution():
 # --- return-to-intent (REQ-5.4.2) ---
 
 @pytest.mark.django_db
-def test_register_routes_to_welcome_then_next_on_skip():
-    """T-F-5.2.3-1: next survives register -> /welcome/ -> skip -> original target."""
+def test_register_returns_straight_to_next():
+    """T-F-5.2.3-1: next survives register and is where the person lands
+    (the /welcome/ questionnaire in between was retired 2026-11-30)."""
     course = Course.objects.create(slug="comeback", title="C", is_published=True)
     Video.objects.create(course=course, lesson_order=1, title="L1")
     c = Client()
@@ -90,23 +91,9 @@ def test_register_routes_to_welcome_then_next_on_skip():
         "username": "newbie2", "name": "ניב", "email": "newbie2@example.com",
         "password": "StrongPass123!",
     })
-    assert resp.url == "/welcome/"
-    resp = c.post("/welcome/skip/")
     assert resp.status_code == 302
     assert resp.url == "/courses/comeback/"
-
-
-@pytest.mark.django_db
-def test_new_user_routed_to_welcome_on_next_page_load():
-    """T-F-5.5.1-1: after signup, the next GET is intercepted to /welcome/."""
-    c = Client()
-    c.post("/register/", {
-        "username": "newbie3", "name": "ניב", "email": "newbie3@example.com",
-        "password": "StrongPass123!",
-    })
-    resp = c.get("/courses/")
-    assert resp.status_code == 302
-    assert resp.url == "/welcome/"
+    assert c.get("/courses/").status_code == 200  # never intercepted after
 
 
 @pytest.mark.django_db
