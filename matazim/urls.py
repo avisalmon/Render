@@ -25,6 +25,7 @@ from . import (
     joining_views,
     open_class_views,
     learn_views,
+    mentor_views,
     notice_views,
     overview_views,
     path_views,
@@ -228,6 +229,11 @@ urlpatterns = [
     path("graduates/teaching/", graduate_views.graduates_teaching, name="graduates_teaching"),
     path("graduates/ai/", graduate_views.graduates_ai, name="graduates_ai"),
     path("graduates/ask/", graduate_views.graduates_ask, name="graduates_ask"),
+    # SPR-M.93 - a graduate's group of grade 9 students (REQ-M.233).
+    path("graduates/group/", mentor_views.group, name="mentor_group"),
+    path("graduates/group/<int:student_id>/", mentor_views.group_student, name="mentor_member"),
+    path("graduates/group-link/<str:code>/", mentor_views.group_link, name="mentor_link"),
+    path("my-graduate/", mentor_views.my_graduate, name="my_graduate"),
     path("leader/graduates/", graduate_views.leader_graduates, name="leader_graduates"),
     path(
         "graduates/<int:graduate_id>/approve/",

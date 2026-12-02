@@ -846,6 +846,98 @@ def visible_student_attendance(user):
     return StudentAttendance.objects.filter(student__in=visible_students(user))
 
 
+# --- SPR-M.93: a graduate's group of grade 9 students (REQ-M.233) -------------
+#
+# Avi, 2026-12-02: a graduate sees only the grade 9 students who joined their
+# group. That is a reach of its own, beside `visible_students` and not inside it:
+# a graduate is not a leader, and their students are only the active members of
+# their one group. The other members of a group never see each other.
+
+
+def mentor_group_of(user):
+    """The approved graduate's own group, made the first time it is asked for, or None."""
+    graduate = graduate_of(user)
+    if graduate is None or not graduate.is_approved:
+        return None
+    from .models import MentorGroup
+
+    group, _ = MentorGroup.objects.get_or_create(graduate=graduate)
+    return group
+
+
+def mentor_students(user):
+    """The students in this graduate's group, active members only."""
+    from .models import MentorMembership
+
+    if not getattr(user, "is_authenticated", False):
+        return Student.objects.none()
+    return Student.objects.filter(
+        mentor_membership__group__graduate__user=user,
+        mentor_membership__group__graduate__approved_at__isnull=False,
+        mentor_membership__status=MentorMembership.ACTIVE,
+    )
+
+
+def visible_mentor_groups(user):
+    """The graduate's own; their leader's and the team's; the group a student is in or asked."""
+    from .models import MentorGroup
+
+    if not getattr(user, "is_authenticated", False):
+        return MentorGroup.objects.none()
+    if user.is_superuser:
+        return MentorGroup.objects.all()
+    return MentorGroup.objects.filter(
+        Q(graduate__in=visible_graduates(user)) | Q(memberships__student__in=visible_students(user))
+    ).distinct()
+
+
+def visible_mentor_memberships(user):
+    """A student sees their own row, never the other members'; the graduate, their leader
+    and the team see the group's."""
+    from .models import MentorMembership
+
+    if not getattr(user, "is_authenticated", False):
+        return MentorMembership.objects.none()
+    if user.is_superuser:
+        return MentorMembership.objects.all()
+    return MentorMembership.objects.filter(
+        Q(group__graduate__in=visible_graduates(user)) | Q(student__in=visible_students(user))
+    ).distinct()
+
+
+def visible_mentor_messages(user):
+    """The graduate's messages: to the group they were sent to, or to the one student."""
+    from .models import MentorMembership, MentorMessage
+
+    if not getattr(user, "is_authenticated", False):
+        return MentorMessage.objects.none()
+    if user.is_superuser:
+        return MentorMessage.objects.all()
+    mine = visible_students(user)
+    return MentorMessage.objects.filter(
+        Q(group__graduate__in=visible_graduates(user))
+        | Q(student__in=mine)
+        | Q(
+            student__isnull=True,
+            group__memberships__student__in=mine,
+            group__memberships__status=MentorMembership.ACTIVE,
+        )
+    ).distinct()
+
+
+def visible_mentor_sessions(user):
+    """The group's meetings: for the graduate, their leader and the team, and for whoever was there."""
+    from .models import MentorSession
+
+    if not getattr(user, "is_authenticated", False):
+        return MentorSession.objects.none()
+    if user.is_superuser:
+        return MentorSession.objects.all()
+    return MentorSession.objects.filter(
+        Q(group__graduate__in=visible_graduates(user)) | Q(present__in=visible_students(user))
+    ).distinct()
+
+
 def open_slugs():
     """The open basics at this moment (REQ-M.163): active and open_to_all.
 

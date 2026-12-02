@@ -1,0 +1,150 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  SPR-M.93, REQ-M.233 - הקבוצה שלי. Naomi, 2026-11-30, and Avi's answers of
+  2026-12-02: a graduate follows the grade 9 students who joined their group,
+  by the invitation link or a request the graduate accepts. They see the year
+  path and the הדרכות, write messages and record who came to the group's meetings.
+{% endcomment %}
+
+{% block title %}הקבוצה שלי · בוגרי מטצים{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-grad" id="mzMentorGroup">
+  {% if graduate_preview %}
+    <div class="mz-preview-bar" role="status" id="mzGradPreviewBar">
+      <strong>אתם רואים את המרחב כמו בוגר/ת שהמוביל/ה אישר/ה.</strong>
+      <span>תצוגה בלבד, שום דבר לא נשמר.</span>
+      <a href="{% url 'matazim:graduates_preview' %}" class="mz-preview-off">חזרה למרחב</a>
+    </div>
+  {% endif %}
+  <p class="mz-grad-back"><a href="{% if graduate_preview %}{% url 'matazim:graduates_preview' %}{% else %}{% url 'matazim:graduates' %}{% endif %}" id="mzGradBack">חזרה למרחב הבוגרים</a></p>
+
+  <div class="mz-page-head">
+    <h1>הקבוצה שלי</h1>
+    <p>תלמידי כיתה ט׳ שהצטרפו לקבוצה שלך. כאן רואים את ההתקדמות שלהם במסלול השנתי ובהדרכות, שולחים הודעות ורושמים נוכחות במפגשים של הקבוצה.</p>
+  </div>
+
+  {% if error %}<div class="mz-alert" role="alert" id="mzMentorError">{{ error }}</div>{% endif %}
+
+  <section class="mz-panel" id="mzMentorInvite">
+    <h2>הזמנה לקבוצה</h2>
+    <p>שולחים את הקישור לתלמידי כיתה ט׳. מי שפותח/ת אותו רואה מה תראו ומצטרף/ת בלחיצה. אפשר גם לבקש להצטרף מהעמוד "הבוגר/ת שלי", ואז הבקשה מחכה לך כאן.</p>
+    {% if group %}
+      <p><input type="text" readonly dir="ltr" class="mz-copy" onclick="this.select()" id="mzMentorInviteUrl" value="{{ invite_url }}" aria-label="קישור ההזמנה לקבוצה"></p>
+      <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך להחליף את הקישור? הקישור הישן יפסיק לעבוד.">
+        {% csrf_token %}<input type="hidden" name="do" value="new_code">
+        <button type="submit" class="mz-btn mz-btn-ghost">קישור חדש במקום הישן</button>
+      </form>
+    {% else %}
+      <p class="mz-muted">בתצוגה אין קישור אמיתי.</p>
+    {% endif %}
+    <details class="mz-grad-more" id="mzMentorPrivacy">
+      <summary>מה נאמר למי שמצטרף/ת</summary>
+      <ul>{% for line in privacy %}<li>{{ line }}</li>{% endfor %}</ul>
+    </details>
+  </section>
+
+  <section class="mz-panel" id="mzMentorRequests">
+    <h2>בקשות להצטרף</h2>
+    <ul class="mz-grad-list">
+      {% for r in requests %}
+        <li>
+          <span dir="auto">{{ r.name }}</span>
+          <form method="post" class="mz-inline-form">
+            {% csrf_token %}<input type="hidden" name="do" value="accept"><input type="hidden" name="id" value="{{ r.m.pk }}">
+            <button type="submit" class="mz-btn mz-btn-primary">אישור</button>
+          </form>
+          <form method="post" class="mz-inline-form">
+            {% csrf_token %}<input type="hidden" name="do" value="decline"><input type="hidden" name="id" value="{{ r.m.pk }}">
+            <button type="submit" class="mz-btn mz-btn-ghost">לא עכשיו</button>
+          </form>
+        </li>
+      {% empty %}
+        <li class="mz-muted">אין בקשות שמחכות.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="mz-panel" id="mzMentorMembers">
+    <h2>בקבוצה{% if members %} ({{ members|length }}){% endif %}</h2>
+    <ul class="mz-grad-list">
+      {% for row in members %}
+        <li>
+          <a href="{% url 'matazim:mentor_member' row.student.pk %}" dir="auto">{{ row.name }}</a>
+          <span class="mz-muted">ההדרכות של המסלול: {{ row.progress.pct }}%</span>
+          <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך להוציא את {{ row.name }} מהקבוצה?">
+            {% csrf_token %}<input type="hidden" name="do" value="remove"><input type="hidden" name="id" value="{{ row.m.pk }}">
+            <button type="submit" class="mz-btn mz-btn-ghost">הוצאה מהקבוצה</button>
+          </form>
+        </li>
+      {% empty %}
+        <li class="mz-muted">עוד אין אף אחד בקבוצה. שלחו את קישור ההזמנה.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="mz-panel" id="mzMentorMessages">
+    <h2>הודעות</h2>
+    {% if members %}
+      <form method="post" class="mz-grad-form" id="mzMentorMessageForm">
+        {% csrf_token %}<input type="hidden" name="do" value="message">
+        <label class="mz-field"><span>למי</span>
+          <select name="to">
+            <option value="">לכל הקבוצה</option>
+            {% for row in members %}<option value="{{ row.student.pk }}">{{ row.name }}</option>{% endfor %}
+          </select></label>
+        <label class="mz-field"><span>ההודעה</span>
+          <textarea name="text" rows="3" maxlength="1000" required dir="auto"></textarea></label>
+        <button type="submit" class="mz-btn mz-btn-primary">שליחה</button>
+      </form>
+    {% else %}
+      <p class="mz-muted">אפשר לשלוח הודעות כשיש מישהו בקבוצה.</p>
+    {% endif %}
+    <ul class="mz-grad-list" id="mzMentorSent">
+      {% for msg in messages %}
+        <li>
+          <span class="mz-muted"><span dir="ltr">{{ msg.created_at|date:"j.n.Y" }}</span> · {% if msg.student_id %}ל{{ msg.to_name|default:"מי שכבר לא בקבוצה" }}{% else %}לכל הקבוצה{% endif %}</span>
+          <span dir="auto">{{ msg.text|linebreaksbr }}</span>
+          <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את ההודעה?">
+            {% csrf_token %}<input type="hidden" name="do" value="delete_message"><input type="hidden" name="id" value="{{ msg.pk }}">
+            <button type="submit" class="mz-btn mz-btn-ghost">מחיקה</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="mz-panel" id="mzMentorSessions">
+    <h2>מפגשים ונוכחות</h2>
+    {% if members %}
+      <form method="post" class="mz-grad-form" id="mzMentorSessionForm">
+        {% csrf_token %}<input type="hidden" name="do" value="add_session">
+        <label class="mz-field"><span>תאריך המפגש</span>
+          <input type="date" name="on" required max="{{ today|date:'Y-m-d' }}"></label>
+        <label class="mz-field"><span>נושא</span>
+          <input type="text" name="topic" maxlength="160" required dir="auto"></label>
+        <p>מי היה במפגש:</p>
+        {% for row in members %}
+          <label class="mz-grad-tick"><input type="checkbox" name="present" value="{{ row.student.pk }}" checked> <span dir="auto">{{ row.name }}</span></label>
+        {% endfor %}
+        <button type="submit" class="mz-btn mz-btn-primary">שמירת המפגש והנוכחות</button>
+      </form>
+    {% else %}
+      <p class="mz-muted">אפשר לרשום מפגשים כשיש מישהו בקבוצה.</p>
+    {% endif %}
+    <ul class="mz-grad-list" id="mzMentorSessionList">
+      {% for s in sessions %}
+        <li>
+          <strong dir="auto">{{ s.topic }}</strong> <span dir="ltr">{{ s.on|date:"j.n.Y" }}</span>
+          <span class="mz-muted">נכחו {{ s.present_names|length }}{% if s.present_names %}: {{ s.present_names|join:", " }}{% endif %}</span>
+          <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך למחוק את המפגש?">
+            {% csrf_token %}<input type="hidden" name="do" value="delete_session"><input type="hidden" name="id" value="{{ s.pk }}">
+            <button type="submit" class="mz-btn mz-btn-ghost">מחיקה</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

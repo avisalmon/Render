@@ -1055,6 +1055,10 @@ class Notification(models.Model):
     GRADUATE_APPROVED = "graduate_approved"
     PRACTICUM_WAITING = "practicum_waiting"
     PRACTICUM_DECIDED = "practicum_decided"
+    # SPR-M.93 - a graduate's group of grade 9 students (REQ-M.233).
+    MENTOR_REQUEST = "mentor_request"
+    MENTOR_JOINED = "mentor_joined"
+    MENTOR_MESSAGE = "mentor_message"
     KIND_CHOICES = [
         (FEEDBACK, "משוב חדש"),
         (WORK_APPROVED, "עבודה אושרה"),
@@ -1071,6 +1075,9 @@ class Notification(models.Model):
         (GRADUATE_APPROVED, "ההצטרפות לבוגרים אושרה"),
         (PRACTICUM_WAITING, "דיווח פרקטיקום מחכה"),
         (PRACTICUM_DECIDED, "דיווח פרקטיקום נבדק"),
+        (MENTOR_REQUEST, "בקשה להצטרף לקבוצה"),
+        (MENTOR_JOINED, "הצטרפות לקבוצה של בוגר/ת"),
+        (MENTOR_MESSAGE, "הודעה מהבוגר/ת"),
     ]
 
     user = models.ForeignKey(
@@ -1885,3 +1892,109 @@ class StudentAttendance(models.Model):
 
     def __str__(self):
         return f"{self.student} · {self.meeting}"
+
+
+# SPR-M.93 - a graduate follows a group of grade 9 students (REQ-M.233). Naomi,
+# 2026-11-30: "צור בבקשה לתלמידי כיתה י' את היכולת לראות את התקדמות התלמידים וכך
+# לעזור למובילים במעקב". Avi, 2026-12-02, answering the bot's three questions: the
+# graduate sees only the grade 9 students who joined their group, by an invitation
+# or a request the graduate accepts, and the one joining is told plainly that only
+# the graduate sees their data; the graduate sees the year path and the הדרכות
+# (no files, no entrance test, no contact details), sends messages, and has a
+# teacher's say inside the group: messages, attendance and the like.
+
+
+class MentorGroup(models.Model):
+    """One approved graduate's group (REQ-M.233). Made the first time they open it.
+
+    `code` is the secret in the invitation link; replacing it closes the old link.
+    """
+
+    graduate = models.OneToOneField(Graduate, on_delete=models.CASCADE, related_name="mentor_group")
+    code = models.CharField(
+        max_length=32, unique=True, default=new_join_code, db_index=True,
+        verbose_name="קוד קישור ההזמנה לקבוצה",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "קבוצה של בוגר/ת"
+        verbose_name_plural = "קבוצות של בוגרים"
+
+    def __str__(self):
+        return f"הקבוצה של {self.graduate}"
+
+
+class MentorMembership(models.Model):
+    """A grade 9 student in a graduate's group, or asking to be (REQ-M.233).
+
+    One per student: a student is in one graduate's group at a time. Leaving, or
+    being taken out, deletes the row; nothing about the student goes with it.
+    """
+
+    REQUESTED, ACTIVE = "requested", "active"
+    STATUS_CHOICES = [(REQUESTED, "ביקש/ה להצטרף"), (ACTIVE, "בקבוצה")]
+    INVITE, REQUEST = "invite", "request"
+    VIA_CHOICES = [(INVITE, "קישור הזמנה"), (REQUEST, "בקשת הצטרפות")]
+
+    group = models.ForeignKey(MentorGroup, on_delete=models.CASCADE, related_name="memberships")
+    student = models.OneToOneField(Student, on_delete=models.CASCADE, related_name="mentor_membership")
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=REQUESTED, db_index=True)
+    via = models.CharField(max_length=12, choices=VIA_CHOICES, default=REQUEST)
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name = "חבר/ה בקבוצה של בוגר/ת"
+        verbose_name_plural = "חברים בקבוצות של בוגרים"
+
+    def __str__(self):
+        return f"{self.student} · {self.group}"
+
+    @property
+    def is_active(self):
+        return self.status == self.ACTIVE
+
+
+class MentorMessage(models.Model):
+    """A message from the graduate to one student of the group, or to all of it (REQ-M.233).
+
+    `student` empty means the whole group. Read inside the site; the bell and the
+    mail carry only a pointer, never the words.
+    """
+
+    group = models.ForeignKey(MentorGroup, on_delete=models.CASCADE, related_name="messages")
+    student = models.ForeignKey(
+        Student, on_delete=models.CASCADE, null=True, blank=True,
+        related_name="mentor_messages", verbose_name="למי",
+    )
+    text = models.TextField(max_length=1000, verbose_name="ההודעה")
+    sent_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "הודעה מבוגר/ת"
+        verbose_name_plural = "הודעות מבוגרים"
+
+    def __str__(self):
+        return f"{self.group} · {self.text[:30]}"
+
+
+class MentorSession(models.Model):
+    """A meeting the graduate held with the group, and who was there (REQ-M.233)."""
+
+    group = models.ForeignKey(MentorGroup, on_delete=models.CASCADE, related_name="sessions")
+    on = models.DateField(verbose_name="תאריך")
+    topic = models.CharField(max_length=160, verbose_name="נושא")
+    present = models.ManyToManyField(Student, blank=True, related_name="mentor_sessions", verbose_name="נכחו")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-on", "-created_at"]
+        verbose_name = "מפגש של קבוצת בוגר/ת"
+        verbose_name_plural = "מפגשים של קבוצות בוגרים"
+
+    def __str__(self):
+        return f"{self.group} · {self.on} · {self.topic}"

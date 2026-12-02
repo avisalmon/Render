@@ -1,0 +1,87 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  SPR-M.93, REQ-M.233 - הבוגר/ת שלי, the grade 9 student's side of a graduate's
+  group. Avi, 2026-12-02: the one joining is told plainly that only the graduate
+  sees their data. A student is in one group at a time and may leave at any moment.
+{% endcomment %}
+
+{% block title %}הבוגר/ת שלי · מטצים{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-page-narrow" id="mzMyGraduate">
+  <div class="mz-page-head">
+    <h1>הבוגר/ת שלי</h1>
+    <p>בוגרי מטצים מכיתה י׳ מלווים קבוצות של תלמידי כיתה ט׳: עוזרים במסלול, שולחים הודעות ונפגשים עם הקבוצה.</p>
+  </div>
+
+  {% if error %}<div class="mz-alert" role="alert" id="mzMyGraduateError">{{ error }}</div>{% endif %}
+
+  {% if not student %}
+    <section class="mz-panel">
+      <p>הקבוצות של הבוגרים פתוחות לתלמידי כיתה ט׳ בתכנית, אחרי ההצטרפות למוביל/ה.</p>
+    </section>
+
+  {% elif row and row.is_active %}
+    <section class="mz-panel" id="mzMyGraduateGroup">
+      <h2>את/ה בקבוצה של <span dir="auto">{{ graduate_name }}</span></h2>
+      <ul>{% for line in privacy %}<li>{{ line }}</li>{% endfor %}</ul>
+      <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך לצאת מהקבוצה?">
+        {% csrf_token %}<input type="hidden" name="do" value="leave">
+        <button type="submit" class="mz-btn mz-btn-ghost">יציאה מהקבוצה</button>
+      </form>
+    </section>
+    <section class="mz-panel" id="mzMyGraduateMessages">
+      <h2>הודעות מהבוגר/ת</h2>
+      <ul class="mz-grad-list">
+        {% for msg in messages %}
+          <li><span class="mz-muted"><span dir="ltr">{{ msg.created_at|date:"j.n.Y" }}</span>{% if not msg.student_id %} · לכל הקבוצה{% endif %}</span> <span dir="auto">{{ msg.text|linebreaksbr }}</span></li>
+        {% empty %}
+          <li class="mz-muted">עוד אין הודעות.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="mz-panel" id="mzMyGraduateSessions">
+      <h2>המפגשים שהיית בהם</h2>
+      <ul class="mz-grad-list">
+        {% for s in sessions %}
+          <li><strong dir="auto">{{ s.topic }}</strong> <span dir="ltr">{{ s.on|date:"j.n.Y" }}</span></li>
+        {% empty %}
+          <li class="mz-muted">עוד לא נרשמו מפגשים.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+  {% elif row %}
+    <section class="mz-panel" id="mzMyGraduateWaiting">
+      <h2>הבקשה נשלחה</h2>
+      <p>ביקשת להצטרף לקבוצה של <strong dir="auto">{{ graduate_name }}</strong>. כשהבקשה תאושר, תקבל/י הודעה.</p>
+      <form method="post" class="mz-inline-form" data-mz-confirm="האם את/ה בטוח/ה שברצונך לבטל את הבקשה?">
+        {% csrf_token %}<input type="hidden" name="do" value="cancel">
+        <button type="submit" class="mz-btn mz-btn-ghost">ביטול הבקשה</button>
+      </form>
+    </section>
+
+  {% else %}
+    <section class="mz-panel" id="mzMyGraduateJoin">
+      <h2>הצטרפות לקבוצה של בוגר/ת</h2>
+      <p><strong>חשוב לדעת לפני שמצטרפים:</strong></p>
+      <ul id="mzMyGraduatePrivacy">{% for line in privacy %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% if graduates %}
+        <form method="post" class="mz-grad-form">
+          {% csrf_token %}<input type="hidden" name="do" value="request">
+          <label class="mz-field"><span>הבוגר/ת</span>
+            <select name="graduate" required>
+              <option value="">בחירה מהרשימה</option>
+              {% for g in graduates %}<option value="{{ g.pk }}">{{ g.full_name }}{% if g.school %} · {{ g.school.name }}{% endif %}</option>{% endfor %}
+            </select></label>
+          <button type="submit" class="mz-btn mz-btn-primary">בקשה להצטרף</button>
+        </form>
+      {% else %}
+        <p class="mz-muted">עוד אין בוגרים מבית הספר שלך. בוגר/ת יכול/ה גם לשלוח לך קישור הזמנה.</p>
+      {% endif %}
+      <p class="mz-muted">קיבלת קישור הזמנה מבוגר/ת? פותחים אותו ומצטרפים משם.</p>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

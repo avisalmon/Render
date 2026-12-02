@@ -45,6 +45,10 @@ from .models import (
     GraduateResource,
     Institution,
     Leader,
+    MentorGroup,
+    MentorMembership,
+    MentorMessage,
+    MentorSession,
     PracticumReport,
     LeaderCourse,
     LeaderInvite,
@@ -635,3 +639,40 @@ class StudentAttendanceSerializer(serializers.ModelSerializer):
         model = StudentAttendance
         fields = ["id", "meeting", "student", "confirmed_at"]
         read_only_fields = ["id", "confirmed_at"]
+
+
+class MentorGroupSerializer(serializers.ModelSerializer):
+    """SPR-M.93, REQ-M.233. Read only. The invitation code is the graduate's
+    secret and shown on their page, never here."""
+
+    class Meta:
+        model = MentorGroup
+        fields = ["id", "graduate", "created_at"]
+        read_only_fields = fields
+
+
+class MentorMembershipSerializer(serializers.ModelSerializer):
+    """SPR-M.93. A student asks for a group; who and in what state is the server's."""
+
+    class Meta:
+        model = MentorMembership
+        fields = ["id", "group", "student", "status", "via", "created_at", "accepted_at"]
+        read_only_fields = ["id", "student", "status", "via", "created_at", "accepted_at"]
+
+
+class MentorMessageSerializer(serializers.ModelSerializer):
+    """SPR-M.93. The graduate writes; the group and the sender are the server's."""
+
+    class Meta:
+        model = MentorMessage
+        fields = ["id", "group", "student", "text", "created_at"]
+        read_only_fields = ["id", "group", "created_at"]
+
+
+class MentorSessionSerializer(serializers.ModelSerializer):
+    """SPR-M.93. A meeting of the group and who was there; the group is the server's."""
+
+    class Meta:
+        model = MentorSession
+        fields = ["id", "group", "on", "topic", "present", "created_at"]
+        read_only_fields = ["id", "group", "created_at"]

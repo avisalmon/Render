@@ -213,6 +213,12 @@ def _peak_days(user):
     return sorted((m for m in visible_milestones(user) if m.is_peak_day), key=lambda m: m.starts_on)
 
 
+def _mentor_name(student):
+    from .mentor_views import mentor_of
+
+    return mentor_of(student) or ""
+
+
 @login_required(login_url=LOGIN_URL)
 @graduate_gated
 def my_path(request):
@@ -302,6 +308,8 @@ def my_path(request):
             work_answered=work_answered,
             leader_name=_leader_name(student.leader) if student else "",
             pending_name=_leader_name(student.pending_leader) if student else "",
+            # SPR-M.93, REQ-M.233 - the graduate whose group they are in.
+            mentor_name=_mentor_name(student),
         ),
     )
 

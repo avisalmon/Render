@@ -1,0 +1,51 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  SPR-M.93, REQ-M.233 - the graduate looks at one student of their group. Avi,
+  2026-12-02: the year path and the הדרכות, and messages; no files, no entrance
+  test, no contact details. The path is `_year_path.html` with `for_leader`, so
+  it has no links into the student's own pages.
+{% endcomment %}
+
+{% block title %}{{ name }} · הקבוצה שלי{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-grad" id="mzMentorMember">
+  <p class="mz-grad-back"><a href="{% url 'matazim:mentor_group' %}" id="mzMentorBack">חזרה לקבוצה שלי</a></p>
+  <div class="mz-page-head">
+    <h1 dir="auto">{{ name }}</h1>
+    <p>במפגשים של הקבוצה: {{ sessions_here }} מתוך {{ sessions_all }}.</p>
+  </div>
+
+  <section class="mz-panel" id="mzMentorPath">
+    <h2>המסלול השנתי</h2>
+    {% include "matazim/_year_path.html" %}
+  </section>
+
+  <section class="mz-panel" id="mzMentorCourses">
+    <h2>ההדרכות</h2>
+    <ul class="mz-grad-list">
+      {% for c in courses %}
+        <li><span dir="auto">{{ c.title }}</span> <span class="mz-muted">{% if c.pct >= 100 %}הושלמה{% else %}{{ c.pct }}%{% endif %}</span></li>
+      {% empty %}
+        <li class="mz-muted">עוד לא התחיל/ה הדרכה.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="mz-panel" id="mzMentorMemberMessages">
+    <h2>הודעה אישית</h2>
+    <form method="post" action="{% url 'matazim:mentor_group' %}" class="mz-grad-form">
+      {% csrf_token %}<input type="hidden" name="do" value="message"><input type="hidden" name="to" value="{{ person.pk }}">
+      <label class="mz-field"><span>ההודעה</span>
+        <textarea name="text" rows="3" maxlength="1000" required dir="auto"></textarea></label>
+      <button type="submit" class="mz-btn mz-btn-primary">שליחה</button>
+    </form>
+    <ul class="mz-grad-list">
+      {% for msg in messages %}
+        <li><span class="mz-muted" dir="ltr">{{ msg.created_at|date:"j.n.Y" }}</span> <span dir="auto">{{ msg.text|linebreaksbr }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

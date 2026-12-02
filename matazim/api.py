@@ -44,6 +44,10 @@ from .models import (
     SiteUpdate,
     StudentAttendance,
     StudentMeeting,
+    MentorGroup,
+    MentorMembership,
+    MentorMessage,
+    MentorSession,
     Feedback,
     Graduate,
     GraduateAttendance,
@@ -80,6 +84,10 @@ from .serializers import (
     SiteUpdateSerializer,
     StudentAttendanceSerializer,
     StudentMeetingSerializer,
+    MentorGroupSerializer,
+    MentorMembershipSerializer,
+    MentorMessageSerializer,
+    MentorSessionSerializer,
     FeedbackSerializer,
     GraduateAttendanceSerializer,
     GraduateCourseApprovalSerializer,
@@ -1304,6 +1312,120 @@ class StudentAttendanceViewSet(Scoped):
         instance.delete()
 
 
+# --- SPR-M.93, REQ-M.233: a graduate's group of grade 9 students ---------------
+
+
+def _own_group(user):
+    group = access.mentor_group_of(user)
+    if group is None:
+        raise PermissionDenied("רק בוגר/ת מאושר/ת, בקבוצה שלו/ה.")
+    return group
+
+
+class MentorGroupViewSet(ReadOnlyScoped):
+    """SPR-M.93. Read through the same scope as the screens; made by opening the page."""
+
+    serializer_class = MentorGroupSerializer
+    scope = staticmethod(access.visible_mentor_groups)
+
+
+class MentorMembershipViewSet(NoUpdateMixin, Scoped):
+    """SPR-M.93. A grade 9 student asks to join; the group's graduate accepts.
+
+    Removing a row is leaving (the student) or taking someone out (the graduate).
+    The invitation link is the page's, since the code is the graduate's secret.
+    """
+
+    serializer_class = MentorMembershipSerializer
+    scope = staticmethod(access.visible_mentor_memberships)
+    update_refusal = "מצטרפים בבקשה או בקישור, ומאשרים בפעולה accept."
+
+    def perform_create(self, serializer):
+        from .mentor_views import _member_student
+
+        student = _member_student(self.request.user)
+        if student is None:
+            raise PermissionDenied("הקבוצות פתוחות לתלמידי כיתה ט׳ בתכנית.")
+        if MentorMembership.objects.filter(student=student).exists():
+            raise PermissionDenied("כבר יש לך קבוצה או בקשה שמחכה.")
+        group = serializer.validated_data["group"]
+        if not group.graduate.is_approved:
+            raise PermissionDenied("הבוגר/ת עוד לא אושר/ה.")
+        serializer.save(student=student, status=MentorMembership.REQUESTED, via=MentorMembership.REQUEST)
+
+    def perform_destroy(self, instance):
+        user = self.request.user
+        if instance.student.user_id != user.pk and instance.group.graduate.user_id != user.pk:
+            raise PermissionDenied("רק התלמיד/ה או הבוגר/ת של הקבוצה.")
+        instance.delete()
+
+    @action(detail=True, methods=["post"])
+    def accept(self, request, pk=None):
+        row = self.get_object()
+        if row.group_id != _own_group(request.user).pk:
+            raise PermissionDenied("רק הבוגר/ת של הקבוצה.")
+        if not row.is_active:
+            row.status = MentorMembership.ACTIVE  # not-a-student-status: MentorMembership, a place in a graduate's group
+            row.accepted_at = timezone.now()
+            row.save(update_fields=["status", "accepted_at"])
+        return Response(MentorMembershipSerializer(row).data)
+
+
+class MentorMessageViewSet(Scoped):
+    """SPR-M.93. The group's graduate writes, to one member or to all; members read."""
+
+    serializer_class = MentorMessageSerializer
+    scope = staticmethod(access.visible_mentor_messages)
+
+    def _check_to(self, student):
+        if student is not None and not access.mentor_students(self.request.user).filter(pk=student.pk).exists():
+            raise PermissionDenied("אפשר לכתוב רק למי שבקבוצה.")
+
+    def perform_create(self, serializer):
+        group = _own_group(self.request.user)
+        self._check_to(serializer.validated_data.get("student"))
+        serializer.save(group=group, sent_by=self.request.user)
+
+    def perform_update(self, serializer):
+        if serializer.instance.group_id != _own_group(self.request.user).pk:
+            raise PermissionDenied("רק הבוגר/ת של הקבוצה.")
+        self._check_to(serializer.validated_data.get("student", serializer.instance.student))
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.group_id != _own_group(self.request.user).pk:
+            raise PermissionDenied("רק הבוגר/ת של הקבוצה.")
+        instance.delete()
+
+
+class MentorSessionViewSet(Scoped):
+    """SPR-M.93. The group's graduate records a meeting and who was there."""
+
+    serializer_class = MentorSessionSerializer
+    scope = staticmethod(access.visible_mentor_sessions)
+
+    def _check_present(self, people):
+        allowed = set(access.mentor_students(self.request.user).values_list("pk", flat=True))
+        if any(p.pk not in allowed for p in people or ()):
+            raise PermissionDenied("נוכחות רושמים רק למי שבקבוצה.")
+
+    def perform_create(self, serializer):
+        group = _own_group(self.request.user)
+        self._check_present(serializer.validated_data.get("present"))
+        serializer.save(group=group)
+
+    def perform_update(self, serializer):
+        if serializer.instance.group_id != _own_group(self.request.user).pk:
+            raise PermissionDenied("רק הבוגר/ת של הקבוצה.")
+        self._check_present(serializer.validated_data.get("present"))
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.group_id != _own_group(self.request.user).pk:
+            raise PermissionDenied("רק הבוגר/ת של הקבוצה.")
+        instance.delete()
+
+
 # Every model in this app, and the route it answers on. Kept here rather than in
 # urls.py so that adding a model and forgetting its endpoint is visible in one
 # place: `test_every_model_has_an_endpoint` reads this.
@@ -1342,4 +1464,8 @@ ROUTES = [
     ("graduate-course-approvals", GraduateCourseApprovalViewSet, GraduateCourseApproval),
     ("student-meetings", StudentMeetingViewSet, StudentMeeting),
     ("student-attendance", StudentAttendanceViewSet, StudentAttendance),
+    ("mentor-groups", MentorGroupViewSet, MentorGroup),
+    ("mentor-memberships", MentorMembershipViewSet, MentorMembership),
+    ("mentor-messages", MentorMessageViewSet, MentorMessage),
+    ("mentor-sessions", MentorSessionViewSet, MentorSession),
 ]

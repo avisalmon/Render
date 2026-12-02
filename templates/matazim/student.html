@@ -22,6 +22,7 @@
   <div class="mz-page-head">
     <h1>{{ person.user.profile.display_name|default:person.user.email }}</h1>
     <p class="mz-muted">{{ person.user.email }}</p>
+    {% if mentor_name %}<p id="mzStudentMentor">בקבוצה של הבוגר/ת <strong dir="auto">{{ mentor_name }}</strong>, שרואה את המסלול השנתי ואת ההדרכות.</p>{% endif %}
   </div>
 
   <p class="mz-page-actions">
