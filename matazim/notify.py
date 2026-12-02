@@ -92,6 +92,11 @@ MAILED_KINDS = frozenset(
         # SPR-M.84 - a graduate waiting for their leader, and the leader's yes.
         Notification.GRADUATE_WAITING,
         Notification.GRADUATE_APPROVED,
+        # SPR-M.93 - a graduate's group: a request waiting, a yes, a message.
+        # The mail is the pointer only; the words of a message stay on the site.
+        Notification.MENTOR_REQUEST,
+        Notification.MENTOR_JOINED,
+        Notification.MENTOR_MESSAGE,
     }
 )
 

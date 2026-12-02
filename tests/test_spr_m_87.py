@@ -143,7 +143,8 @@ def test_on_a_phone_the_squares_fit_and_the_question_is_built(phone, live_server
         assert page.evaluate(wide_js) == 0, f"{url} is wider than a 360px phone"
 
     page.goto(live_server.url + "/matazim/graduates/", wait_until="domcontentloaded")
-    assert page.locator(".mz-gtile").count() == 6
+    # SPR-M.93 added the seventh square, הקבוצה שלי (Naomi 30.11, Avi 2.12).
+    assert page.locator(".mz-gtile").count() == 7
     page.click("#mzGradAsk")
     page.wait_for_url("**/matazim/graduates/ask/")
     page.fill("#mzAskTopic", "הלולאה בסקראץ׳")

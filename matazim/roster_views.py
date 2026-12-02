@@ -268,6 +268,12 @@ def _teaching_for(person):
     }
 
 
+def _mentor_of(person):
+    from .mentor_views import mentor_of
+
+    return mentor_of(person) or ""
+
+
 @login_required(login_url=LOGIN_URL)
 def student(request, student_id):
     """REQ-M.23 — one person, in as much detail as a leader needs.
@@ -314,6 +320,8 @@ def student(request, student_id):
             "leader",
             person=person,
             path_steps=track.path_steps(person.user, person, per_course, _peak_days(who)),
+            # SPR-M.93, REQ-M.233 - the leader knows which graduate follows this student.
+            mentor_name=_mentor_of(person),
             legend=track.LEGEND,
             eligibility=state,
             # REQ-M.77 — an ineligible student is an explained state, never a

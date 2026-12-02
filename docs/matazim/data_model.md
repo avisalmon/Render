@@ -760,3 +760,18 @@ Derived, never stored: approved (`approved_at`), approved hours, hours left (120
 Scope: `access.visible_graduates` has the shape of `visible_students` (root all, a program manager
 their institution's leaders' graduates and those with no leader, a leader their own, a graduate
 themselves); reports follow their graduate.
+
+## 11. A graduate's group of grade 9 students (SPR-M.93, Naomi 2026-11-30, Avi 2026-12-02)
+
+| Model | What it is | Key fields |
+|---|---|---|
+| `MentorGroup` | One approved graduate's group, made the first time it is opened | `graduate` (1:1), `code` (the invitation secret, unique, replaceable) |
+| `MentorMembership` | A grade 9 student in a group, or asking to be; one per student | `group`, `student` (1:1 to `Student`), `status` (requested, active), `via` (invite, request), `accepted_at` |
+| `MentorMessage` | A message from the graduate | `group`, `student` (null: the whole group), `text`, `sent_by` |
+| `MentorSession` | A meeting the graduate held with the group | `group`, `on`, `topic`, `present` (M2M to `Student`) |
+
+Scope: `access.mentor_students` (the active members of the graduate's own group) is the graduate's
+whole reach, kept apart from `visible_students`. A student sees their own membership, the messages
+sent to them or to their group since they joined, and the meetings they were at, never another
+member. The graduate's leader and the team see the group through `visible_graduates`. Leaving or
+being taken out deletes the membership row only.

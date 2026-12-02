@@ -5465,3 +5465,33 @@ Naomi, 2026-11-30 (C53, REQ-M.232): "כל דבר שהמורים המובילים
 - Tests: `tests/test_spr_m_92.py`, including a browser test that "no" keeps the
   class and "yes" deletes it, and a guard over every template.
 
+## SPR-M.93: a graduate follows a group of grade 9 students  `DONE 2026-12-02`
+
+Naomi, 2026-11-30 09:08 (C54, REQ-M.233): "צור בבקשה לתלמידי כיתה י' את היכולת לראות
+את התקדמות התלמידים וכך לעזור למובילים במעקב". On 30.11 the bot built nothing and asked
+Avi, since it lets minors see other minors' progress. Avi answered on 2026-12-02 with
+the three decisions, and wrote that Naomi may make such decisions herself.
+
+| F-ID | Feature | Traces | Status |
+|---|---|---|---|
+| F-M.93.1 | Models `MentorGroup`, `MentorMembership`, `MentorMessage`, `MentorSession`; three notification kinds (migration 0056) | REQ-M.233 | DONE |
+| F-M.93.2 | `access.mentor_students` and `visible_mentor_*`: active members only; a student never sees the other members | REQ-M.233 | DONE |
+| F-M.93.3 | The seventh square הקבוצה שלי and `/matazim/graduates/group/`: invitation link (and a new one), requests, members, messages, meetings with attendance, take out | REQ-M.233 | DONE |
+| F-M.93.4 | `/matazim/graduates/group/<id>/`: the year path, the הדרכות started, personal messages; nothing private | REQ-M.233 | DONE |
+| F-M.93.5 | `/matazim/graduates/group-link/<code>/` and `/matazim/my-graduate/`: what the joiner is told, join, request, wait, leave | REQ-M.233 | DONE |
+| F-M.93.6 | The graduate's name on המסלול שלי and on the leader's student page | REQ-M.233 | DONE |
+| F-M.93.7 | API: `mentor-groups`, `mentor-memberships` (with `accept`), `mentor-messages`, `mentor-sessions` | Rule 6 | DONE |
+
+**How it was read.** Naomi's words were "anybody who gets the grade 10 link"; Avi narrowed it to
+the students who joined that graduate's group, so the grade 10 link itself grants nothing new. A
+student is in one group at a time. The request list offers the graduates of the student's own
+school (or of their leader's institution when no school is set). "סמכות כמו של מורה" became
+messages, the group's own meetings with who was there, accepting and taking out; the programme's
+year path meetings stay the leader's and the student's (REQ-M.230). Students cannot answer a
+message yet; asked back. The reach is its own function and never `visible_students`, so no
+leader, student or team screen changed what it shows.
+
+**Tests.** `tests/test_spr_m_93.py` (25, including a 360px phone test of the invitation and the
+graduate's two pages, and a perturbation of the "active only" filter run by hand);
+`tests/test_spr_m_87.py` counts seven squares.
+

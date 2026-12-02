@@ -226,6 +226,19 @@
         <p class="mz-page-actions"><a class="mz-btn mz-btn-secondary" href="{% url 'matazim:code' %}">יש לי קוד</a></p>
       {% endif %}
     </section>
+
+    {% if leader %}
+    {# SPR-M.93, REQ-M.233 - a graduate from grade 10 who follows this student's group. #}
+    <section class="mz-panel" id="mzPathMentor">
+      <h2>הבוגר/ת שלי</h2>
+      {% if mentor_name %}
+        <p>את/ה בקבוצה של <strong dir="auto">{{ mentor_name }}</strong>.</p>
+      {% else %}
+        <p class="mz-muted">בוגרי מטצים מכיתה י׳ מלווים קבוצות של תלמידי כיתה ט׳.</p>
+      {% endif %}
+      <a class="mz-linkbtn" href="{% url 'matazim:my_graduate' %}">{% if mentor_name %}הודעות ומפגשים{% else %}הצטרפות לקבוצה של בוגר/ת{% endif %}</a>
+    </section>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

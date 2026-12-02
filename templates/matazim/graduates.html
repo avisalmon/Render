@@ -79,6 +79,14 @@
         {% if graduate_preview %}<span class="mz-btn mz-btn-primary is-disabled" aria-disabled="true">לדיווח על הדרכה</span>{% else %}<a class="mz-gtile-go" href="{% url 'matazim:graduates_practicum' %}">לדיווח על הדרכה</a>{% endif %}
       </section></li>
 
+      {# SPR-M.93, REQ-M.233 - Naomi 30.11 and Avi 2.12: the grade 9 students who joined the graduate's group. #}
+      <li><section class="mz-gtile" id="mzGradGroup">
+        <span class="mz-gtile-icon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg></span>
+        <h2>הקבוצה שלי</h2>
+        <p>תלמידי כיתה ט׳ שמצטרפים אליך: ההתקדמות שלהם, הודעות ונוכחות.</p>
+        <a class="mz-gtile-go" href="{% url 'matazim:mentor_group' %}">לקבוצה שלי</a>
+      </section></li>
+
       <li><section class="mz-gtile" id="mzGradTeaching">
         <span class="mz-gtile-icon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h6M7 12h10"/></svg></span>
         <h2>איך בונים הדרכה?</h2>

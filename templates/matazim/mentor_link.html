@@ -1,0 +1,36 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  SPR-M.93, REQ-M.233 - a graduate's invitation link. Avi, 2026-12-02: the one
+  joining is told plainly that only the graduate sees their data, and joins with
+  one button.
+{% endcomment %}
+
+{% block title %}הזמנה לקבוצה · מטצים{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-page-narrow" id="mzMentorLink">
+  <section class="mz-signup-box" aria-labelledby="mzMentorLinkTitle">
+    <h1 id="mzMentorLinkTitle">הזמנה לקבוצה של <span dir="auto">{{ graduate_name }}</span></h1>
+    <p>{{ graduate_name }} מבוגרי מטצים מזמין/ה אותך לקבוצה שלו/ה, כדי ללוות אותך במסלול השנה.</p>
+    <p><strong>חשוב לדעת לפני שמצטרפים:</strong></p>
+    <ul id="mzMentorLinkPrivacy">{% for line in privacy %}<li>{{ line }}</li>{% endfor %}</ul>
+
+    {% if not student %}
+      <p class="mz-alert" role="status" id="mzMentorLinkWhy">{% if is_graduate %}הקישור מיועד לתלמידי כיתה ט׳ בתכנית.{% else %}הקבוצות של הבוגרים פתוחות לתלמידי כיתה ט׳ בתכנית, אחרי ההצטרפות למוביל/ה. כשזה יקרה, אפשר לפתוח את הקישור שוב.{% endif %}</p>
+    {% elif row and row.is_active and row.group_id == group.pk %}
+      <p id="mzMentorLinkAlready">את/ה כבר בקבוצה הזאת.</p>
+      <p class="mz-home-do"><a class="mz-btn mz-btn-primary" href="{% url 'matazim:my_graduate' %}">לעמוד הבוגר/ת שלי</a></p>
+    {% elif row and row.is_active %}
+      <p class="mz-alert" role="status" id="mzMentorLinkOther">את/ה כבר בקבוצה של בוגר/ת אחר/ת. כדי לעבור, קודם יוצאים מהקבוצה בעמוד "הבוגר/ת שלי".</p>
+      <p class="mz-home-do"><a class="mz-btn mz-btn-secondary" href="{% url 'matazim:my_graduate' %}">לעמוד הבוגר/ת שלי</a></p>
+    {% else %}
+      <form method="post" class="mz-home-do" id="mzMentorLinkJoin">
+        {% csrf_token %}
+        <button type="submit" class="mz-btn mz-btn-primary mz-btn-lg">מצטרפים לקבוצה</button>
+      </form>
+      {% if row %}<p class="mz-muted">הבקשה שלך לקבוצה אחרת תבוטל.</p>{% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
