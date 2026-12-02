@@ -410,7 +410,15 @@ def test_the_api_request_accept_and_message(client, world, grad):  # noqa: F811
 def test_on_a_phone_a_student_opens_the_invitation_and_joins(phone, live_server, transactional_db):  # noqa: F811
     """Rule 27 and Rule 52: the new door, at 360px, start to finish."""
     from matazim import access
-    from matazim.models import Graduate, Institution, Leader, MemberProfile, MentorMembership, School, Student
+    from matazim.models import (
+        Graduate,
+        Institution,
+        Leader,
+        MemberProfile,
+        MentorMembership,
+        School,
+        Student,
+    )
 
     inst = Institution.objects.create(name="רשת עתיד")
     school = School.objects.create(name="אורט ראמה")
