@@ -306,6 +306,7 @@ def test_the_uploader_offers_the_camera_and_the_gallery_as_real_buttons(browser,
     page = context.new_page()
     try:
         page.goto(f"{live_server.url}/memz/login/", wait_until="domcontentloaded")
+        page.click("details.memz-more > summary")  # the password way is folded under Google
         page.fill('input[name="username"]', "shooter@example.com")
         page.fill('input[name="password"]', "x")
         page.click('form button[type="submit"]')
@@ -437,6 +438,7 @@ def test_the_phone_shrinks_the_photo_before_it_is_ever_uploaded(browser, live_se
     page = context.new_page()
     try:
         page.goto(f"{live_server.url}/memz/login/", wait_until="domcontentloaded")
+        page.click("details.memz-more > summary")  # the password way is folded under Google
         page.fill('input[name="username"]', "bandwidth@example.com")
         page.fill('input[name="password"]', "x")
         page.click('form button[type="submit"]')

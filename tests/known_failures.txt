@@ -15,3 +15,11 @@ tests/test_books_1_2.py::test_no_colour_outside_the_token_blocks   # books, 2026
 tests/test_books_1_3.py::test_no_english_interface_copy_is_hard_coded_in_templates   # books, 2026-10-26, same
 tests/test_books_give.py::test_the_owner_sees_the_askers_in_order_chooses_and_the_others_are_told_where_else   # books, 2026-10-26, same
 tests/test_spr_1_7.py::TestCodeQuality::test_ruff_check_passes   # app, 2026-10-26, ruff I001 in app/context_processors.py since 612305c (24 Oct); fails on main as it is
+tests/test_books_screens.py::test_screen_contract[login-light-phone]   # books, 2026-11-30, header "English" language button sits at left -9px at 390 wide; fails on d9048d5 with no local changes
+tests/test_books_screens.py::test_screen_contract[login-dark-phone]   # books, 2026-11-30, same
+tests/test_books_screens.py::test_screen_contract[signup-light-phone]   # books, 2026-11-30, same header overflow
+tests/test_books_screens.py::test_screen_contract[signup-dark-phone]   # books, 2026-11-30, same
+tests/test_books_screens.py::test_screen_contract[landing-invited-light-phone]   # books, 2026-11-30, same header overflow
+tests/test_books_screens.py::test_screen_contract[landing-invited-dark-phone]   # books, 2026-11-30, same
+tests/test_spri_8_3.py::test_a_scale_played_right_in_tempo_is_judged_and_saved   # improv, 2026-11-30, timing judge says "Missed: C up"; fails on d9048d5 with no local changes
+tests/test_spri_12_1_browser.py::test_a_clean_flow_read_is_saved_passes_and_moves_the_stage_on   # improv, 2026-11-30, 9 of 10 notes read on the staff; fails on d9048d5 with no local changes

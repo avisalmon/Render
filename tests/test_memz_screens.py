@@ -388,6 +388,7 @@ def build_world():
 
 
 def _wrong_password(page):
+    page.click("details.memz-more > summary")  # the password way is folded under Google
     page.fill('input[name="username"]', "screens@example.com")
     page.fill('input[name="password"]', "not-the-password")
     page.click('form button[type="submit"]')
@@ -411,6 +412,7 @@ def _photo_booth_mode(page):
 
 
 def _taken_email(page):
+    page.click("details.memz-more > summary")  # the password way is folded under Google
     page.fill('input[name="email"]', "taken@example.com")
     page.fill('input[name="password1"]', PASSWORD)
     page.fill('input[name="password2"]', PASSWORD)
@@ -527,6 +529,7 @@ def _open(browser, live_server, email, path, init_script=None):
     page._memz_dialogs = dialogs
     if email:
         page.goto(f"{live_server.url}/memz/login/", wait_until="domcontentloaded")
+        page.click("details.memz-more > summary")  # the password way is folded under Google
         page.fill('input[name="username"]', email)
         page.fill('input[name="password"]', PASSWORD)
         page.click('form button[type="submit"]')

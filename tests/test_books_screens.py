@@ -1046,6 +1046,7 @@ def test_on_a_phone_an_invited_person_lands_on_the_friends_shelf_with_its_pictur
         page.click(".bk-login-other > summary")
         page.click('a[href^="/books/signup/"]')
         page.wait_for_url("**/books/signup/**")
+        page.click(".bk-login-other > summary")  # the password form is folded under Google
         page.fill("input[name=email]", "dana@example.com")
         page.fill("input[name=password1]", "Shelf-Lamp-2026!")
         page.fill("input[name=password2]", "Shelf-Lamp-2026!")

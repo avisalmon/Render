@@ -4,25 +4,30 @@
 {% block title %}כניסה - babook{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5">
-    <h1 class="mb-4">כניסה</h1>
-    <div class="card p-4">
-      <form method="post">
+<div class="row justify-content-center py-4">
+  <div class="col-md-5 col-lg-4">
+    <h1 class="h3 mb-1 text-center">כניסה</h1>
+    <p class="text-muted small text-center mb-4">בלחיצה אחת עם חשבון Google.</p>
+
+    {# Avi, 2026-11-30: Google first and prominent; the password tucked away below #}
+    <a class="btn btn-lg btn-primary w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
+       id="login-google" href="/accounts/google/login/?process=login&next={{ next|default:'/'|urlencode }}">
+      <i class="bi bi-google"></i> המשך עם Google
+    </a>
+
+    <details class="bb-auth-more"{% if form.errors %} open{% endif %}>
+      <summary class="text-muted small text-center">כניסה עם אימייל וסיסמה</summary>
+      <form method="post" class="card-surface p-3 mt-2">
         {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {{ form.as_p }}
-        <button type="submit" class="btn btn-primary w-100">כניסה</button>
+        <button type="submit" class="btn btn-outline-primary w-100">כניסה</button>
+        <p class="text-center mt-2 mb-0 small"><a href="/accounts/password/reset/">שכחתם את הסיסמה?</a></p>
       </form>
-      <hr>
-      <a class="btn btn-outline-secondary w-100" href="/accounts/google/login/?process=login&next=/">
-        <i class="bi bi-google"></i> המשך עם גוגל
-      </a>
-    </div>
-    <p class="text-center mt-3">
-      <a href="{% url 'register' %}">אין חשבון? הירשמו</a>
-    </p>
-    <p class="text-center mt-2">
-      <a href="/accounts/password/reset/">שכחתם את הסיסמא?</a>
+    </details>
+
+    <p class="text-center mt-4 small">
+      אין חשבון? <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">הרשמה</a>
     </p>
   </div>
 </div>

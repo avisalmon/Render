@@ -178,6 +178,7 @@ def _open(browser, live_server, who, path, viewport):
     page = context.new_page()
     if who:
         page.goto(f"{live_server.url}/dentist/login/", wait_until="domcontentloaded")
+        page.click("details.dn-more > summary")  # the password way is folded under Google
         page.fill('input[name="username"]', f"{who}@example.com")
         page.fill('input[name="password"]', PASSWORD)
         page.click('form button[type="submit"]')
@@ -297,6 +298,7 @@ def test_on_a_phone_the_patient_opens_their_link_and_sees_their_appointment(brow
     try:
         page.click("a:has-text('I already have an account')")
         assert "/dentist/login/" in page.url
+        page.click("details.dn-more > summary")  # the password way is folded under Google
         page.fill('input[name="username"]', "fresh@example.com")
         page.fill('input[name="password"]', PASSWORD)
         page.click('form button[type="submit"]')

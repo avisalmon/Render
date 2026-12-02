@@ -68,25 +68,33 @@ def test_first_lesson_url():
     assert first_lesson_url(None) == "/courses/"
 
 
-# --- rail: once on home after onboarding, permanently on profile (REQ-5.6.3) ---
+# --- rail: on the profile, for everyone with a learner profile (REQ-5.6.3) ---
+# The one-time home rail went with the questionnaire (2026-11-30): it only
+# ever showed right after someone finished it.
 
 @pytest.mark.django_db
-def test_home_rail_shows_once_then_homepage_stays_clean():
-    """The rail appears on the first homepage load after onboarding only."""
+def test_home_has_no_questionnaire_rail():
     course = _course("ai-user-journey")
     u = _onboarded_user(course=course)
     c = Client()
     c.force_login(u)
-    session = c.session
-    session["recs_once"] = True  # set by onboarding completion
-    session.save()
-    first = c.get("/babook/").content.decode()
-    assert "לפי תחומי העניין והרמה שבחרת" in first and "ai-user-journey" in first
-    second = c.get("/babook/").content.decode()
-    # Clean after the first entrance - no rail (the nav ⭐ icon remains)
-    assert "לפי תחומי העניין והרמה שבחרת" not in second
-    assert "ai-user-journey" not in second
-    assert "profile/#recommended" in second
+    body = c.get("/babook/").content.decode()
+    assert "לפי תחומי העניין והרמה שבחרת" not in body
+    assert "profile/#recommended" in body  # the nav link stays
+
+
+@pytest.mark.django_db
+def test_profile_recommends_without_a_questionnaire():
+    """A brand-new account that answered nothing still gets recommendations,
+    from how it arrived (REQ-5.2.3) or the default track."""
+    _course("ai-user-journey")
+    u = User.objects.create_user("fresh", password="pass12345")
+    LearnerProfile.objects.create(user=u)  # what signup creates
+    c = Client()
+    c.force_login(u)
+    body = c.get("/profile/").content.decode()
+    assert "מומלץ עבורך" in body and "ai-user-journey" in body
+    assert "עדכון העדפות" not in body  # no way back into the questionnaire
 
 
 @pytest.mark.django_db
@@ -101,11 +109,13 @@ def test_profile_shows_rail_permanently():
 
 
 @pytest.mark.django_db
-def test_nav_recommendations_icon_for_onboarded_users_only():
-    """The bi-stars nav icon links to /profile/#recommended - always reachable
-    for onboarded users, absent for legacy users."""
-    course = _course("ai-user-journey")
-    u = _onboarded_user("starred", course=course)
+def test_nav_recommendations_icon_for_learner_profiles_only():
+    """The bi-stars nav icon links to /profile/#recommended - shown to anyone
+    with a learner profile (every signup since EPIC-5), absent for legacy
+    users without one."""
+    _course("ai-user-journey")
+    u = User.objects.create_user("starred", password="pass12345")
+    LearnerProfile.objects.create(user=u)  # never answered anything
     c = Client()
     c.force_login(u)
     assert "profile/#recommended" in c.get("/courses/").content.decode()
@@ -152,11 +162,13 @@ def test_wall_and_lesson_events_present():
 
 
 @pytest.mark.django_db
-def test_onboarding_events_in_welcome_page():
+def test_registered_event_fires_on_the_first_page_after_signup():
+    """It used to fire on the /welcome/ page, retired 2026-11-30."""
     c = Client()
     c.post("/register/", {
         "username": "evt1", "name": "אירוע", "email": "evt1@example.com",
         "password": "StrongPass123!",
     })
-    body = c.get("/welcome/").content.decode()
-    assert "onboarding_started" in body and "plausible('registered')" in body
+    first = c.get("/babook/").content.decode()
+    assert '"name": "registered"' in first
+    assert '"name": "registered"' not in c.get("/babook/").content.decode()

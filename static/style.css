@@ -2404,3 +2404,7 @@ footer .d-inline-flex > a {
   line-height: 1.45;
   color: var(--text-secondary);
 }
+
+/* Sign-in doors: Google on top, the password folded away (Avi, 2026-11-30) */
+.bb-auth-more > summary { cursor: pointer; text-decoration: underline; min-height: 44px; display: flex; align-items: center; justify-content: center; list-style: none; }
+.bb-auth-more > summary::-webkit-details-marker { display: none; }

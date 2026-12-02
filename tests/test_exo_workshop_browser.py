@@ -228,6 +228,7 @@ def test_the_nav_still_fits_with_the_managers_extra_link(browser, live_server,
 
     page = _phone(browser)
     page.goto(live_server.url + "/exo/login/", wait_until="domcontentloaded")
+    page.click("details.exo-auth-more > summary")  # Google first, the password folded away
     page.fill("#id_username", "look-boss")
     page.fill("#id_password", PASSWORD)
     page.click("button[type=submit]")

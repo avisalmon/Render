@@ -494,3 +494,21 @@ def test_the_timing_spike_is_in_the_menu_only_for_staff(db):
     staff = _client(_user("staffer", is_staff=True)).get("/improv/").content.decode("utf-8")
     assert "Timing spike" not in plain
     assert "Timing spike" in staff
+
+
+# ------------------------------------------------- Google first (Avi, 2026-11-30)
+
+
+@pytest.mark.parametrize("path", ["/improv/login/", "/improv/signup/"])
+def test_google_comes_first_and_the_password_is_folded_away(db, path):
+    html = Client().get(path).content.decode("utf-8")
+    google = html.index("/accounts/google/login/?process=login&amp;next=/improv/")
+    details = html.index('<details class="im-gate-more"')
+    form = html.index('<form method="post" action="' + path + '"')
+    assert google < details < form < html.index("</details>", details)
+    assert '<details class="im-gate-more">' in html, "folded away until there is something to show"
+
+
+def test_a_refused_login_opens_the_folded_password_form(db):
+    html = Client().post("/improv/login/", {"email": "nobody@example.com", "password": "nope-nope"}).content.decode("utf-8")
+    assert '<details class="im-gate-more" open>' in html

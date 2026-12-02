@@ -163,6 +163,13 @@ STRINGS = {
     "auth.no_account": {"he": "אין חשבון?", "en": "No account?"},
     "auth.sign_up": {"he": "הרשמה", "en": "Sign up"},
     "auth.google": {"he": "כניסה עם Google", "en": "Sign in with Google"},
+    "auth.google_sign_up": {"he": "הרשמה עם Google", "en": "Sign up with Google"},
+    "auth.google_lead": {"he": "בלחיצה אחת עם חשבון Google.", "en": "One click with your Google account."},
+    "auth.password_instead": {"he": "כניסה עם אימייל וסיסמה", "en": "Use an email and password instead"},
+    "auth.sign_up_password_instead": {
+        "he": "הרשמה עם אימייל וסיסמה",
+        "en": "Create an account with email and password instead",
+    },
     "auth.sign_up_hint": {
         "he": "חשבון babook חדש. מיד אחרי ההרשמה אפשר להוסיף, לעשות לייק ולהגיב.",
         "en": "A new babook account. Right after signing up you can add, like and comment.",

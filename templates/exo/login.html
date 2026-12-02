@@ -10,27 +10,34 @@
   <div class="exo-auth">
     <h1>{% t "join.sign_in" %}</h1>
 
-    <form method="post" class="exo-form" novalidate>
-      {% csrf_token %}
-      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      {% if form.non_field_errors %}
-        <div class="exo-form-error">{{ form.non_field_errors }}</div>
-      {% endif %}
-      <label class="exo-field">
-        <span>{{ form.username.label }}</span>
-        {{ form.username }}
-      </label>
-      <label class="exo-field">
-        <span>{{ form.password.label }}</span>
-        {{ form.password }}
-      </label>
-      <button class="exo-btn exo-btn-lg" type="submit">{% t "join.sign_in" %}</button>
-    </form>
-
-    <a class="exo-btn exo-btn-ghost exo-auth-google"
+    {% comment %}
+      Google first and big, the password folded away (Avi, 2026-11-30).
+    {% endcomment %}
+    <a class="exo-btn exo-btn-lg exo-auth-google"
        href="/accounts/google/login/?process=login&next={% url 'exo:concepts' %}">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.5-1.8.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.9 10.7a5.4 5.4 0 0 1 0-3.4V5H.9a9 9 0 0 0 0 8z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 .9 5l3 2.3C4.6 5.2 6.6 3.6 9 3.6z"/></svg>
       {% t "join.with_google" %}
     </a>
+
+    <details class="exo-auth-more"{% if form.errors %} open{% endif %}>
+      <summary>{% t "join.password_instead" %}</summary>
+      <form method="post" class="exo-form" novalidate>
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% if form.non_field_errors %}
+          <div class="exo-form-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <label class="exo-field">
+          <span>{{ form.username.label }}</span>
+          {{ form.username }}
+        </label>
+        <label class="exo-field">
+          <span>{{ form.password.label }}</span>
+          {{ form.password }}
+        </label>
+        <button class="exo-btn exo-btn-ghost" type="submit">{% t "join.sign_in" %}</button>
+      </form>
+    </details>
 
     <p class="exo-small exo-muted exo-auth-alt">
       <a href="{% url 'exo:join' %}">{% t "join.title" %}</a>

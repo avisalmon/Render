@@ -758,6 +758,16 @@ going**.
 
 ### 5.5 AI onboarding interview (conversational, with static fallback)
 
+> **RETIRED 2026-11-30 (Avi).** The questionnaire bothered people and gave
+> nothing back. Nobody is asked anything after signing up, in any app: a new
+> account (Google or password) lands where it was heading, `/welcome/` only
+> redirects, and the basics form, the AI chat, the fallback form and skip are
+> gone. What stays: first-touch attribution (REQ-5.2, REQ-5.4.4), the
+> recommender (REQ-5.6.2), recommendations on the profile for everyone with a
+> learner profile, and the `registered` funnel event, now fired on the first
+> page after signup. The `LearnerProfile` columns stay as data. The rows below
+> and REQ-7.2.2 to 7.2.6 and 7.2.9's `/welcome/` notice are history.
+
 Right after first registration, a short conversational interview learns the
 learner and routes them to the right starting point. Grounded in research_2's
 "AI Interview onboarding — personalization via conversation > static forms."
@@ -1139,7 +1149,7 @@ section makes the community **friendly and flowing**. Grouped REQs:
 | REQ-7.2.5 | Finishable, name-only required (QA-4) | A "done" button ends onboarding anytime; the only hard requirement is the name (email enforced at signup). No nagging. | DONE |
 | REQ-7.2.6 | Enrich-later, not in entry (QA-5/tone) | Entry chat stays short; profile enrichment (pictures/hobbies) is offered for later, not required. Avi Bot persona throughout. | DONE |
 | REQ-7.2.7 | No username at signup | The register form collects name + email + password only; the username is **auto-derived from the email** (unique-ified). | DONE |
-| REQ-7.2.8 | Google-first register | The register page leads with **Google/GitHub** (preferred, prominent on top); the email/password form is the secondary option below a divider. | DONE |
+| REQ-7.2.8 | Google-first register | The register page leads with **Google/GitHub** (preferred, prominent on top); the email/password form is the secondary option below a divider. **2026-11-30 (Avi), every app:** every sign-in and sign-up page on the site shows one big Google button first; the email and password (and GitHub) are folded into a quiet `<details>` below it, opened only by the person or by a form error. | DONE |
 | REQ-7.2.9 | Soft-verify, visible journey | Email verification is **non-blocking**: signup logs the user in and routes to `/welcome/`, which shows an explicit "📧 sent a verification email to your address, click the link" notice for unverified accounts; the site-wide banner reminds until verified. Resend renders a clear **"verification sent"** confirmation page (not a silent redirect to profile). Clarifies the journey QA reported as confusing. | DONE |
 | REQ-7.2.10 | Self-service account deletion | The profile page offers **delete account** (`/account/delete/`): a confirmation page requiring the user to retype their email, then permanently deletes the user (cascades), logs out, and **frees the email for re-registration**. Profile now also renders Django messages so success toasts are visible. | DONE |
 

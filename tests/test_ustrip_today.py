@@ -252,3 +252,20 @@ def test_login_and_signup_offer_google_through_the_shared_babook_flow(client, db
 
     signup_body = client.get("/ustrip/signup/").content.decode()
     assert "/accounts/google/login/?process=login&next=" in signup_body
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", ["/ustrip/login/", "/ustrip/signup/"])
+def test_google_comes_first_and_the_password_is_folded_away(client, path):
+    """Avi, 2026-11-30: Google first and prominent, the password inside a <details>."""
+    body = client.get(path).content.decode()
+    google = body.index("/accounts/google/login/?process=login&next=/ustrip/")
+    details = body.index('<details class="auth-more">')
+    form = body.index('<form method="post" class="auth-form">')
+    assert google < details < form < body.index("</details>", details)
+
+
+@pytest.mark.django_db
+def test_a_refused_sign_in_opens_the_folded_password_form(client):
+    body = client.post("/ustrip/login/", {"username": "nobody", "password": "wrong"}).content.decode()
+    assert '<details class="auth-more" open>' in body

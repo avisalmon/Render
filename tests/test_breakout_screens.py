@@ -183,6 +183,8 @@ def _open(browser, live_server, who, path, width):
     page = context.new_page()
     if who:
         page.goto(f"{live_server.url}/breakout/login/", wait_until="domcontentloaded")
+        # Avi, 2026-11-30: Google first, the password folded away; open it.
+        page.click("details.br-more > summary")
         page.fill('input[name="username"]', f"{who}@example.com")
         page.fill('input[name="password"]', PASSWORD)
         page.click('form button[type="submit"]')

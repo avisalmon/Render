@@ -7,8 +7,9 @@
     <h1 class="im-hero-title">Play over a real band and hear what to fix.</h1>
     <p class="im-lead">Practise piano improvisation over a backing band. improv listens to your playing and tells you what to work on next.</p>
     <div class="im-hero-actions">
-      <a class="im-btn" href="{{ signup_url }}{% if next and next != '/improv/' %}?next={{ next|urlencode:'' }}{% endif %}">Sign up free</a>
-      <a class="im-btn im-btn-quiet im-btn-link" href="{{ google_url }}">Continue with Google</a>
+      {# Avi, 2026-11-30: Google first on every door; the password signup is the quiet one #}
+      <a class="im-btn" href="{{ google_url }}">Continue with Google</a>
+      <a class="im-btn im-btn-quiet im-btn-link" href="{{ signup_url }}{% if next and next != '/improv/' %}?next={{ next|urlencode:'' }}{% endif %}">Sign up with email</a>
     </div>
     <p class="im-note">Have an account? <a href="{{ login_url }}{% if next and next != '/improv/' %}?next={{ next|urlencode:'' }}{% endif %}">Log in</a></p>
     <p class="im-note">It is free. It works best in Chrome or Edge with a digital piano on USB. Without one you can still look around.</p>

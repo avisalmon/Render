@@ -178,8 +178,10 @@ def test_the_front_door_leads_with_one_sentence_and_one_step():
     html = Client().get("/improv/").content.decode("utf-8")
     assert re.search(r"<h1[^>]*>\s*Play over a real band and hear what to fix\.\s*</h1>", html)
     main = html[html.index('<main class="im-main">') :]
-    assert len(re.findall(r'class="im-btn"[^>]*>\s*Sign up free', main)) == 1, "one primary button in the page"
-    assert "Continue with Google" in main
+    # Avi, 2026-11-30: Google is the one primary step; email signup is the quiet one
+    assert len(re.findall(r'class="im-btn"[^>]*>\s*Continue with Google', main)) == 1, "one primary button in the page"
+    assert re.search(r'class="im-btn im-btn-quiet[^"]*"[^>]*>\s*Sign up with email', main)
+    assert main.index("Continue with Google") < main.index("Sign up with email")
     assert re.search(r'href="/improv/login/[^"]*"[^>]*>\s*Log in\s*<', main)
     assert 'type="password"' not in html, "the password form is on its own page"
 

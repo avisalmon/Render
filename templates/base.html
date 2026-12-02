@@ -28,7 +28,7 @@
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <!-- Site CSS (bump ?v= when iterating on CSS in dev to bust the browser cache) -->
-  <link rel="stylesheet" href="{% static 'style.css' %}?v=10">
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=11">
   <!-- Three.js import map (so STL 3D-viewer module scripts can `import ... from 'three'`).
        Declares mappings only - nothing loads until a module actually imports three. -->
   <script type="importmap">
@@ -109,7 +109,7 @@
               </a>
             </li>
             {% endif %}
-            {% if user.learner_profile and not user.learner_profile.needs_onboarding %}
+            {% if user.learner_profile %}
             <!-- Always-reachable personal recommendations (REQ-5.6.3 / REQ-7.1.3).
                  Text+icon hidden on mobile to declutter the bar (audit P0-1) — still reachable from the profile. -->
             <li class="nav-item d-none d-md-block">

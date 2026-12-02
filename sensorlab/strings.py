@@ -44,6 +44,14 @@ STRINGS = {
         "he": "היכנס עם החשבון שכבר יש לך.",
     },
     "auth.continue_with_google": {"en": "Continue with Google", "he": "המשך עם Google"},
+    "auth.password_instead": {
+        "en": "Use a username and password instead",
+        "he": "כניסה עם שם משתמש וסיסמה",
+    },
+    "auth.signup_password_instead": {
+        "en": "Create an account with a username and password instead",
+        "he": "פתיחת חשבון עם שם משתמש וסיסמה",
+    },
     "auth.no_account": {"en": "No account yet?", "he": "עדיין אין לך חשבון?"},
     "auth.create_one": {"en": "Create one", "he": "פתח חשבון"},
     "auth.create_account": {"en": "Create an account", "he": "פתיחת חשבון"},

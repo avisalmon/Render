@@ -166,6 +166,7 @@ def trip_pages(db, live_server, phone_page):
 
     # Sign in through the real form, so the session cookie is the real one.
     phone_page.goto(live_server.url + "/ustrip/login/", wait_until="domcontentloaded")
+    phone_page.click("details.auth-more > summary")  # the password is folded away under Google
     phone_page.fill("input[name=username]", "phone_tester")
     phone_page.fill("input[name=password]", "x")
     phone_page.click("button[type=submit]")

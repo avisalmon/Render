@@ -130,6 +130,12 @@ img { max-width: 100%; height: auto; display: block; }
 .br-door { display: grid; place-items: start center; padding-top: 20px; }
 .br-paper { width: 100%; max-width: 440px; padding: 22px 20px 20px; background: var(--br-paper); box-shadow: 0 4px 0 var(--br-kraft-dark), 0 10px 24px rgba(0, 0, 0, .12); }
 .br-paper .br-small { margin: 14px 0 0; }
+/* sign-in and sign-up: Google first and big, the password folded away (Avi, 2026-11-30) */
+.br-google { width: 100%; min-height: 52px; margin: 8px 0 16px; font-size: 1.05rem; gap: 10px; }
+.br-google svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.br-more { font-size: .92rem; color: var(--br-ink-soft); }
+.br-more > summary { cursor: pointer; text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }
+.br-more[open] > summary { margin-bottom: 8px; }
 
 /* ---- the library cards ---- */
 .br-mine { margin: 0 0 14px; padding: 10px 14px; background: var(--br-note); box-shadow: 2px 3px 0 var(--br-note-shadow); }

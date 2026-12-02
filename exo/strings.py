@@ -131,6 +131,14 @@ STRINGS = {
     "join.have_account": {"he": "כבר יש לך חשבון?", "en": "Already have an account?"},
     "join.sign_in": {"he": "היכנס", "en": "Sign in"},
     "join.with_google": {"he": "המשך עם Google", "en": "Continue with Google"},
+    "join.password_instead": {
+        "he": "כניסה עם אימייל וסיסמה במקום",
+        "en": "Use an email and password instead",
+    },
+    "join.password_join_instead": {
+        "he": "בקשת גישה עם אימייל וסיסמה במקום",
+        "en": "Request access with an email and password instead",
+    },
     "waiting.title": {"he": "הבקשה שלך ממתינה", "en": "Your request is waiting"},
     "waiting.blurb": {
         "he": "קיבלתי את הבקשה. ברגע שאאשר אותה, הבנייה תיפתח לך כאן.",

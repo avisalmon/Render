@@ -195,6 +195,7 @@ def _context(browser, live_server, who, width, lang="he"):
     if who:
         page = ctx.new_page()
         page.goto(f"{live_server.url}/gallery/login/", wait_until="domcontentloaded")
+        page.click("details.gl-gate-more > summary")  # the password is folded away under Google
         page.fill('input[name="username"]', f"{who}@example.com")
         page.fill('input[name="password"]', PASSWORD)
         page.click("form.gl-form button[type=submit]")
