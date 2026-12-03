@@ -571,6 +571,12 @@ and the first new line; a figure or machine described in words), the
 full text behind a tap. An applied proposal says where to look, with
 links to the prints and the editor.
 
+**Reading a long conversation (B.6.6; Avi, 2026-12-03).** The app's top
+bar is sticky on every page, so the menu is always a tap away, and
+anchors land under it rather than behind it. The chat page carries two
+fixed round buttons at the bottom corner: to the start of the
+conversation and to its end (the composer).
+
 **The agent's window (B.6.4; Avi, 2026-11-29).** "I want you, here in
 the chat, to be able to look at the conversations in production and
 learn from them what does not work in the communication between us."

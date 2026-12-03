@@ -1,7 +1,7 @@
 {% extends "breakout/base.html" %}
 {% block title %}{{ idea.title|default:"שיחה חדשה" }} · השיחות שלי · חדרי בריחה מנייר{% endblock %}
 {% block content %}
-<p class="br-back"><a href="{% url 'breakout:ideas' %}">→ השיחות שלי</a></p>
+<p class="br-back" id="br-chat-start"><a href="{% url 'breakout:ideas' %}">→ השיחות שלי</a></p>
 <section class="br-pagehead">
   <div>
     <h1 class="br-h1" dir="auto">{{ idea.title|default:"שיחה חדשה" }}</h1>
@@ -107,4 +107,8 @@
     {% endif %}
   </section>
 </div>
+<nav class="br-jump" aria-label="קפיצה בשיחה">
+  <a href="#br-chat-start" aria-label="לתחילת השיחה" title="לתחילת השיחה">↑</a>
+  <a href="#br-chat-end" aria-label="לסוף השיחה" title="לסוף השיחה">↓</a>
+</nav>
 {% endblock %}
