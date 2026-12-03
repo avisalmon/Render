@@ -23,4 +23,11 @@
              aria-label="קישור הצטרפות לכיתה י">
     </div>
   </div>
+  {% if not for_staff %}
+    {% comment %}SPR-M.94, REQ-M.234 - or type them in by hand.{% endcomment %}
+    <p class="mz-page-actions" id="mzManualAdd">
+      <a class="mz-btn mz-btn-primary" href="{% url 'matazim:add_students' %}">הוספת תלמידים ידנית</a>
+      <span class="mz-small mz-muted">שם מלא ואימייל, והם בכיתה שלכם מיד.</span>
+    </p>
+  {% endif %}
 </section>

@@ -1,0 +1,39 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  SPR-M.94, REQ-M.234 - the first door of an account a leader made: choose a password.
+{% endcomment %}
+
+{% block title %}כניסה ראשונה · מטצים{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-page-narrow" id="mzFirstEntry">
+  <div class="mz-page-head">
+    <h1>כניסה ראשונה</h1>
+  </div>
+
+  {% if good %}
+    <section class="mz-panel">
+      <p>המוביל/ה שלכם צירף/ה אתכם לכיתה במטצים. בוחרים סיסמה, ונכנסים.</p>
+      <p class="mz-muted">האימייל שלכם לכניסה: <span dir="ltr">{{ email }}</span></p>
+      {% if error %}<div class="mz-alert" role="alert">{{ error }}</div>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <label class="mz-field"><span>סיסמה (8 תווים לפחות)</span>
+          <input type="password" name="password" minlength="8" required autocomplete="new-password">
+        </label>
+        <label class="mz-field"><span>שוב את אותה סיסמה</span>
+          <input type="password" name="password2" minlength="8" required autocomplete="new-password">
+        </label>
+        <button type="submit" class="mz-btn mz-btn-primary">כניסה לאתר</button>
+      </form>
+    </section>
+  {% else %}
+    <section class="mz-panel">
+      <h2>הקישור הזה כבר לא בתוקף</h2>
+      <p>אם כבר בחרתם סיסמה, נכנסים כרגיל עם האימייל והסיסמה. אחרת, בקשו מהמוביל/ה לשלוח לכם את הקישור שוב.</p>
+      <div class="mz-page-actions"><a class="mz-btn mz-btn-primary" href="{% url 'matazim:login' %}">כניסה</a></div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

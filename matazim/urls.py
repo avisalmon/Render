@@ -25,6 +25,7 @@ from . import (
     joining_views,
     open_class_views,
     learn_views,
+    manual_views,
     mentor_views,
     notice_views,
     overview_views,
@@ -139,6 +140,9 @@ urlpatterns = [
     path("leader/confirm/<int:student_id>/", joining_views.leader_confirm, name="leader_confirm"),
     # The desk, once someone is standing at it (SPR-M.8).
     path("leader/students/", roster_views.roster, name="roster"),
+    # SPR-M.94, REQ-M.234 - the leader types students in by hand.
+    path("leader/add-students/", manual_views.add_students, name="add_students"),
+    path("first-entry/<str:uidb64>/<str:token>/", manual_views.welcome, name="first_entry"),
     path("leader/students/<int:student_id>/", roster_views.student, name="student"),
     # SPR-M.89 - the leader confirms who took part in a meeting of the year path.
     path(
