@@ -5495,3 +5495,21 @@ leader, student or team screen changed what it shows.
 graduate's two pages, and a perturbation of the "active only" filter run by hand);
 `tests/test_spr_m_87.py` counts seven squares.
 
+
+## SPR-M.94: a leader types students in by hand  `DONE 2026-12-03`
+
+Naomi, by mail, 2026-12-03 13:24 (C55, REQ-M.234): "אני צריכה אפשרות לכל מוביל להכניס את
+התלמידים באופן ידני".
+
+- "הוספת תלמידים ידנית" on `/matazim/leader/` opens `/matazim/leader/add-students/`: one line
+  per student, a full name and an email. Each joins the leader's class at once, the entrance
+  test waived as with the grade 9 link (REQ-M.231), with one line of history.
+- No account yet: one is made with no password, and the student gets a mail with a link to
+  choose one (`/matazim/first-entry/<uid>/<token>/`). The leader sees the same link to send by
+  WhatsApp, and a list of who was added and has not entered yet, with "שליחת המייל שוב".
+  The link never opens an account that already has a password.
+- Another leader's student, a student taken out, staff and graduates are reported and left
+  alone; moving and bringing back stay the programme team's. With the consent gate on, the
+  student waits on the leader's list instead of joining.
+- Not built: grade 10 graduates by hand (asked back). No new model, so no new API.
+- Tests: `tests/test_spr_m_94.py` (13).

@@ -3264,3 +3264,13 @@ button.mz-lamp { border: 0; font: inherit; cursor: pointer; }
 div.mz-grad-meeting { display: block; margin-block-end: 18px; }
 .mz-grad-tick { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .mz-grad-tick input { inline-size: 22px; block-size: 22px; }
+
+/* SPR-M.94, REQ-M.234 - the leader's typed-in students, one row each. */
+.mz-manual-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.mz-manual-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem;
+  padding: .6rem .7rem; border: 1px solid var(--mz-line, #e5e7eb); border-radius: 10px;
+  min-width: 0; overflow-wrap: anywhere;
+}
+.mz-manual-row .mz-copy { flex: 1 1 100%; min-width: 0; }
+.mz-manual-row form { margin: 0; }

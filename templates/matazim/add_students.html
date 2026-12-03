@@ -1,0 +1,92 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  SPR-M.94, REQ-M.234 - Naomi, 2026-12-03: "אני צריכה אפשרות לכל מוביל להכניס את
+  התלמידים באופן ידני". A line per student, each one in the class at once.
+{% endcomment %}
+
+{% block title %}הוספת תלמידים ידנית · מטצים{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-page-narrow" id="mzAddStudents">
+  <div class="mz-page-head">
+    <p class="mz-eyebrow">{{ leader_name }}</p>
+    <h1>הוספת תלמידים ידנית</h1>
+    <p>כותבים שורה לכל תלמיד/ה: שם מלא ואימייל. כל מי שברשימה נכנס/ת מיד לכיתה שלכם, בלי מבחן כניסה.</p>
+  </div>
+
+  {% if error %}<div class="mz-alert" role="alert">{{ error }}</div>{% endif %}
+  {% if resent == "1" %}<div class="mz-alert mz-alert-ok" role="status">המייל נשלח שוב.</div>{% elif resent == "0" %}<div class="mz-alert" role="alert">המייל לא נשלח. העתיקו את הקישור ושלחו אותו בעצמכם.</div>{% endif %}
+
+  {% if results %}
+    <section class="mz-panel" id="mzAddResults">
+      <h2>מה קרה בכל שורה</h2>
+      <ul class="mz-manual-list">
+        {% for row in results %}
+          <li class="mz-manual-row" data-outcome="{{ row.outcome }}">
+            <strong dir="auto">{{ row.name|default:"(בלי שם)" }}</strong>
+            {% if row.email %}<span class="mz-muted" dir="ltr">{{ row.email }}</span>{% endif %}
+            <span class="mz-tag {% if row.ok %}mz-tag-done{% else %}mz-tag-fix{% endif %}">{{ row.words }}</span>
+            {% if row.link %}
+              <span class="mz-small">{% if row.mailed %}נשלח מייל עם קישור כניסה ראשונה.{% else %}המייל לא נשלח. שלחו לתלמיד/ה את הקישור הזה:{% endif %}</span>
+              <input class="mz-copy" type="text" value="{{ row.link }}" readonly onclick="this.select()"
+                     aria-label="קישור כניסה ראשונה של {{ row.name }}">
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section class="mz-panel">
+    <h2>{% if results %}להוסיף עוד{% else %}רשימת התלמידים{% endif %}</h2>
+    {% if looking %}
+      <p class="mz-muted">זו תצוגה בלבד. רק המוביל/ה עצמו/ה מוסיף/ה תלמידים.</p>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <label class="mz-field">
+          <span>שורה לכל תלמיד/ה: שם מלא, אימייל</span>
+          <textarea name="lines" rows="8" dir="auto" required
+                    placeholder="נועה כהן, noa@example.com&#10;יונתן לוי, yoni@example.com">{{ text }}</textarea>
+          <small>עד 60 תלמידים בכל פעם. אפשר להדביק עמודות מגיליון.</small>
+        </label>
+        <button type="submit" class="mz-btn mz-btn-primary">הוספה לכיתה</button>
+      </form>
+    {% endif %}
+    <p class="mz-muted mz-small">
+      למי שאין עדיין חשבון באתר נפתח חשבון, ונשלח אליו מייל עם קישור לבחירת סיסמה.
+      את אותו קישור תראו כאן, כדי לשלוח גם בוואטסאפ. מי שכבר יש לו/ה חשבון נכנס/ת כרגיל.
+    </p>
+  </section>
+
+  {% if not_entered %}
+    <section class="mz-panel" id="mzNotEntered">
+      <h2>נוספו ועוד לא נכנסו <span class="mz-count">{{ not_entered|length }}</span></h2>
+      <ul class="mz-manual-list">
+        {% for row in not_entered %}
+          <li class="mz-manual-row">
+            <strong dir="auto">{{ row.student.user.profile.display_name|default:row.student.user.email }}</strong>
+            <span class="mz-muted" dir="ltr">{{ row.student.user.email }}</span>
+            <input class="mz-copy" type="text" value="{{ row.link }}" readonly onclick="this.select()"
+                   aria-label="קישור כניסה ראשונה">
+            {% if not looking %}
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="resend">
+                <input type="hidden" name="student" value="{{ row.student.pk }}">
+                <button type="submit" class="mz-linkbtn">שליחת המייל שוב</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <p class="mz-page-actions">
+    <a class="mz-linkbtn" href="{% url 'matazim:roster' %}">רשימת המטצים שלי</a>
+    <a class="mz-linkbtn" href="{% url 'matazim:leader_home' %}">חזרה לאזור המוביל/ה</a>
+  </p>
+</div>
+{% endblock %}
