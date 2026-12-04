@@ -61,6 +61,20 @@ def _shopping_list(stations, groups):
     return rows
 
 
+def station_segments(station):
+    """The station's words and figures in reading order for the screen,
+    the same order the kit prints (B.6.7): [{kind, text, figure, first}]."""
+    from . import text as text_tools
+
+    out, seen = [], set()
+    sections = [("story", station.story_text), ("puzzle", station.puzzle_text)]
+    for kind, item in text_tools.with_figures(sections, station.figures.all()):
+        out.append({"kind": kind, "text": "" if kind == "figure" else item,
+                    "figure": item if kind == "figure" else None, "first": kind not in seen})
+        seen.add(kind)
+    return out
+
+
 @access.signed_in
 @ensure_csrf_cookie
 def experience(request, slug):
@@ -69,6 +83,8 @@ def experience(request, slug):
     qs = _with_counts(access.visible_experiences(request.user), request.user)
     exp = get_object_or_404(qs, slug=slug)
     stations = list(exp.stations.prefetch_related("hints", "materials__material", "printables", "figures"))
+    for s in stations:
+        s.segments = station_segments(s)
     final_lock = getattr(exp, "final_lock", None)
     total_minutes = sum(s.estimated_minutes for s in stations)
     return render(request, "breakout/experience.html", {

@@ -42,13 +42,15 @@
           <details class="br-station-fold">
             <summary>
               <span class="br-station-num" aria-hidden="true">{{ s.order }}</span>
-              <span class="br-station-name" dir="auto">{{ s.name }}</span>
+              <span class="br-station-name" dir="auto">{{ s.short_name }}</span>
               <span class="br-station-meta">{{ s.get_mechanic_display }} · {{ s.estimated_minutes }} דק׳{% if s.contribution %} · תורמת: <span dir="auto">{{ s.contribution }}</span>{% endif %}</span>
             </summary>
             <div class="br-station-body">
-              {% if s.story_text %}<h3 class="br-h3">מה הקבוצה קוראת</h3><div class="br-prose br-kids" dir="auto">{{ s.story_text|linebreaks }}</div>{% endif %}
-              {% if s.puzzle_text %}<h3 class="br-h3">החידה</h3><div class="br-prose br-kids br-puzzle" dir="auto">{{ s.puzzle_text|linebreaks }}</div>{% endif %}
-              {% for f in s.figures.all %}<img class="br-figure" src="{% url 'breakout:figure_image' f.pk %}?v={{ f.stamp }}" alt="{{ f.label }}: {{ f.described }}" loading="lazy">{% endfor %}
+              {% for seg in s.segments %}
+                {% if seg.kind == 'figure' %}<img class="br-figure" src="{% url 'breakout:figure_image' seg.figure.pk %}?v={{ seg.figure.stamp }}" alt="{{ seg.figure.label }}: {{ seg.figure.described }}" loading="lazy">
+                {% elif seg.kind == 'story' %}{% if seg.first %}<h3 class="br-h3">מה הקבוצה קוראת</h3>{% endif %}<div class="br-prose br-kids" dir="auto">{{ seg.text|linebreaks }}</div>
+                {% else %}{% if seg.first %}<h3 class="br-h3">החידה</h3>{% endif %}<div class="br-prose br-kids br-puzzle" dir="auto">{{ seg.text|linebreaks }}</div>{% endif %}
+              {% endfor %}
               <h3 class="br-h3">הפתרון <span class="br-teacher-only">(למורה)</span></h3>
               <p class="br-solution" dir="auto">{{ s.solution }}</p>
               {% if s.solution_explained %}<div class="br-prose" dir="auto">{{ s.solution_explained|linebreaks }}</div>{% endif %}

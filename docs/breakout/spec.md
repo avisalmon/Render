@@ -307,7 +307,12 @@ the station's page ("תרשים מצויר"), sees it alone as a PDF before it g
 into the prints, and removes it there. The API has `figures` with the
 same clean. The kit draws a station's figures right under its puzzle on
 every print that has the puzzle: the group's pages, the players' stacks
-and the teacher's guide.
+and the teacher's guide. A line that is only `[תרשים 1]` (or `[תרשים]`,
+`[איור 2]`) inside the station's text puts that figure right there,
+between the paragraphs, on paper and on the challenge page alike
+(B.6.7, `text.with_figures`); figures no line names still follow the
+puzzle. The grid takes empty cells (`""` or `-`), so the grid a group
+fills in is drawn, not written as sentences.
 
 **Bits as squares (B.6.5; Avi, 2026-11-29: "משבצות לבנות ושחורות").** The
 grid has a bits style, `fill_ones`: every 1 is a black square, every 0 a
@@ -576,6 +581,48 @@ bar is sticky on every page, so the menu is always a tap away, and
 anchors land under it rather than behind it. The chat page carries two
 fixed round buttons at the bottom corner: to the start of the
 conversation and to its end (the composer).
+
+**The assistant sees the pages and reviews them (B.6.7; Avi,
+2026-12-03: "it is not smart and responsive enough").** The 27-turn
+conversation, read through the window, and its pages, rendered from the
+production rows, showed what the model could not see from the fields:
+station names that printed "תחנה 1: תחנה 1:", diagrams of arrows and
+brackets that the right-to-left print turns around, the group's working
+grid written as "שורה 1: עמודה 1 = 1; ...", figures a page away from the
+words they explain, and a proposal left pending for days. Asked "go over
+the products, I think there are errors", it audited its own earlier
+sentences and proposed nothing. Four things now hold:
+
+- **Eyes.** Every edit turn carries the group's pages as they print now,
+  one picture per page (`ai.page_images`: the kit's own PDF through
+  PyMuPDF at 90 dpi, at most twelve pages, about a cent a turn), placed
+  right before the teacher's last message. The prompt says to read them
+  as the teacher does and to name the page when pointing at something.
+- **Facts.** `breakout/lint.py` states, in the model's language, what is
+  wrong on the pages: a name with the "תחנה N:" prefix, lines drawn with
+  arrows, box characters, bracket frames or columns of spaces, a grid
+  written as sentences, figures printing after fourteen or more lines of
+  text with no anchor. The facts go into the edit prompt every turn ("fix
+  a station's problems when you touch it"), and into the build's
+  send-back, so a build is corrected before it is saved.
+- **A review ends with a proposal.** When the teacher asks for a check
+  (תעבור, תבדוק, שגיאות, לא ברור, review...) and the answer proposes
+  nothing while facts exist, the app sends the answer back once with the
+  facts and asks for the JSON again with the changes; the prompt says a
+  list of problems without changes, or a question back before looking,
+  is wrong.
+- **Working material is drawn.** Build and edit prompts: whatever the
+  group works on is a figure or a machine, never sentences (a grid to
+  fill in is an f_grid with empty cells; cards to order are m_cards); a
+  figure prints where its words are, through the `[תרשים N]` anchor line
+  (chapter 4); a station's name is a name, the page adds "תחנה N:" itself,
+  and the app strips the prefix on every door (`text.station_name`,
+  `Station.short_name`).
+
+Two small things with it: the chat pins a "יש הצעה שממתינה לאישור" strip
+under the bar while a proposal waits, with a link to it; and every answer
+records how long it took (`IdeaMessage.took_ms`), shown in the API and in
+the window's transcript, so "responsive" is a number.
 
 **The agent's window (B.6.4; Avi, 2026-11-29).** "I want you, here in
 the chat, to be able to look at the conversations in production and

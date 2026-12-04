@@ -51,6 +51,7 @@ from bidi.algorithm import get_display
 from django.conf import settings
 from django.utils import timezone
 
+from . import text as text_tools
 from .sheets.toolkit import MM, draw_string, string_width
 
 FONT_REGULAR = settings.BASE_DIR / "static" / "fonts" / "Heebo_400Regular.ttf"
@@ -219,7 +220,7 @@ def _teacher_part(exp, stations, lock, groups):
         part.paragraphs(exp.teacher_notes)
     for station in stations:
         if station.setup_notes:
-            part.add("h3", f"תחנה {station.order}: {station.name}")
+            part.add("h3", f"תחנה {station.order}: {station.short_name}")
             part.paragraphs(station.setup_notes)
     if lock and lock.setup_notes:
         part.add("h3", "המנעול הסופי")
@@ -236,18 +237,12 @@ def _teacher_part(exp, stations, lock, groups):
 
     part.add("h2", "שרשרת התחנות, עם הפתרונות")
     for station in stations:
-        part.add("h3", f"תחנה {station.order}: {station.name}")
+        part.add("h3", f"תחנה {station.order}: {station.short_name}")
         meta = f"{station.get_mechanic_display()} · כ-{station.estimated_minutes} דקות"
         if station.contribution:
             meta += f" · תורמת למנעול: {station.contribution}"
         part.add("kv", meta)
-        if station.story_text:
-            part.add("h4", "מה הקבוצה קוראת")
-            part.paragraphs(station.story_text)
-        if station.puzzle_text:
-            part.add("h4", "החידה")
-            part.paragraphs(station.puzzle_text, kind="mono")
-        _station_figures(part, station)
+        _station_body(part, station, "p", "mono", headings={"story": "מה הקבוצה קוראת", "puzzle": "החידה"})
         part.add("h4", "הפתרון")
         part.add("solution", station.solution or "(לא נרשם)")
         if station.solution_explained:
@@ -291,13 +286,8 @@ def _group_set(exp, stations, which):
             part.add("break")
             part.add("header", exp.title)
             part.add("stamp", f"תחנה {station.order} מתוך {len(stations)}")
-            part.add("title", f"תחנה {station.order}: {station.name}")
-            if station.story_text:
-                part.paragraphs(station.story_text, kind="kids")
-            if station.puzzle_text:
-                part.add("gap")
-                part.paragraphs(station.puzzle_text, kind="kidsmono")
-            _station_figures(part, station)
+            part.add("title", f"תחנה {station.order}: {station.short_name}")
+            _station_body(part, station, "kids", "kidsmono")
         for p in station.printables.all():
             if p.for_players and p.paper == which:
                 _add_printable(part, p)
@@ -317,13 +307,8 @@ def _players_part(exp, stations, groups):
             part.add("break")
             part.add("header", exp.title)
             part.add("stamp", f"קבוצה {g} מתוך {groups}")
-            part.add("title", f"תחנה {station.order}: {station.name}")
-            if station.story_text:
-                part.paragraphs(station.story_text, kind="kids")
-            if station.puzzle_text:
-                part.add("gap")
-                part.paragraphs(station.puzzle_text, kind="kidsmono")
-            _station_figures(part, station)
+            part.add("title", f"תחנה {station.order}: {station.short_name}")
+            _station_body(part, station, "kids", "kidsmono")
             for p in station.printables.all():
                 if p.for_players:
                     _add_printable(part, p)
@@ -334,14 +319,29 @@ def _players_part(exp, stations, groups):
     return part
 
 
-def _station_figures(part, station):
-    """The station's drawn figures (B.6.3), under its puzzle, inline."""
+def _station_body(part, station, story_kind, puzzle_kind, headings=None):
+    """The station's words and its drawn figures (B.6.3) in reading order:
+    a figure draws where an anchor line `[תרשים 1]` puts it (B.6.7), the
+    rest under the puzzle as before. `headings` names an h4 before the
+    first chunk of each text (the teacher's guide); the group page has
+    none and opens the puzzle with a gap."""
     from .sheets import figures
 
-    for row in station.figures.all():
-        fig = figures.for_row(row)
-        if fig is not None:
-            part.add("figure", fig.text(), figure=fig)
+    seen = set()
+    sections = [("story", station.story_text), ("puzzle", station.puzzle_text)]
+    for kind, item in text_tools.with_figures(sections, station.figures.all()):
+        if kind == "figure":
+            fig = figures.for_row(item)
+            if fig is not None:
+                part.add("figure", fig.text(), figure=fig)
+            continue
+        if kind not in seen:
+            if headings:
+                part.add("h4", headings[kind])
+            elif kind == "puzzle":
+                part.add("gap")
+        seen.add(kind)
+        part.paragraphs(item, kind=story_kind if kind == "story" else puzzle_kind)
 
 
 def _add_printable(part, p):

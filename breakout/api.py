@@ -493,7 +493,7 @@ class IdeaMessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = IdeaMessage
         fields = ["id", "idea", "role", "kind", "state", "text", "changes", "changes_state", "model",
-                  "tokens_in", "tokens_cached", "tokens_out", "cost_usd", "created_at"]
+                  "tokens_in", "tokens_cached", "tokens_out", "cost_usd", "took_ms", "created_at"]
         read_only_fields = fields
 
 

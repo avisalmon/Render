@@ -4,7 +4,7 @@
 <p class="br-back"><a href="{% url 'breakout:edit_stations' exp.slug %}">→ כל התחנות</a></p>
 <section class="br-pagehead br-pagehead--exp">
   <div>
-    <h1 class="br-h1"><span class="br-station-num" aria-hidden="true">{{ station.order }}</span> <span dir="auto">{{ station.name }}</span></h1>
+    <h1 class="br-h1"><span class="br-station-num" aria-hidden="true">{{ station.order }}</span> <span dir="auto">{{ station.short_name }}</span></h1>
     <p class="br-lede" dir="auto">{{ exp.title }}</p>
   </div>
 </section>

@@ -213,6 +213,14 @@ class Station(models.Model):
     def __str__(self):
         return f"{self.order}. {self.name}"
 
+    @property
+    def short_name(self):
+        """The name without a leading "תחנה 3:" (B.6.7): the pages and the
+        screens write that part themselves."""
+        from . import text as text_tools
+
+        return text_tools.station_name(self.name) or self.name
+
 
 class Figure(models.Model):
     """A drawn figure under a station's puzzle (B.6.3): a grid of cells, a
@@ -541,6 +549,7 @@ class IdeaMessage(models.Model):
     tokens_cached = models.PositiveIntegerField(default=0)
     tokens_out = models.PositiveIntegerField(default=0)
     cost_usd = models.DecimalField(max_digits=9, decimal_places=5, default=0)
+    took_ms = models.PositiveIntegerField(default=0, help_text="an answer: from the question to the answer, milliseconds (B.6.7)")
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

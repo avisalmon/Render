@@ -84,7 +84,8 @@ def transcript(idea, messages):
         kind = {"build": " (בנייה)", "edit": " (שינוי)"}.get(m.get("kind"), "")
         state = f" [{m.get('state')}]" if m.get("state") != "done" else ""
         cost = f" · ${float(m.get('cost_usd') or 0):.3f}" if m.get("role") == "ai" and m.get("cost_usd") else ""
-        lines.append(f"--- {n}. {who}{kind}{state} · {m.get('created_at', '')[11:16]}{cost}")
+        took = f" · {int(m.get('took_ms') or 0) / 1000:.0f} שנ׳" if m.get("role") == "ai" and m.get("took_ms") else ""
+        lines.append(f"--- {n}. {who}{kind}{state} · {m.get('created_at', '')[11:16]}{cost}{took}")
         lines.append((m.get("text") or "").strip())
         if m.get("changes"):
             lines.append(f"  הצעה ({STATE.get(m.get('changes_state'), m.get('changes_state'))}):")

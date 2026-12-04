@@ -28,6 +28,7 @@ from django.db import close_old_connections, transaction
 from django.db.models import Max, Sum
 from django.utils import timezone
 
+from . import lint
 from . import text as text_tools
 from .models import (
     Experience,
@@ -179,13 +180,19 @@ BUILD_SYSTEM = textwrap.dedent(ABOUT + """
 {machines}
     When the final code is 3 to 5 digits, give the lock the m_lock machine with that code.
 
-    Drawn figures: a station that teaches something (an explanation before the puzzle) may
-    carry up to two small drawings the app draws under its puzzle text, the width of the page,
-    in the station's colour. Use them for whatever a picture says better than words. A figure
-    explains the idea with an example; it never shows the station's answer. The library:
+    Drawn figures: a station may carry up to two drawings the app draws on its page, the width
+    of the page, in the station's colour. Use them for whatever a picture says better than
+    words. An explaining figure shows an example and never shows the station's answer. The library:
 {figures}
     Every text is plain text: no arrows, box-drawing characters, brackets as frames or emoji
     standing in for a picture. When a picture is wanted, give a figure.
+    Working material is drawn: whatever the group works on with their hands or eyes is a figure
+    or a machine, never sentences. A grid they fill in or inspect is an f_grid (an empty cell ""
+    for what they fill in, fill_ones for bits); cards to cut and order are an m_cards machine.
+    The text says what to do with it. A figure prints where its words are: write a line that is
+    only [תרשים 1] in puzzle_text (or story_text) where the first figure belongs, [תרשים 2] for
+    the second; without such a line a figure prints at the end of the page, after the task.
+    A station's name is a name ("המפתח לשידור"): the page writes "תחנה 1:" before it itself.
 """).strip()
 
 EDIT_SYSTEM = textwrap.dedent(ABOUT + """
@@ -196,10 +203,16 @@ EDIT_SYSTEM = textwrap.dedent(ABOUT + """
     A station's drawn machine (and the lock's, as station 0) is changed by giving it whole; what
     a solved machine shows must stay the station's solution. The machine library:
 {machines}
-    A station's drawn figures (small explaining drawings under its puzzle, up to two) are
-    changed by giving them whole; [] removes them. A figure explains with an example and never
-    shows the station's answer. The figure library:
+    A station's drawn figures (up to two drawings on its page) are changed by giving them
+    whole; [] removes them. An explaining figure shows an example and never shows the
+    station's answer. The figure library:
 {figures}
+    A figure prints where its words are: a line that is only [תרשים 1] in puzzle_text (or
+    story_text) puts the first figure there, [תרשים 2] the second; without such a line a
+    figure prints at the end of the page, after the task. Working material is drawn: a grid
+    the group fills in or inspects is an f_grid (an empty cell "" for what they fill in,
+    fill_ones for bits), cards to cut and order are an m_cards machine, never sentences; the
+    text says what to do with it. A station's name is a name: the page writes "תחנה 1:" itself.
 
     What you can change is exactly the targets below, and nothing else: no fonts, layout,
     colours, page order, and no drawing beyond the figure and machine libraries. When the
@@ -209,11 +222,23 @@ EDIT_SYSTEM = textwrap.dedent(ABOUT + """
     black and white squares are f_grid with fill_ones; a before and after is two grids). Every
     text is plain text, without arrows, box-drawing characters or emoji. The teacher sees a
     figure on the challenge page, in the editor, in the prints, and in your proposal itself.
-    When the teacher says a change did not happen or cannot be seen, do not guess. Look at the
-    current challenge below and at the state of your last proposal, and answer with facts:
-    where the change is (which station, which field; a station's text and figures print on its
-    page in the group's print), or that it is not there. Never re-propose what is already in
-    the challenge, and never say a proposal was not attached when it was.
+
+    You see the group's pages as they print now: they come as pictures right before the
+    teacher's last message, in print order. Read them as the teacher does, and when you point
+    at something say the page. When the teacher says a change did not happen or cannot be
+    seen, do not guess: look at the pages, at the current challenge below and at the state of
+    your last proposal, and answer with facts (which page, which station, which field), or
+    that it is not there. Never re-propose what is already in the challenge, and never say a
+    proposal was not attached when it was.
+
+    The app checked the pages and found these problems (facts, not guesses):
+    {facts}
+    When your proposal touches a station, fix its problems in the same proposal and say so.
+    When the teacher asks you to check, review or go over the challenge, or says something is
+    wrong or unclear without saying what: go through the pages and the facts, and answer in
+    this same turn with the proposal that fixes what you found (figures for the drawn things,
+    plain words for the rest) and a message that says what was wrong. An answer that lists
+    problems without changes, or asks which station before you looked, is wrong.
 
     Answer JSON only, no fences:
       {"message": "what you say, in Hebrew",
@@ -380,6 +405,13 @@ def _stub(kind, items):
                      "final_code": "427", "final_message": "המכונה חוזרת לפעול!", "setup_notes": "",
                      "machine": {"key": "m_lock", "code": "427"}},
         }, ensure_ascii=False)
+    if lint.wants_review(said):
+        return json.dumps({
+            "message": "מצב הדגמה: עברתי על הדפים. בעמוד 1 הרשת כתובה כמשפטים; הנה היא כתרשים, ואפשר להחיל או לוותר.",
+            "changes": [{"target": "figures", "station": 1, "value": [
+                {"key": "f_grid", "rows": [["1", "0", ""], ["0", "1", ""], ["", "", ""]], "fill_ones": False,
+                 "split_col": 2, "split_row": 2, "caption": "השלימו את סיביות הבדיקה"}]}],
+        }, ensure_ascii=False)
     if "תרשים" in said or "ציור" in said:
         return json.dumps({
             "message": "מצב הדגמה: הנה תרשים לתחנה 1, אפשר להחיל או לוותר.",
@@ -496,6 +528,7 @@ def run(pk):
         log.exception("breakout idea turn %s failed", pk)
         msg.state = IdeaMessage.FAILED
         msg.text = msg.text or "משהו השתבש בדרך. נסו לשלוח שוב."
+    msg.took_ms = max(0, int((timezone.now() - msg.created_at).total_seconds() * 1000))
     msg.save()
     Idea.objects.filter(pk=idea.pk).update(updated_at=timezone.now())
 
@@ -552,6 +585,7 @@ def findings(data, idea):
         if odd:
             out.append(f"Station {i}'s text has characters the print cannot show: {' '.join(odd)}. Plain text only; a picture is a figure.")
     out += machine_findings(lock.get("machine"), "The lock", True, lock.get("final_code"))
+    out += lint.build_facts(stations)
     return out
 
 
@@ -642,7 +676,9 @@ def _build_turn(msg, idea):
 def _hebrew_findings(found):
     out = []
     for f in found:
-        if "contributions joined" in f:
+        if lint.hebrew(f):
+            out.append(lint.hebrew(f))
+        elif "contributions joined" in f:
             out.append("הקוד הסופי לא יוצא בדיוק מהחלקים של התחנות")
         elif "no puzzle" in f:
             out.append("לתחנה חסרים חידה או פתרון")
@@ -683,7 +719,7 @@ def _save_experience(idea, data):
     missing = []
     for order, s in enumerate([s for s in data["stations"] if isinstance(s, dict)], start=1):
         station = Station.objects.create(
-            experience=exp, order=order, name=_clip(s.get("name"), 80, True) or f"תחנה {order}",
+            experience=exp, order=order, name=text_tools.station_name(s.get("name")) or f"תחנה {order}",
             story_text=_clip(s.get("story_text"), 4000), puzzle_text=_clip(s.get("puzzle_text"), 6000),
             solution=_clip(s.get("solution"), 2000), solution_explained=_clip(s.get("solution_explained"), 4000),
             contribution=_clip(s.get("contribution"), 200, True),
@@ -772,14 +808,66 @@ def _summary(before, after):
     return ", ".join(bits) + " · " + (first[:80] + ("…" if len(first) > 80 else ""))
 
 
+PAGE_DPI, MAX_PAGES = 90, 12
+
+
+def page_images(exp, which="plain", dpi=PAGE_DPI):
+    """The group's pages as the teacher prints them, one PNG per page (B.6.7,
+    the eyes): the model reads fields, the teacher reads pages, and the two
+    disagreed in every real conversation until the model saw the pages too."""
+    import pymupdf
+
+    from . import kit
+
+    doc = pymupdf.open(stream=kit.compose_set(exp, which).pdf(), filetype="pdf")
+    try:
+        return [page.get_pixmap(dpi=dpi).tobytes("png") for page in list(doc)[:MAX_PAGES]]
+    finally:
+        doc.close()
+
+
+def pages_item(exp):
+    """The pages as one model input item, or None when they cannot be drawn
+    (the turn then goes on without eyes rather than failing)."""
+    try:
+        pngs = page_images(exp)
+    except Exception:
+        log.exception("breakout: the pages of %s could not be rendered for the model", exp.pk)
+        return None
+    parts = [{"type": "input_text", "text": f"The group's pages as they print now: {len(pngs)} page(s), in print order. "
+                                            "Read them as the teacher does; the request follows."}]
+    for png in pngs:
+        parts.append({"type": "input_image", "image_url": "data:image/png;base64," + base64.b64encode(png).decode(), "detail": "auto"})
+    return {"role": "user", "content": parts}
+
+
 def _edit_turn(msg, idea):
     exp = idea.experience
+    facts = lint.challenge_facts(exp)
     system = (EDIT_SYSTEM.replace("{machines}", machines.catalogue_for_prompt())
               .replace("{figures}", figures.catalogue_for_prompt())
-              .replace("{current}", current_json(exp)).replace("{last}", last_proposal(idea, msg)))
-    raw, usage = _call(IdeaMessage.EDIT, msg.model, history(idea, system, upto=msg))
+              .replace("{current}", current_json(exp)).replace("{last}", last_proposal(idea, msg))
+              .replace("{facts}", "\n    ".join(f"- {f}" for f in facts) or "- none found"))
+    items = history(idea, system, upto=msg)
+    pages = pages_item(exp)
+    if pages is not None:
+        items.insert(max(len(items) - 1, 1), pages)  # right before the teacher's last message
+    raw, usage = _call(IdeaMessage.EDIT, msg.model, items)
     _log_usage(msg, msg.model, usage)
     data = parse(raw)
+    if data is not None and facts and not data.get("changes") and lint.wants_review(_last_teacher_text(items)):
+        # A check was asked for, problems are known, and the answer proposes nothing: once more, with the facts in hand.
+        items += [{"role": "assistant", "content": raw},
+                  {"role": "user", "content": [{"type": "input_text", "text":
+                   "The teacher asked you to check the pages, and the app found these problems on them:\n- " + "\n- ".join(facts)
+                   + "\nAnswer the whole JSON again, this time with the changes that fix them (figures for the drawn things, "
+                     "plain words for the rest, [תרשים N] lines where the figures belong) and a message that says what was "
+                     "wrong and what the proposal does."}]}]
+        raw2, usage = _call(IdeaMessage.EDIT, msg.model, items)
+        _log_usage(msg, msg.model, usage)
+        data2 = parse(raw2)
+        if data2 is not None and data2.get("changes"):
+            data = data2
     if data is None:
         msg.text = _clip(raw, 4000) or "לא הבנתי את עצמי. נסו לנסח שוב."
         return
@@ -806,6 +894,8 @@ def clean_change(c, exp):
     if target == "station" and station and c.get("field") in STATION_FIELDS:
         f = c["field"]
         value = _clip(c.get("value"), 200 if STATION_FIELDS[f] else 6000, STATION_FIELDS[f])
+        if f == "name":
+            value = text_tools.station_name(value) or value
         return {"target": target, "station": n, "field": f, "label": f"תחנה {n}: {FIELD_LABELS[f]}",
                 "before": getattr(station, f), "value": value,
                 "summary": value if STATION_FIELDS[f] else _summary(getattr(station, f), value)}

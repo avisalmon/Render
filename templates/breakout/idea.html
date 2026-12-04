@@ -9,6 +9,7 @@
   </div>
 </section>
 {% if stub %}<p class="br-notice" id="br-stub">מצב הדגמה: אין מודל בשרת הזה, והתשובות קבועות.</p>{% endif %}
+{% if pending %}<p class="br-notice br-pending" id="br-pending">יש הצעה שממתינה לאישור שלכם: היא לא נכנסה לאתגר עד שתחילו אותה. <a href="#br-msg-{{ pending.pk }}">להצעה</a></p>{% endif %}
 
 <div class="br-idea"{% if thinking %} data-status-url="{% url 'breakout:idea_status' idea.pk %}"{% endif %} id="br-idea">
   <details class="br-idea-card" id="br-idea-card">

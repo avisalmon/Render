@@ -75,7 +75,7 @@
   <details class="br-fold br-fold--inner">
     <summary><span class="br-fold-title">איך מכינים כל תחנה</span><span class="br-fold-value">{{ setup_stations|length }} תחנות{% if final_lock.setup_notes %} והמנעול{% endif %}</span></summary>
     <div class="br-fold-body">
-      {% for s in setup_stations %}<h3 class="br-h3">תחנה {{ s.order }}: <span dir="auto">{{ s.name }}</span></h3><div class="br-prose" dir="auto">{{ s.setup_notes|linebreaks }}</div>{% endfor %}
+      {% for s in setup_stations %}<h3 class="br-h3">תחנה {{ s.order }}: <span dir="auto">{{ s.short_name }}</span></h3><div class="br-prose" dir="auto">{{ s.setup_notes|linebreaks }}</div>{% endfor %}
       {% if final_lock.setup_notes %}<h3 class="br-h3">המנעול הסופי</h3><div class="br-prose" dir="auto">{{ final_lock.setup_notes|linebreaks }}</div>{% endif %}
     </div>
   </details>

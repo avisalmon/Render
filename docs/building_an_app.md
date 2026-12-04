@@ -1947,3 +1947,35 @@ the change were run, and the commit stopped another app's train (PM-127).
 train may carry it. Before committing a template or CSS change, run the
 app's whole-app checks (the class contract, the screens test) along with
 the feature's own tests.
+
+### 106. An AI that changes things sees its output the way the user does
+
+Breakout's writing assistant read the stations' fields; the teacher read
+printed pages. It "applied" diagrams of arrows that the right-to-left
+print turned around, wrote the group's working grid as sentences, named
+stations so the page said "תחנה 1" twice, and put its figures a page from
+their words, all while saying "done" in good faith. Our own transcript
+reading missed it too, until the pages were rendered (PM-129).
+
+**The rule.** When a model edits something a person will see rendered
+(a page, a print, a drawing), the rendered thing goes back into every
+turn as pictures, next to deterministic facts about it written in the
+model's language (what is doubled, what is drawn with characters, what
+is prose that should be a figure). The same checks run before a build is
+saved. And when we read a real session, we render what the user got, not
+only the transcript.
+
+### 107. A vague complaint audits the product and ends with a proposal
+
+Asked "go over the products, I think there are errors", the assistant
+audited its own earlier sentences and listed four observations with no
+changes; asked "the instructions are not well explained", it asked which
+station before looking (PM-129).
+
+**The rule.** "Check this", "something is wrong", "it is not clear" are
+answered by looking at the product with the checks in hand and ending
+the same turn with the proposal that fixes what was found; an answer with
+no changes while problems are known is sent back once with the facts, and
+a question back before looking is wrong. Anything the user must still
+approve (a pending proposal) is pinned where they look, not mentioned
+only when asked.

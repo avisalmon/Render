@@ -52,10 +52,12 @@ def idea_new(request):
 def idea(request, pk):
     idea = _idea(request, pk)
     thinking = ai.busy(idea)
+    chat = list(idea.messages.all())
     return render(request, "breakout/idea.html", {
         "section": "ideas",
         "idea": idea,
-        "chat": list(idea.messages.all()),
+        "chat": chat,
+        "pending": next((m for m in chat if m.changes_state == IdeaMessage.PENDING), None),
         "thinking": thinking,
         "stop": ai.over_cap(request.user),
         "stub": ai.stub_mode(),
