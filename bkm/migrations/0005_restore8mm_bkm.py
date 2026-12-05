@@ -1,7 +1,7 @@
 """Restore8mmBKM on the wall, 2026-12-05 (Avi: "add it to the bkm app").
 
 Added once, the way the others were; `seed_bkm` attaches
-bkm/seed_assets/restore-8mm.jpg (one frame of a real reel, before and after)
+bkm/seed_assets/restore-8mm.jpg (a dinner table of a real reel, before and after)
 on the same deploy. If he has already added it through the form, nothing
 happens.
 """
