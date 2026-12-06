@@ -17,6 +17,24 @@ Newest first.
 
 ---
 
+## PM-130 · 2026-12-06 · breakout frozen as a draft: nothing new
+
+**What happened.** Avi decided to make the escape rooms directly on GitHub
+(the separate escape-rooms repo) and asked to freeze the breakout app
+without touching the site: what is live stays live, B.6.6 and B.6.7 stay
+committed and unshipped, nothing is exported, nothing is removed.
+
+**Why the process let it.** Not a failure. A product direction changed
+after the chat-writing sprints had shown how much work the assistant still
+needed to do real pages well.
+
+**Rule.** Nothing new: the freeze is recorded where every chat reads first
+(the backlog header, the dashboard, memory), so no chat continues, ships
+or points to the app without his word.
+
+Here: docs/breakout/backlog.md (the frozen-draft note)
+BKM: deferred - a freeze of one product, no general lesson
+
 ## PM-129 · 2026-12-04 · breakout B.6.7: the assistant read fields, the teacher read pages, and a review found nothing
 
 **What happened.** Avi said the writing assistant "is not smart and
