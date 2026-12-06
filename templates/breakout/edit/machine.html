@@ -2,7 +2,7 @@
 {% block title %}{{ machine.label }} · {{ exp.title }} · חדרי בריחה מנייר{% endblock %}
 {% block content %}
 {% if station %}
-<p class="br-back"><a href="{% url 'breakout:edit_station' exp.slug station.pk %}">→ תחנה {{ station.order }}: {{ station.name }}</a></p>
+<p class="br-back"><a href="{% url 'breakout:edit_station' exp.slug station.pk %}">→ תחנה {{ station.order }}: {{ station.short_name }}</a></p>
 {% else %}
 <p class="br-back"><a href="{% url 'breakout:edit_lock' exp.slug %}">→ המנעול הסופי</a></p>
 {% endif %}

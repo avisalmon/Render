@@ -17,6 +17,43 @@ Newest first.
 
 ---
 
+## PM-129 · 2026-12-04 · breakout B.6.7: the assistant read fields, the teacher read pages, and a review found nothing
+
+**What happened.** Avi said the writing assistant "is not smart and
+responsive enough". His 27-turn conversation, read through the window,
+and the pages it produced, rendered from the production rows, showed four
+things the assistant never saw: station names that printed "תחנה 1:
+תחנה 1:", diagrams made of arrows and brackets that the right-to-left
+print turns around and collapses, the group's working grid written as
+sentences ("שורה 1: עמודה 1 = 1; ..."), and figures a page away from the
+words they explain. Asked "go over the products, I think there are
+errors", it audited its own earlier sentences, listed four observations
+and proposed nothing; asked "the instructions are not well explained", it
+asked which station. A proposal sat pending for four days unmentioned.
+
+**Why the process let it.** The model read the database fields and the
+teacher read PDF pages; nothing showed the model what it had produced, so
+it could say "check that the diagrams stay aligned" in good faith. The
+honesty rules of B.6.3 stopped new text diagrams but said nothing about
+the old ones. The prompt treated figures as decoration, never said that
+working material must be drawn, and had no rule for what a review turn
+must end with. Our own reading of the transcript (B.6.4) looked at the
+words and not at the print until this sprint rendered it.
+
+**Rule.** An AI that changes things sees its output the way the user
+does: the real pages go into every turn as pictures, with deterministic
+facts about them in its language, and the same checks run before a build
+is saved. A vague complaint ("check this", "something is wrong") is
+answered by auditing the product and ending with a proposal; an answer
+without changes while problems are known is sent back once. When we
+read a real session, we render what the user printed, not only the
+transcript.
+
+- Here: `docs/building_an_app.md` (mistakes 106, 107), `docs/breakout/spec.md` (ch. 14, B.6.7), `breakout/lint.py`, `breakout/ai.py`.
+- BKM: c637f49 (mistakes 118, 119)
+
+---
+
 ## PM-128 · 2026-11-30 · A site-wide questionnaire met every new user of every app; sign-in doors were not Google-first
 
 **What happened.** Avi watched a friend sign up to BKM with Google and get

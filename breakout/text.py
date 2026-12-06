@@ -51,3 +51,58 @@ def slug_for(title, taken, max_length=60):
         slug = f"{base}-{n}"
         n += 1
     return slug
+
+
+# ---------------------------------------------------------- station pages
+
+_STATION_PREFIX = re.compile(r"^\s*תחנה\s*(?:מס(?:פר|')?\s*)?\d+\s*[:\-–־·.]\s*")
+
+
+def station_name(raw, limit=80):
+    """A station's name without a leading "תחנה 3:" (B.6.7): every page
+    writes "תחנה 3: <name>" itself, and the model liked to put it in the
+    name too, so the print said it twice."""
+    name = tidy(raw, one_line=True)
+    return _STATION_PREFIX.sub("", name).strip()[:limit]
+
+
+ANCHOR = re.compile(r"^\s*\[\s*(?:תרשים|איור|ציור)\s*(\d+)?\s*\]\s*$")
+
+
+def has_anchor(text):
+    return any(ANCHOR.match(line) for line in (text or "").splitlines())
+
+
+def with_figures(sections, figures):
+    """A station's page in reading order (B.6.7: the picture is where the
+    words are). `sections` are (kind, text) pairs, `figures` the station's
+    figure rows in order. A line that is only `[תרשים 2]` puts figure 2 at
+    that spot (`[תרשים]` puts the next one not yet placed); the texts come
+    back as ("<kind>", chunk) around ("figure", row) entries, and figures
+    no anchor named follow the last text, as before."""
+    rows = list(figures)
+    placed, out = set(), []
+    for kind, text in sections:
+        chunk = []
+
+        def flush():
+            if any(line.strip() for line in chunk):
+                out.append((kind, "\n".join(chunk).strip("\n")))
+            chunk.clear()
+
+        for line in (text or "").replace("\r\n", "\n").split("\n"):
+            m = ANCHOR.match(line)
+            if not m:
+                chunk.append(line)
+                continue
+            n = int(m.group(1)) if m.group(1) else next((i for i in range(1, len(rows) + 1) if i not in placed), None)
+            if n is None or not 1 <= n <= len(rows) or n in placed:
+                continue  # an anchor with no figure to show: the line goes, nothing else
+            flush()
+            placed.add(n)
+            out.append(("figure", rows[n - 1]))
+        flush()
+    for i, row in enumerate(rows, start=1):
+        if i not in placed:
+            out.append(("figure", row))
+    return out

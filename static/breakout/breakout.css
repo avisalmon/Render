@@ -43,6 +43,7 @@ img { max-width: 100%; height: auto; display: block; }
 
 /* ---- the frame ---- */
 .br-bar {
+  position: sticky; top: 0; z-index: 40;  /* the menu stays while the page scrolls (B.6.6) */
   display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap;
   padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
   background: var(--br-ink); color: #f3eadb;
@@ -327,9 +328,18 @@ a.br-row-title { text-decoration: underline; text-decoration-color: var(--br-kra
 .br-figure { display: block; max-width: 100%; height: auto; margin: 8px 0; background: #fff; border: 1px solid var(--br-kraft-dark); }
 .br-figure--thumb { max-width: 240px; margin: 6px 0 0; }
 .br-figures { display: grid; gap: 6px; }
+/* Anchors land under the sticky bar, not behind it. */
+html { scroll-padding-top: 110px; }
+/* The chat page's jump buttons (B.6.6): to the start of the conversation and to its end. */
+.br-jump { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); inset-inline-end: 12px; z-index: 30; display: grid; gap: 8px; }
+.br-jump a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--br-ink); color: #f3eadb; font-size: 1.35rem; font-weight: 700; text-decoration: none; box-shadow: 0 2px 0 var(--br-red), 0 4px 12px rgba(0,0,0,.25); opacity: .9; }
+.br-jump a:hover, .br-jump a:focus-visible { opacity: 1; outline: 3px solid var(--br-blue); outline-offset: 2px; }
+@media (min-width: 900px) { .br-jump { inset-inline-end: calc(50% - 560px); } }
 .br-composer { display: grid; gap: 10px; padding: 12px 14px; background: var(--br-paper); box-shadow: 0 3px 0 var(--br-kraft-dark); }
 .br-composer-row { display: grid; gap: 10px; align-items: end; }
 @media (min-width: 560px) { .br-composer-row { grid-template-columns: minmax(0, 1fr) auto; } }
 .br-notice { margin: 0 0 12px; padding: 8px 12px; background: var(--br-note); color: var(--br-ink); font-weight: 700; box-shadow: 0 2px 0 var(--br-note-shadow); }
+.br-pending { position: sticky; top: 92px; z-index: 35; border-inline-start: 6px solid var(--br-red); }
+.br-pending a { color: var(--br-ink); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
 .br-mine .br-list a { display: inline-flex; align-items: center; min-height: 44px; }
 .br-apply { white-space: nowrap; }

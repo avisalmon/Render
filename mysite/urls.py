@@ -86,6 +86,9 @@ urlpatterns = [
     path("improv/", include("improv.urls", namespace="improv")),
     # The domain opens Books (Avi, 2026-10-21); babook's main page is at /babook/ (url name "home").
     path("", RedirectView.as_view(url="/books/", permanent=False), name="root"),
+    # babook.co.il/homepage opens Avi's personal homepage on GitHub Pages (Avi, 2026-12-06).
+    path("homepage/", RedirectView.as_view(url="https://avisalmon.github.io/homepage/", permanent=False), name="avi_homepage"),
+    path("homepage", RedirectView.as_view(url="https://avisalmon.github.io/homepage/", permanent=False)),
     path("", include("app.urls")),
 ]
 
