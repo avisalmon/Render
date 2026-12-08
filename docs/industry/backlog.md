@@ -1,0 +1,18 @@
+# industry: Backlog
+
+> **Status: kickoff, 2026-12-08.** No sprints yet. Sprints are written after
+> the data model is approved and the full spec has its chapters.
+
+## Kickoff
+
+| Step | What | Status |
+|---|---|---|
+| 1 | Interview | done 2026-12-08 |
+| 2 | Thin intro spec ([spec.md](spec.md) ch. 1) | done 2026-12-08 |
+| 3 | Data model ([data_model.md](data_model.md)), Avi approves | open |
+| 4 | Full spec, high-level chapters | waiting for 3 |
+| 4b | Design directions, Avi chooses | waiting for 4 |
+| 5 | Backlog and sprints | waiting for 4b |
+
+The app's dashboard is generated from this file and the spec once the first
+sprint exists (Rule 4).
