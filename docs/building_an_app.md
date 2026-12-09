@@ -1979,3 +1979,10 @@ no changes while problems are known is sent back once with the facts, and
 a question back before looking is wrong. Anything the user must still
 approve (a pending proposal) is pinned where they look, not mentioned
 only when asked.
+
+### 108. The admin's task sits on the page the admin lands on
+
+Academia360's person search (C.7) was live, one click inside ניהול; Avi
+opened ניהול, saw no search and asked if it was in production. *Rule:* the
+first control of each admin task (a search box, the main button) sits on
+the landing page, above the summaries, and a test says so.

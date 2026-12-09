@@ -17,6 +17,23 @@ Newest first.
 
 ---
 
+## PM-131 · 2026-12-09 · Academia360: the person search was live and the admin could not find it
+
+**What happened.** Avi opened the app's ניהול page to make two people
+admins and saw no way to search users. The search (C.7) had been live since
+2026-11-30, on the people page one click inside.
+
+**Why the process let it.** The sprint tested the search on its own page
+and the screen contract measured every page, but nothing asked where the
+admin arrives and whether the task starts there.
+
+**Rule.** The first control of each admin task sits on the page the admin
+lands on, above the summaries, with a test (methodology mistake 108).
+Fixed in Q: the search box at the top of ניהול.
+
+Here: docs/building_an_app.md mistake 108; tests/test_academia360_q.py
+BKM: FullStackBKM mistake 129
+
 ## PM-130 · 2026-12-06 · breakout frozen as a draft: nothing new
 
 **What happened.** Avi decided to make the escape rooms directly on GitHub
