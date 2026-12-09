@@ -266,8 +266,10 @@ From spec chapter 7.
 
 | Model | What it is | Main fields |
 | --- | --- | --- |
-| **ForumEvent** | A meeting of the forum, a conference, a committee session or another event of the program, past or coming | program, title, kind: `forum` / `conference` / `committee` / `other`, starts at, ends at (optional), place (text, optional), online link (optional), description (markdown), circle (public / institution / committee), published |
-| **EventMaterial** | An output attached to an event: a recording, a presentation, a summary, a link | event, kind: `recording` / `presentation` / `summary` / `link` / `other`, title, file (private storage) or url, note, order, circle (defaults to the event's, never wider), added by, added at |
+| **ForumEvent** | A meeting of the forum, a conference, a committee session or another event of the program, past or coming (built in K.1, `models_forum.py`) | program, title, kind: `forum` / `conference` / `committee` / `other`, starts on (date), starts time (optional), ends on (optional, for several days), place (text, optional), online link (optional), description (markdown), circle (public / institution / committee; default institution), published (a draft is the committee's) |
+| **EventMaterial** | An output attached to an event: a recording, a presentation, a summary, a link (built in K.1) | event, kind: `recording` / `presentation` / `summary` / `link` / `other`, title, file (private storage, up to 100 MB) with original name and size, or url, note, order, circle (defaults to the event's; never seen wider than the event, enforced in the read rule), added by |
+
+**Who reads an event (K.1).** The models sit in the institution circle with two per-row rules: `PUBLIC_Q` (circle public and published, for a material also its event's) and `LEADER_Q`, new in `access.visible`: rows any program leader of any institution may read (circle public or institution, published). The committee and the admin read all, drafts included; they write (`WRITE_POLICY`).
 
 **Initiatives worth learning from (Epic M).**
 

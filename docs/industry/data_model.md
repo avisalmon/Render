@@ -1,13 +1,20 @@
 # industry: Data model
 
-> **Status: draft for Avi's review, 2026-12-09.** Built on the proposed
-> answers in [spec.md](spec.md) chapter 2, on Avi's word to go ahead with
-> the data model. Approving this file approves those answers too. This is
-> kickoff step 3: the full spec waits for this approval
-> ([building_an_app.md](../building_an_app.md), Rule 4 and the kickoff
-> sequence).
+> **Section 13 added 2026-12-09** from spec chapters 3 to 5 (the harvest
+> machine, its tracking, the epics).
+>
+> **Status: approved by Avi, 2026-12-09.** Built on the answers in
+> [spec.md](spec.md) chapter 2, which his approval of this file approves
+> too. His decisions of the same day are built in: region is a dimension,
+> the unit is the person-year, two roles (admin, domain expert), private
+> figures stay in the production database, flags start at 15 percent and
+> five years. The last addition before approval, on his question "how can
+> we do it better": graduates reach professions through a measured
+> field-to-occupation matrix and licence counts, not a guessed share
+> (section 5). Next: the full spec ([building_an_app.md](../building_an_app.md),
+> kickoff step 4).
 
-Six things shape everything here:
+Eight things shape everything here:
 
 1. **Everything is a row.** A source, a claim from it, a profession, a
    staffing rule, a scenario, a forecast number, a plan action: each is a
@@ -36,6 +43,16 @@ Six things shape everything here:
    through Academia360's REST API, keeps Academia360's ids, and records
    each pull as findings from a source of kind `academia360`, so a gap
    computed last month can be reproduced from what was known then.
+7. **One unit: the person-year.** Demand, supply and gap are all counted
+   in person-years: one person working full time for one year. Staffing
+   standards and labour keys already come that way. The labour force
+   survey counts heads, so each stock keeps both numbers, heads and
+   person-years, and the factor between them is a finding per profession.
+   Training is planned in heads (a university graduates people, not
+   person-years), so plan actions are in people per year and the
+   computation converts.
+8. **Place is a dimension.** A project, a stock, a flow, a result and a gap
+   can each carry a region. Empty means the whole country.
 
 ---
 
@@ -45,7 +62,7 @@ Six things shape everything here:
 Source ──* Finding ──> MetricKind
 ResearchTask ──* ResearchBatch ──* Finding
 
-Profession (tree: ISCO-08, then ours)   Level   Skill ──* ProfessionSkill
+Profession (tree: ISCO-08, then ours)   Level   Region   StudyField   Skill ──* ProfessionSkill
 EconomyNode (tree: ISIC, then ours)
 
 EconomyNode ──* DemandModel ──* DriverSeries ──* DriverValue
@@ -59,12 +76,13 @@ Profession ──* AiEffect (headcount, per scenario and year)
 Profession ──* AiSkillNeed (AI literacy / AI in the profession / building AI)
 
 Profession ──* SupplyStock, FlowRate
-ProgramMapping: Academia360 program ──> Profession, Level
+StudyField ──* (findings: field-to-occupation shares) ──> Profession
+ProgramMapping: Academia360 program ──> StudyField, and optionally ──> Profession
 
 ComputeRun ──* DemandResult, SupplyResult, GapResult, Flag
 Plan ──* PlanAction ──> Profession, Level, Academia360 institution / program
 
-User ──1 Member ; AccessRequest
+User ──1 Member ──* DomainScope ; AccessRequest
 Everything ──* ChangeLog ; AiUsage
 ```
 
@@ -88,13 +106,16 @@ How one number climbs, using the KPMG report already in hand:
 
 ## 1. Access
 
-Circle: Avi only. One-to-one profile inside the app (Rule 2); the shared
-`User` is not touched.
+One-to-one profile inside the app (Rule 2); the shared `User` is not
+touched. Two working roles (Avi, 2026-12-09): the **admin** (Avi) can do
+everything; a **domain expert** judges inside their own field. A reader
+only reads.
 
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **AccessRequest** | A person asking to come in, from the single page everyone else sees | user, reason (free text), asked_at, status: `pending` / `approved` / `declined`, answered_by, answered_at, level granted |
-| **Member** | An approved person. Today every member except Avi is `reader`; the levels below are kept as choices so the approval screen can offer them when they exist | user (one-to-one), level: `admin` / `reader` (later: `committee`, `public`), active, since, approved_by |
+| **Member** | An approved person | user (one-to-one), level: `admin` / `domain_expert` / `reader` (later: `committee`, `public`), active, since, approved_by |
+| **DomainScope** | The field a domain expert may judge: a branch of the economy tree, a branch of the professions tree, or both. Inside it the expert may accept or reject findings, mark one preferred, and enter a judgement where a source is missing; everything else stays the admin's. Every such act is in the ChangeLog under their name | member, economy node (and everything below it), profession (and everything below it), granted_by, since |
 
 ---
 
@@ -104,9 +125,9 @@ Circle: Avi only. One-to-one profile inside the app (Rule 2); the shared
 | --- | --- | --- |
 | **Source** | Every document, dataset, index, interview or API, registered once | kind: `official_statistics` / `ministry` / `regulator` / `consultant` / `academic` / `international_index` / `company` / `interview` / `academia360` / `our_research`; title, publisher, published_on, url, private file (kept off the public repo), language, tier: `A` (official statistics, audited) / `B` (ministry, regulator, peer reviewed) / `C` (consultant, company, index) / `D` (interview, our estimate); visibility: `private` / `members` / `public`; notes |
 | **MetricKind** | The catalogue of what a finding can measure, so the same thing always has the same unit | key (e.g. `employed_count`, `demand_count`, `labour_key_per_billion`, `staffing_per_unit`, `investment_ils`, `graduates`, `retirement_rate`, `ai_exposure`), name (Hebrew and English), unit, applies to: profession / node / program / institution |
-| **Finding** | One claim from one source | source, metric kind, subject (any of: economy node, profession, level, skill, Academia360 institution id, Academia360 program id), value, low, high, year from, year to, scenario as the source names it, locator (page, table, slide), short quote, status: `proposed` / `accepted` / `rejected` / `superseded`, superseded_by, preferred (one per subject, metric and year), preferred_reason, batch, recorded_by, actor_kind: `person` / `agent` / `import`, confidence (computed, never typed: see below) |
+| **Finding** | One claim from one source | source, metric kind, subject (any of: economy node, profession, level, skill, region, study field, Academia360 institution id, Academia360 program id), value, low, high, year from, year to, scenario as the source names it, locator (page, table, slide), short quote, status: `proposed` / `accepted` / `rejected` / `superseded`, superseded_by, preferred (one per subject, metric and year), preferred_reason, batch, recorded_by, actor_kind: `person` / `agent` / `import`, confidence (computed, never typed: see below) |
 | **ResearchTask** | A question with a scope, given to a research agent or a person | question, scope (node and/or profession), status: `open` / `running` / `returned` / `closed`, assigned to (`agent` or a person), opened_at, due |
-| **ResearchBatch** | What a task returned: a file of sourced findings, reviewed before it lands | task, file, status: `received` / `reviewed` / `landed` / `undone`, counts (findings, new sources), reviewed_by, landed_at, landed_by. Undoing a landing reverses exactly the rows it wrote (ChangeLog keeps the batch id) |
+| **ResearchBatch** | What a task returned: a file of sourced findings, checked before it lands (automatically, with a second reading; a person only when it fails, spec 3.3) | task, file, status: `received` / `checked` / `failed` / `landed` / `undone`, counts (findings, new sources), check results, second-reading pass rate, reviewed_by (when a person did), landed_at, landed_by. Undoing a landing reverses exactly the rows it wrote (ChangeLog keeps the batch id) |
 
 **Confidence** is computed from the source's tier, the finding's age, and
 whether other accepted findings on the same subject agree within a stated
@@ -124,9 +145,11 @@ is empty.
 | --- | --- | --- |
 | **Profession** | One tree. The top four levels are ISCO-08 (major, sub-major, minor and unit groups), imported. Our finer professions hang below a unit group | parent, code (ISCO code, or the unit group's code plus a suffix for ours, e.g. `2142.03`), origin: `isco` / `ours`, depth, name (Hebrew and English), description, licensed (and the regulator) |
 | **Level** | The training level, its own dimension: a nurse at bachelor's and at master's is one profession at two levels | key: `worker` / `technician` / `practical_engineer` (הנדסאי) / `bachelor` / `master` / `doctorate` (more can be added), name, order |
+| **Region** | Where. The Central Bureau of Statistics' districts, imported, so the bureau's regional figures attach; finer areas can be added below a district | parent, code, name (Hebrew and English) |
+| **StudyField** | The field of study, the bridge between academia and work. The 15 fields of the statistics bureau that Academia360 uses, each with its international code (ISCED-F, the classification the labour force survey and the OECD use for field of study) | code, ISCED-F code, name (Hebrew and English) |
 | **Skill** | A catalogue of skills, AI skills first among them | name (Hebrew and English), kind: `ai` / `technical` / `professional` / `general`, ai level 1 to 3 when kind is `ai` |
 | **ProfessionSkill** | A profession needs a skill | profession, level (optional), skill, importance: `core` / `useful`, from year, finding |
-| **EconomyNode** | One tree for the whole economy. The top levels are ISIC Rev. 4 (section, division, group, class), imported. Our nodes grow below | parent, code, origin: `isic` / `ours`, kind: `section` / `division` / `group` / `class` / `sub_sector` / `program` / `project` / `phase` / `activity`, name (Hebrew and English), description, years (for projects and phases: start and end) |
+| **EconomyNode** | One tree for the whole economy. The top levels are ISIC Rev. 4 (section, division, group, class), imported. Our nodes grow below | parent, code, origin: `isic` / `ours`, kind: `section` / `division` / `group` / `class` / `sub_sector` / `program` / `project` / `phase` / `activity`, name (Hebrew and English), description, region (optional: where a project or a plant is), years (for projects and phases: start and end) |
 
 Example of a branch: section H (transport) > land transport > *our nodes:*
 mass transit > metro program > Red Line extension > tunnelling phase.
@@ -160,20 +183,53 @@ mass transit > metro program > Red Line extension > tunnelling phase.
 
 ## 5. Supply: stock and flows
 
-Supply is national, per profession and level, not per node: a nurse can
-move between hospitals, an engineer between projects.
+Supply is counted in two scopes, because the two questions differ:
+
+- **National:** everyone in a profession and level, wherever they work. A
+  nurse can move between hospitals, an engineer between sectors. This is
+  the scope for planning academia.
+- **In a sector:** those of the profession who work in one branch of the
+  economy tree (the bureau's table of occupation by industry). This is how
+  the KPMG report measures its gap, and it is the only honest comparison
+  while most of the economy has no demand model yet.
+
+Either scope can also carry a region.
 
 | Model | What it is | Main fields |
 | --- | --- | --- |
-| **SupplyStock** | How many work in a profession and level in a base year | profession, level, year, people, finding |
-| **FlowRate** | A yearly flow in or out | profession, level, direction: `in` / `out`, kind: `graduates` / `conversion` / `immigration` / `returners` / `retirement` / `leaving_profession` / `emigration`, value, unit: `people_per_year` / `share_of_stock`, years from and to, finding (or judgement) |
-| **ProgramMapping** | Which Academia360 programs train for which profession and level, and what share of their graduates enter it. Owned by industry | Academia360 program id, Academia360 institution id, program name as read (for display only), profession, level, share entering, finding (or judgement), note |
+| **SupplyStock** | How many work in a profession and level in a base year | profession, level, economy node (empty: the whole economy), region (empty: the whole country), year, heads, person-years, finding |
+| **FlowRate** | A yearly flow in or out | profession, level, economy node (optional), region (optional), direction: `in` / `out`, kind: `graduates` / `licences` / `conversion` / `immigration` / `returners` / `retirement` / `leaving_profession` / `emigration`, value, unit: `people_per_year` / `share_of_stock` / `share_from_other_sectors`, years from and to, finding (or judgement) |
+| **ProgramMapping** | Ties an Academia360 program to its study field, and, where the program is narrower than its field (a nursing program, a civil engineering program), straight to a profession with its own share. Owned by industry | Academia360 program id, Academia360 institution id, program name as read (for display only), study field, profession (optional), level, share entering (optional, overrides the field's shares), basis: `field_matrix` / `program_outcome` / `judgement`, finding, note |
 
-Graduates for the `graduates` flow come from Academia360 through the
-mapping: each pull of Academia360's API lands as findings (source kind
-`academia360`, metric `graduates`, per program and year), and the
-computation multiplies them by the mapping's share. Practical-engineering
-colleges, which are not in Academia360, come in as ordinary findings.
+**How graduates become professionals: measured, in three tiers.** The
+share of graduates who enter a profession is the weakest number in the
+structure if it is guessed, so it is not guessed where it can be measured:
+
+1. **Licensed professions: count the licences.** Where a licence is
+   needed to work (doctors, nurses, pharmacists, lawyers, accountants,
+   registered engineers, teachers), the licences issued each year are the
+   inflow itself, a `FlowRate` of kind `licences`, from the licensing
+   body's figures. No share is needed, and graduates from abroad are
+   counted too.
+2. **Everyone else: the field-to-occupation matrix.** The labour force
+   survey records each person's field of study and occupation, so the
+   statistics bureau can tabulate, for graduates of each field and level,
+   the share working in each occupation ([the Bank of Israel's study](https://boi.org.il/en/economic-roles/research-and-publications/discussion-paper-series-research-department/over-education-and-mismatch-between-occupation-and-major-subject-among-university-and-college-graduates/) of
+   field-occupation mismatch, which found about 40 percent of graduates
+   working outside their field, is built on such data). These shares are
+   findings with metric `field_to_occupation_share`, subject a study field,
+   a level and a profession. A program inherits its field's shares unless
+   it has its own.
+3. **Program-specific outcomes**, where they exist (Academia360's graduate
+   outcomes as they are added), override the field's shares for that
+   program, with basis `program_outcome`.
+
+Judgement is the last resort, flagged as everywhere else. The computation
+then multiplies Academia360's graduates per program and year (each pull
+landed as findings, source kind `academia360`) by the shares, with a lag
+for the years between graduation and work, and places them in the
+institution's region. Practical-engineering colleges, which are not in
+Academia360, come in as ordinary findings by field.
 
 ---
 
@@ -201,10 +257,18 @@ serves them read-only.
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **ComputeRun** | One computation, reproducible | started_at, by (person or agent), scenarios, scope (nodes), inputs fingerprint (a hash of every input row it used), status, notes |
-| **DemandResult** | Demand per profession, level, node, year and scenario | run, model, node, profession, level, year, scenario, people before AI, AI effect, people, peak |
-| **SupplyResult** | Supply per profession, level, year and scenario | run, profession, level, year, scenario, stock, inflow by kind, outflow by kind |
-| **GapResult** | Demand minus supply, nationally per profession and level | run, profession, level, year, scenario, demand, supply, gap, with plan (the gap after the plan's actions, see 8) |
+| **DemandResult** | Demand per profession, level, node, year and scenario | run, model, node, region, profession, level, year, scenario, person-years before AI, AI effect, person-years, peak |
+| **SupplyResult** | Supply per profession, level, year and scenario | run, profession, level, node (empty: national), region, year, scenario, stock (heads and person-years), inflow by kind, outflow by kind |
+| **GapResult** | Demand minus supply, at a scope: national or one sector, the country or one region | run, profession (the level of the tree the gap was computed at, see below), level, node (empty: national), region, year, scenario, demand, supply, gap, with plan (the gap after the plan's actions, see 8), coverage (the share of the profession's employment that sits under a demand model) |
 | **Flag** | A weakness the computation found, shown next to every number it touches | run, kind (below), subject, message, status: `open` / `accepted_risk` / `resolved`, resolved_by, note |
+
+**Where a gap is computed.** Demand can be finer than supply: we can
+forecast tunnelling engineers, but the labour force survey only counts
+civil engineers. A gap is computed at the lowest profession in the tree
+where both sides have numbers, and the finer demand below it is shown as
+its breakdown. Likewise a national gap is only as good as its coverage: if
+demand models cover a fifth of where a profession works, the national gap
+says so and is flagged; the sector gap does not have that problem.
 
 Flag kinds, the checks that keep the analysis healthy:
 
@@ -218,9 +282,20 @@ Flag kinds, the checks that keep the analysis healthy:
 - `double_count`: overlapping primary models (section 4);
 - `check_disagrees`: a primary and its check model apart beyond the
   tolerance;
+- `shares_exceed_one`: a study field's shares across professions add up to
+  more than all its graduates;
+- `double_inflow`: a licensed profession counted both by licences and by
+  graduates;
 - `unmapped_supply`: a profession with demand and no supply stock or no
   mapped programs;
-- `empty_coverage`: a node with no primary demand model.
+- `empty_coverage`: a node with no primary demand model;
+- `partial_coverage`: a national gap whose demand models cover only part
+  of the profession's employment;
+- `regional_mobility`: a regional gap for a profession people readily
+  move or commute for (shown as indicative only).
+
+The tolerance (15 percent to start) and the age (five years to start) are
+settings the admin can change.
 
 ---
 
@@ -229,7 +304,7 @@ Flag kinds, the checks that keep the analysis healthy:
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **Plan** | A set of actions meant to close gaps | name, description, scenario, status: `draft` / `proposed` / `agreed`, owner |
-| **PlanAction** | One action | plan, kind: `open_program` / `grow_program` / `ai_track` / `conversion_route` / `practical_engineer_track` / `immigration` / `other`, profession, level, Academia360 institution id, Academia360 program id (optional), people per year added, years from and to, status: `idea` / `proposed` / `agreed` / `in_progress` / `done` / `dropped`, cost (optional), note |
+| **PlanAction** | One action | plan, kind: `open_program` / `grow_program` / `ai_track` / `conversion_route` / `practical_engineer_track` / `immigration` / `other`, profession, level, Academia360 institution id, Academia360 program id (optional), region (from the institution), people per year added (heads; converted to person-years by the computation), years from and to, status: `idea` / `proposed` / `agreed` / `in_progress` / `done` / `dropped`, cost (optional), note |
 
 A plan's actions enter the computation as extra inflows, so every gap has
 two numbers: without the plan and with it.
@@ -248,7 +323,8 @@ two numbers: without the plan and with it.
 ## 10. API
 
 Every model has a full CRUD endpoint in Django REST Framework (Rule 6),
-under `/industry/api/`, admin only for now. Two exceptions: section 7
+under `/industry/api/`. Writes are the admin's, and a domain expert's
+inside their scope. Two exceptions: section 7
 (results and flags) is read-only, written only by `ComputeRun`; and a
 finding cannot be edited after it is accepted, only superseded.
 
@@ -259,6 +335,7 @@ finding cannot be edited after it is accepted, only superseded.
 | From | Into |
 | --- | --- |
 | ISCO-08 structure (the ILO's published table), with Hebrew names from the Central Bureau of Statistics' occupation classification where its codes match (to check at import) | `Profession` (origin `isco`) |
+| The Central Bureau of Statistics' districts | `Region` |
 | ISIC Rev. 4 structure (the UN's published table), with the bureau's Hebrew names where they match (to check at import) | `EconomyNode` (origin `isic`) |
 | The four reference documents ([reference/README.md](reference/README.md)) | `Source` (private), and their figures as `Finding` rows, private |
 | The KPMG method | The first top-down `DemandModel` on the transport node, its `StaffingRule`, `MixShare` and `DriverValue` rows, and a baseline scenario plus minimum and maximum |
@@ -266,20 +343,53 @@ finding cannot be edited after it is accepted, only superseded.
 
 ---
 
-## 12. Open questions for Avi
+## 12. Decided, and what is still open
 
-1. **Region.** Supply and demand are national here. Do you want a district
-   dimension (the periphery, Jerusalem, the north) from the start, or
-   later? Adding it later means a column on results, not a rewrite.
-2. **Headcount or full-time equivalent.** I propose headcount for supply
-   (that is what the labour force survey counts) and full-time equivalent
-   for demand (that is what staffing standards give), with a conversion
-   factor per profession. Or one unit for both?
-3. **Who may mark a finding preferred.** Today only you. Later, a
-   committee member too?
-4. **Private figures.** The NTA figures and other private documents live
-   only in the production database, visibility `private`, never in the
-   repo. Agreed?
-5. **Tolerances and ages** for the flags (how far apart two sources may be,
-   how old a finding may get). I propose 15 percent and five years to
-   start, as settings you can change.
+Decided by Avi, 2026-12-09:
+
+1. **Region** is in the structure from the start (principle 8, `Region`).
+2. **Unit:** the person-year, with heads kept next to it for supply and
+   for training (principle 7).
+3. **Roles:** the admin does everything; a domain expert judges inside
+   their field (`DomainScope`).
+4. **Private figures** live only in the production database, never in the
+   repo.
+5. **Flags** start at 15 percent and five years.
+
+Still open, none of them changes the structure:
+
+1. **Which regions.** I propose the statistics bureau's districts, because
+   its figures come that way. A different cut (for example the periphery
+   as the planning bodies define it) can be added as a second set later.
+2. **The first slice.** I propose that the first thing built is one chain
+   end to end on real data (the transport report: source, findings, model,
+   result, sector gap, flags), before any second sector. It tests the
+   whole structure on something we can check against a published answer.
+3. **Graduates to professions** is answered in section 5: licences, then
+   the field-to-occupation matrix, then program outcomes. The matrix is a
+   special tabulation to request from the statistics bureau, or to build
+   from its public-use files; which of the two is a research task, not a
+   structure question.
+
+---
+
+## 13. Added with spec chapters 3 to 5, 2026-12-09
+
+> Avi agreed the chapters and asked to go on without approving each step;
+> these follow from them.
+
+| Model | What it is | Main fields |
+| --- | --- | --- |
+| **Wave** | One stage of the harvest plan (spec 3.4) | name, goal, order, cell definition (which subjects and metric kinds, which years), exit criterion, status: `planned` / `running` / `complete`, completed_at |
+| **Cell** | One thing the analysis needs. Generated from waves and from what demand models declare, never typed; its state is a cache only the computation writes | wave (or demand model), subject, metric kind, years, state: `empty` / `not_found` / `judgement` / `one_source` / `confirmed` / `disputed`, newest finding's age, best tier |
+| **Feed** | A structured source pulled again on a cadence | source, what it fills (metric kinds, subjects), cadence, last pulled, next due, last result |
+| **HarvestRun** | One day's run of the harvest machine | started, finished, where (PC job or production feed), tasks taken, batches submitted and landed, cost, stop reason if it stopped |
+| **ReviewItem** | Something the machine leaves for a person (spec 3.3): a failed batch, a dispute in a top profession, a judgement, a domain expert's mark | kind, subject, batch or finding, opened_at, assigned to (admin or a domain expert by scope), status, resolution |
+| **Recommendation** | A training answer the analysis supports for a gap (IN-6) | gap (profession, level, region, scenario), kind of action, institution and field or Academia360 program, people per year, from year, reasoning (the chain), status |
+| **ManagedProgram** | A program taken up against a gap (IN-6); its yearly actuals come in as findings from the Academia360 pull. Absorbs `PlanAction` for real programs; `Plan` stays for the later plan builder | recommendation (optional), Academia360 institution and program id, target people per year, years, owner, status: `proposed` / `agreed` / `funded` / `running` / `done` / `dropped` |
+| **Edition** | A frozen set of results at a moment (IN-10) | date, note, compute run, made_by |
+| **Conversation**, **Message** | Asking the data (IN-8) | member, question, answer, the findings and results cited, cost, at |
+| **Follow** | A member follows a subject for alerts (IN-10) | member, profession, economy node or Academia360 institution id |
+
+`ResearchTask` gains: wave, channel (`feed` / `agent` / `expert`), the
+cells it targets, and `not_found` as an outcome.

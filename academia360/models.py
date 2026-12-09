@@ -707,3 +707,4 @@ class AgentRun(Row):
 
 
 from .models_program import *  # noqa: E402,F401,F403  (sections 4 to 9 live in their own file)
+from .models_forum import *  # noqa: E402,F401,F403  (events and outputs, Epic K)

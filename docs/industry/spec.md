@@ -1,10 +1,15 @@
 # industry: Spec
 
-> **Status: kickoff, step 2 done (chapter 1, the solution at the top level),
-> 2026-12-09.** Next: Avi reads chapter 1; then the data model in
-> [data_model.md](data_model.md), which waits for his approval before the
-> full spec. Reference material: [reference/README.md](reference/README.md).
+> **Status, 2026-12-09:** the spec is complete at the high level and points
+> the direction of the build. Chapters 1 to 5 agreed with Avi; the data
+> structure approved in [data_model.md](data_model.md). Next: epic IN-1,
+> the infrastructure and the harvest machine. Nothing is built yet.
+> Reference material: [reference/README.md](reference/README.md).
 > Process and rules: [building_an_app.md](../building_an_app.md).
+
+**Chapters.** 1 what industry is. 2 the data foundation. 3 the harvest
+machine. 4 tracking the harvest. 5 the epics. 6 how we build: the order
+and the review points.
 
 ---
 
@@ -99,13 +104,14 @@ that exposure does:
 
 **F. The gap and the plan.** Demand set against supply, per profession,
 level and year, per scenario; the mapping from each profession to the
-study programs that train for it; and a planning workspace where an
-action (open or grow a program, add an AI-skills track, a conversion
-route) is recorded with its target, its institution, its timing, and its
-expected effect on the gap.
+study programs that train for it; and the management of training
+programs against the gaps: recommendations from the analysis, programs
+taken up with targets and owners, and their real numbers set against
+the gap each was meant to close.
 
-**G. Research and evidence.** The data is filled offline by deep research
-and official sources, and loaded into the app after review. Every fact
+**G. Research and evidence.** The data is harvested continuously, by an
+automatic machine that pulls official sources and runs research agents
+(chapter 3), and lands after automatic checks. Every fact
 carries its source, its date and its confidence. When two sources
 disagree, both are kept and the disagreement is visible. Any kind of
 source fits: official statistics, a ministry report, a consultant's study,
@@ -130,7 +136,7 @@ trustworthy:
   fact is a claim from a source; a forecast is computed from facts by a
   declared method. A number on the map always leads back to its sources.
 - **Research is a pipeline.** A research task (a sector, a profession, a
-  question) produces a batch of findings; a batch is reviewed before it
+  question) produces a batch of findings; a batch is checked before it
   lands; what lands is logged and reversible.
 - **Coverage is measured.** For every sector and profession the system
   shows what is known, from what, how recent and how sure, and what is
@@ -142,14 +148,14 @@ trustworthy:
 
 ### 1.6 Who it is for, now and later
 
-- **Now: Avi only, as the full admin.** The app is under construction.
-- **Approved people.** Anyone else sees one page: what this is, that it is
-  in build, and a request to join (sign in, then ask). Avi approves or
-  declines each request. Until approved, a person sees nothing else,
-  whether signed in or not.
-- **Later: two or more roles**, for example public information and
-  committee members. Not defined yet; the approval screen is built so a
-  level can be chosen there when the levels exist (methodology mistake 89).
+- **Now: Avi as admin,** who can do everything, and a few people he
+  approves (Arnon first).
+- **The door.** Anyone else, signed in or not, sees one page: what this
+  is, that it is in build, and a request to join. Avi approves or
+  declines; until approved a person sees nothing else.
+- **Roles.** `admin` (everything); `domain expert` (judges findings inside
+  their own field of the economy or the professions); `reader`. Later
+  levels (committee, public) are kept as choices on the approval screen.
 
 ### 1.7 What it is not
 
@@ -164,135 +170,306 @@ trustworthy:
 ### 1.8 Address and language
 
 - Address: `/industry/`.
-- Language: open (chapter 2).
+- Language: Hebrew interface; every profession and sector also keeps
+  its English name and international code.
 
 ---
 
-## 2. Proposed answers: the basis of the data structure
+## 2. The data foundation
 
-> **Status: proposed by Claude 2026-12-09; built into [data_model.md](data_model.md) on Avi's word the same day. Approving the data model approves these.**
-> Once approved, these become the frame of [data_model.md](data_model.md).
-> Settled already: the scope (the whole economy), the coupling with
-> Academia360 (question and answer, the goal is planning), the AI layer
-> (headcount and skills), access (Avi only, approval door).
+> **Approved by Avi, 2026-12-09.** The full structure, model by model, is
+> in [data_model.md](data_model.md). This chapter is its direction in one
+> page.
 
-The structure has six layers. Each stands on the one before it, and a
-number can only reach the map by climbing them.
+Six layers, each standing on the one before it. A number reaches the map
+only by climbing them:
 
-### 2.1 Evidence: sources, findings, research
+1. **Evidence.** Sources (every document, dataset, index, interview or
+   API, with a reliability tier) and findings (one claim from one source,
+   with its page). A finding is never edited, only superseded; when
+   sources disagree, all are kept and one is marked preferred, with the
+   reason. Confidence is computed, never typed.
+2. **Taxonomy.** Two trees from outside, grown inside: professions from
+   the international occupation classification (ISCO-08), the economy from
+   the international industry classification (ISIC), each going as deep as
+   a branch needs. Level (worker to doctorate), region, study field and
+   skills are dimensions of their own.
+3. **Demand.** Every demand number comes from a model with a declared
+   method (bottom-up from activity, top-down from investment, a ratio, a
+   ministry's plan, a published forecast), its inputs as rows that point
+   to findings, and scenarios as overrides on those inputs.
+4. **Supply.** A stock and its yearly flows in and out, nationally and
+   per sector. Graduates reach professions by licence counts where a
+   licence exists, otherwise by a measured field-to-occupation matrix,
+   otherwise by a program's own outcomes; a judgement only as a last
+   resort, and flagged.
+5. **AI impact.** Per profession: exposure (from the international
+   indices), the effect on headcount (per scenario and year), and the AI
+   skill level required: 1 literacy, 2 AI in the profession, 3 building
+   AI.
+6. **Gap and action.** Demand minus supply, computed per profession,
+   level, year, scenario, region, nationally and per sector; never typed.
+   Then the action: recommendations and managed training programs.
 
-- **Source.** Every document, dataset, index or interview, registered once:
-  kind (official statistics, ministry or regulator, consultant report,
-  academic paper, international index, company, interview, our own
-  research), publisher, date, link or private file, and a reliability tier.
-- **Finding.** One claim from one source, tied to what it is about (a
-  profession, a sector node, a project, an institution), with its value,
-  unit, year, scenario if any, and the page it came from. A finding is
-  `proposed`, `accepted`, `rejected` or `superseded`, never silently
-  edited.
-- **Research task and batch.** A task is a question with a scope ("the
-  workforce of the health sector to 2040"). It produces a batch of findings
-  as a file; the batch is reviewed, then landed; a landing is logged and
-  can be undone. This is how Academia360 was filled, and it worked.
-- **Confidence** is derived, not typed: from the source's tier, how recent
-  it is, and whether other sources agree. When sources disagree, all stay;
-  one is marked preferred, with the reason.
-- **Coverage** is a view over the findings: for each sector and profession,
-  what is known, from what, how old, how sure, and what is empty.
+What holds it together: results are written only by a computation run
+that can be reproduced; the unit is the person-year; checks raise flags
+(high AI exposure with no AI effect, judgement without a source, stale or
+disputed sources, double counting, partial coverage) and a flag shows
+next to every number it touches. Academia360 is read only through its
+API, and each pull is recorded as findings.
 
-### 2.2 Taxonomy: the economy tree, professions, levels, skills
+---
 
-- **Professions** follow the international occupation classification
-  (ISCO-08, which the Central Bureau of Statistics uses) as the backbone,
-  and go finer below it where we need to (tunnelling engineer, rail
-  signalling engineer, infrastructure systems engineer). Every finer node
-  keeps its classification code, so national statistics and international
-  AI indices attach to it.
-- **Level** is its own dimension, not part of the profession: worker,
-  technician, practical engineer (הנדסאי), bachelor's, master's, doctorate,
-  and a licensed or certified flag where a profession has one.
-- **Skills** are a separate catalogue linked to professions, with the AI
-  skills as first-class entries (see 2.5).
-- **The economy tree** starts from the international classification of
-  industries (ISIC, also used by the statistics bureau) for its top levels,
-  then grows our own nodes underneath: sub-sector, program, project,
-  phase, activity. A branch is as deep as the knowledge we have.
+## 3. The harvest machine
 
-### 2.3 Demand: models, assumptions, scenarios
+> **Agreed with Avi, 2026-12-09.** The data is harvested by a machine
+> that runs by itself, wide first and then deep, until each wave is
+> complete, and keeps Avi informed at a high level.
 
-- **No bare totals.** Every demand number comes from a demand model with a
-  declared method:
-  - `bottom_up`: activity times staffing standard times factors (shifts,
-    cover), laid on a schedule (NTA's method);
-  - `top_down`: investment times a labour key per profession (KPMG's);
-  - `ratio`: a ratio to a driver (doctors per 1,000 residents, teachers
-    per pupil);
-  - `plan`: a ministry's or company's own workforce plan;
-  - `published`: a forecast someone else made, taken as is.
-- **Assumptions are data.** Every input (a labour key, a staffing standard,
-  a growth rate) is a row with its value, unit and the finding behind it.
-- **Scenarios** are sets of overrides on assumptions (minimum and maximum
-  investment, slow and fast AI adoption). A model is computed per scenario;
-  the results are stored per profession, level, sector node, year and
-  scenario, with the model and the time they were computed.
+### 3.1 The idea
 
-### 2.4 Supply: stock and flows
+Avi does not feed the app. A machine does: it looks at what is missing,
+decides the next research tasks, runs them, checks what comes back,
+lands what passes, and moves on, every day, until the plan's waves are
+complete. Avi reads a short weekly report and reviews at a few planned
+points (chapter 6), not every batch.
 
-- **Stock:** how many work in a profession and level in a given year, from
-  the labour force survey or other sources.
-- **Flows per year:** inflows (graduates, conversion programs, immigration,
-  returners) and outflows (retirement, leaving the profession, leaving the
-  country), each from findings, each per scenario.
-- **Graduates** come from Academia360's programs through the mapping in
-  2.6, and from the practical-engineering colleges.
+### 3.2 Three channels, one gate
 
-### 2.5 AI impact
+1. **Feeds:** structured data pulled again on a cadence by a script, with
+   no person: the statistics bureau's tables, the Labour ministry's data,
+   the government's open data portal, the licensing bodies, Academia360's
+   API, the international AI indices. Which of these offer what, and in
+   what form, is the first research task.
+2. **Research agents:** for documents (ministry plans, reports, papers),
+   an agent takes one task, reads, and returns a batch of findings, each
+   with its source, page and quote.
+3. **People:** a domain expert enters findings and judgements inside
+   their own field; an interview is a source like any other.
 
-- **Exposure** of each profession is a set of findings from the
-  international indices (the ILO's generative-AI exposure index, Anthropic's
-  Economic Index, others) and our own research, attached through the
-  classification code.
-- **Impact on headcount:** per profession and scenario, an effect on demand
-  over the years (a percentage, and whether AI mostly augments or
-  automates the work). It enters demand as an assumption like any other.
-- **Impact on skills:** per profession, the AI skill level it will require:
-  1. AI literacy: understands and uses AI tools safely;
-  2. AI in the profession: uses AI effectively to raise the profession's
-     own productivity and quality;
-  3. building AI: trains models, does AI research, engineers AI systems.
-- **The check the structure enforces:** a profession with high exposure
-  whose demand model carries no AI assumption is flagged, so no forecast
-  assumes today's headcount by accident.
+All three return the same batch format and pass the same gate: automatic
+checks, a second reading, then landing, logged and reversible.
 
-### 2.6 Gap and plan
+### 3.3 How it runs by itself
 
-- **Gap:** demand minus supply per profession, level, year and scenario,
-  computed, never typed.
-- **Profession-to-program mapping:** which Academia360 study programs train
-  for which profession and level, with the share of their graduates that
-  enter it, and its source. industry owns this mapping.
-- **Plan:** actions with a kind (open a program, grow one, add an AI-skills
-  track, a conversion route, a practical-engineer track, immigration), an
-  institution, a target number, years, the expected effect on the gap, and
-  a status.
+- **The loop.** Each day the harvester asks the app for the weakest cells
+  of the running waves (chapter 4), turns them into tasks, runs the
+  agents and due feeds, and submits the batches. "Not found" is a result
+  and is kept, so nobody looks in the same place twice.
+- **Landing without a person.** A batch that passes the automatic checks
+  (unit, year, source and page present, no duplicate, no wild outlier)
+  and its second reading (a second agent re-reads about one finding in
+  ten against the source) lands on its own. A batch that fails goes back
+  to its agent once, then waits for review.
+- **What still waits for a person:** disputes between sources in the top
+  professions of a sector, findings resting on judgement, and anything a
+  domain expert marked. These collect in a review queue; the machine does
+  not stop for them, it works elsewhere.
+- **Where it runs.** The research agents run on Avi's PC as a scheduled
+  job (the way the mail bot does), writing to the production app through
+  its API with an agent token; the feeds run in production on their
+  cadence. Inside the app a model only classifies findings and drafts AI
+  effects, under a daily cost cap.
+- **Limits.** A daily budget of agent work; a stop when the second
+  reading's failure rate rises above a threshold; a stop at every review
+  point of chapter 6.
 
-### 2.7 The remaining questions, with proposed answers
+### 3.4 The order: wide first, then deep
 
-1. **Profession list:** the international classification as the backbone,
-   extended below it (2.2).
-2. **The join with Academia360:** read through Academia360's REST API;
-   industry stores Academia360's ids and owns the mapping. No direct
-   database access, so Rule 2 holds without an exception.
-3. **First sectors:** transport infrastructure (documents in hand), health
-   (a ministry already plans its doctors), and one profession hit hard by
-   AI (law or accounting) to test the AI layer.
-4. **First readers:** Avi and the small planning circle around the Council
-   for Higher Education and the infrastructure forum; ministries next; the
-   public last, through a public view of selected findings.
-5. **AI inside the app:** the deep research runs offline, by agents that
-   return sourced files (the Academia360 way). Inside the app a model helps
-   with classifying findings to the catalogue and drafting AI impact for
-   review, under a daily cost cap; chat over the data comes later.
-6. **Language:** Hebrew for the interface, because the readers are Israeli
-   planners; every profession and sector also keeps its English name and
-   code, because the classifications and indices are in English.
+- **Wave 0, catalogues:** professions, economy tree, regions, study
+  fields.
+- **Wave 1, the whole economy, shallow:** for every profession, from the
+  labour force survey (how many, their age, hence retirement) and the AI
+  exposure index. A first supply and AI map of everything, which shows
+  where to dig.
+- **Wave 2, transport infrastructure, deep:** the documents in hand, the
+  first demand models, the first sector gap, checked against the gap the
+  KPMG report published.
+- **Wave 3, academia:** Academia360's programs and graduates, the
+  licences, the field-to-occupation matrix; the national gap becomes
+  computable.
+- **Wave 4 onward, sector by sector:** health first (a ministry already
+  plans its workforce), then a profession hit hard by AI (law or
+  accounting), then the rest of the economy in the order the gap map and
+  the coverage suggest.
+
+Waves overlap; the order says what is finished first.
+
+---
+
+## 4. Tracking the harvest
+
+> **Agreed with Avi, 2026-12-09.**
+
+- **The unit of progress is a cell:** one thing the analysis needs, a
+  subject and a metric for some years ("civil engineers, employed,
+  2023"). Cells come from the waves' definitions and from what each
+  demand model declares it needs; nobody types them.
+- **Each cell has a state:** empty, searched and not found, judgement,
+  one source, confirmed, disputed; and an age and a tier.
+- **A wave has a goal and an exit criterion** (for example 90 percent of
+  its cells at one source or better, no dispute in a sector's top ten
+  professions). When the criterion is met the wave is complete, and the
+  machine moves to the next.
+- **The harvest board** (admin, and each domain expert for their field):
+  progress per wave; a coverage map over the two trees, coloured by how
+  full and how sure; the pipeline of tasks, batches and feeds; quality
+  (share of results resting on judgement, open flags, tier mix, age,
+  second-reading pass rate); what changed since last week.
+- **Keeping Avi informed:** a weekly mail at a high level: each running
+  wave's progress in one line, what waits in the review queue, cost, and
+  what the machine will do next. A separate mail when a wave completes or
+  the machine stops.
+
+---
+
+## 5. The epics
+
+> **Priorities set by Avi, 2026-12-09.** Each epic says what it gives;
+> the detail is designed when its turn comes.
+
+### 5.0 The purpose every feature serves
+
+To let universities and colleges, and those who fund and plan them,
+understand which professions to train for, see the gaps clearly, and
+manage their training programs by the economy's analysis. Three epics
+carry it directly: the gap map (IN-4), the institution view (IN-5) and
+training program management (IN-6).
+
+### 5.1 At a glance
+
+| Priority | Epic |
+| --- | --- |
+| **First, the base** | IN-1 Infrastructure and the harvest machine |
+| **First** | IN-2 economy map; IN-3 profession page; IN-4 gap map; IN-5 institution view; IN-6 training program management; IN-7 AI dashboard; IN-8 asking the data; IN-9 publishable outputs |
+| **Second** | IN-10 changes over time; IN-11 the link with Academia360 |
+| **Later** | IN-12 scenarios side by side; IN-13 what-if; IN-14 plan builder |
+
+A screen is built when the cells it shows are full enough to be worth
+showing; until then the harvest board is the app.
+
+### 5.2 IN-1: Infrastructure and the harvest machine
+
+The first epic, and the one that proves the idea: the app exists, the
+data structure is in place, and a machine fills it by itself.
+
+- the app's skeleton: its own base and design, the approval door,
+  members and domain experts, the full REST API;
+- the data structure of chapter 2, and the catalogues of wave 0;
+- the harvest machine of chapter 3: tasks, batches, checks, the second
+  reading, landing and undo, feeds, the daily loop, its limits;
+- the tracking of chapter 4: cells, waves, the board, the weekly mail;
+- the computation: demand, supply and gap results, and the flags;
+- done when waves 0 and 1 are complete and wave 2 is running without a
+  hand on it: the whole economy has a first supply and AI map, and the
+  transport sector shows a first gap that can be set against KPMG's.
+
+### 5.3 IN-2: The economy map
+
+The whole economy as a tree to walk down, from a sector to a project's
+phase. At every node: the professions it needs, at which levels, how many
+each year; how full and how sure the knowledge under it is; its demand
+models and sources one click away. Rolled up at every level, saying how
+much is not known yet.
+
+### 5.4 IN-3: The profession page
+
+One page per profession, at every level of the tree: demand (from which
+sectors, by which method), supply (stock, age, retirement, inflows), the
+gap nationally, per sector and per region, AI (exposure, headcount
+effect, AI skill level), skills, the programs that train for it, and the
+chain of evidence under every number.
+
+### 5.5 IN-4: The gap map
+
+The center of the app. The largest gaps and surpluses, ranked, by year,
+level, region, sector or national, and scenario; for each its size,
+trend, how sure it is, what drives it (demand, retirement, AI), and which
+institutions and fields could close it.
+
+### 5.6 IN-5: The institution view
+
+The economy seen from one university or college: which professions its
+graduates enter and the gap in each; where it is strong for a gap the
+economy has; gaps in fields it teaches but does not address; the AI skill
+levels its graduates will need; its region's gaps.
+
+### 5.7 IN-6: Training program management (the goal)
+
+Where the analysis becomes action, with real programs, not scenarios:
+recommendations from the analysis (which gap, how many people a year,
+from when, why); a portfolio of programs taken up, with targets, owners
+and status; each program's real students and graduates, read from
+Academia360 each year, set against its target and its gap; and the
+national picture of which gaps someone is working on and which nobody
+is.
+
+### 5.8 IN-7: The AI dashboard
+
+The economy through AI: the most exposed professions; which grow and
+which shrink because of AI; how many people need each AI skill level,
+and so how much training and retraining; and where forecasts still
+assume today's headcount despite high exposure.
+
+### 5.9 IN-8: Asking the data
+
+Any approved member asks in plain Hebrew or English and gets a quality
+answer: built only from the app's results and findings, every number
+linked to its source, saying how sure it is, saying plainly when the data
+does not cover the question (and offering it as a research task),
+respecting the member's level, kept for review, under the cost cap.
+
+### 5.10 IN-9: Publishable outputs
+
+Reports for a sector, profession, region or institution as a page and a
+PDF; an explanation page in the style of the overview made for Arnon;
+export of any table to Excel; every output with its date, scenario,
+edition and sources.
+
+### 5.11 IN-10: Changes over time
+
+Editions frozen at chosen moments (for example quarterly); for each gap
+that moved between editions, the reason traced through the chain; the
+forecast set against what the statistics later show, so the methods'
+accuracy is measured; alerts to members who follow a profession, sector
+or institution.
+
+### 5.12 IN-11: The link with Academia360
+
+Both ways, each app on its own side: industry reads Academia360's
+programs and graduates through its API; Academia360 shows, on an
+institution's page, the gaps its programs serve, read from industry's
+API.
+
+### 5.13 Later: IN-12 scenarios side by side, IN-13 what-if, IN-14 plan builder
+
+The same gap under different scenarios in one view; changing one
+assumption and seeing the gap move at once; assembling a plan and
+computing the gap with and without it.
+
+---
+
+## 6. How we build: the order and the review points
+
+> **Avi, 2026-12-09:** go on without approving every step; stop for
+> review at reasonable points, not too often; keep him informed at a
+> high level.
+
+The build follows the methodology ([building_an_app.md](../building_an_app.md)):
+the design directions before the first screen, then sprints with tests,
+each sprint ready to ship and shipped by the release train. Within an
+epic the work goes on without stopping for approval. Avi is told at a
+high level as it goes (a short note per sprint shipped, the weekly
+harvest mail once the machine runs), and the work stops for his review
+at five points only:
+
+| # | Review point | What Avi sees |
+| --- | --- | --- |
+| R1 | **The design** | Two or three look-and-feel directions for the board and the profession page; he picks one |
+| R2 | **The machine runs** | IN-1 live with waves 0 and 1 complete: the whole economy's first supply and AI map on the board, the weekly mail arriving |
+| R3 | **The first sector** | Wave 2 complete: the transport sector's demand, supply and gap, set against KPMG's published gap, and what explains the difference |
+| R4 | **The first screens** | The economy map, profession page and gap map on real data |
+| R5 | **Academia joins** | Wave 3 complete, the national gap, the institution view and the first recommendations for training programs |
+
+After R5 the epics continue in the order of 5.1, with a review at the end
+of each epic.

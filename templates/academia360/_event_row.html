@@ -1,0 +1,9 @@
+<a class="a360-event" href="{% url 'academia360:event' e.pk %}">
+  <span class="a360-event-date" dir="ltr"><b>{{ e.starts_on|date:"j" }}</b><span>{{ e.starts_on|date:"n.Y" }}</span></span>
+  <span class="a360-event-main">
+    <b dir="auto">{{ e.title }}</b>
+    <span class="a360-small a360-mute">{{ e.get_kind_display }}{% if e.starts_time %} · <span dir="ltr">{{ e.starts_time|time:"H:i" }}</span>{% endif %}{% if e.place %} · <span dir="auto">{{ e.place }}</span>{% endif %}{% if e.online_url %} · מקוון{% endif %}</span>
+    {% if e.shown_materials %}<span class="a360-event-mats">{% for m in e.shown_materials %}<span class="a360-tag a360-tag-line">{{ m.get_kind_display }}</span>{% endfor %}</span>{% endif %}
+  </span>
+  {% if may_edit %}<span class="a360-event-who a360-small a360-mute">{% if not e.published %}טיוטה · {% endif %}{% if e.circle == "public" %}כל אחד{% elif e.circle == "committee" %}הוועדה בלבד{% else %}ועדה ומובילים{% endif %}</span>{% endif %}
+</a>
