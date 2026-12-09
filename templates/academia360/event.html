@@ -1,0 +1,65 @@
+{% extends "academia360/base.html" %}{% load a360 %}
+{% block title %}{{ event.title }} · אירועים ותוצרים · אקדמיה 360°{% endblock %}
+{% block content %}
+<section class="a360-band">
+  <div class="a360-wrap">
+    <nav class="a360-crumbs" aria-label="מיקום"><a href="{% url 'academia360:events' %}">אירועים ותוצרים</a><span>·</span><span>{{ event.get_kind_display }}</span></nav>
+    <h1 class="a360-h1 a360-h1-page" dir="auto">{{ event.title }}</h1>
+    <p class="a360-lede">{{ event.get_kind_display }} · <span dir="ltr">{{ event.starts_on|date:"d.m.Y" }}{% if event.ends_on %} עד {{ event.ends_on|date:"d.m.Y" }}{% endif %}{% if event.starts_time %}, {{ event.starts_time|time:"H:i" }}{% endif %}</span>{% if event.place %} · <span dir="auto">{{ event.place }}</span>{% endif %}</p>
+    {% if event.online_url %}<p><a class="a360-pill a360-pill-line" href="{{ event.online_url }}" rel="noopener">לקישור למפגש המקוון</a></p>{% endif %}
+    {% if may_edit %}<p class="a360-small a360-mute">רואים את האירוע: {{ circle_word }}{% if not event.published %} · טיוטה, רק הוועדה רואה{% endif %}.</p>{% endif %}
+    {% if event.description %}<div class="a360-prose a360-narrow" dir="auto">{{ event.description|a360_md }}</div>{% endif %}
+
+    <h2 class="a360-h2" id="materials">התוצרים</h2>
+    {% if materials %}
+    <div class="a360-rows a360-mats">
+      {% for m in materials %}
+      <div class="a360-row">
+        <div class="a360-row-main">
+          <span class="a360-tag a360-tag-teal">{{ m.get_kind_display }}</span>
+          <b dir="auto">{% if m.file %}<a href="{% url 'academia360:event_material_file' m.pk %}" rel="noopener">{{ m.title }}</a>{% elif m.url %}<a href="{{ m.url }}" rel="noopener">{{ m.title }}</a>{% else %}{{ m.title }}{% endif %}</b>
+          {% if m.note %}<div class="a360-small a360-mute" dir="auto">{{ m.note }}</div>{% endif %}
+          <div class="a360-src">{% if m.file %}{{ m.original_name }}{% if m.size %} · <span dir="ltr">{{ m.size|filesizeformat }}</span>{% endif %} · <a href="{% url 'academia360:event_material_file' m.pk %}?download=1">להורדה</a>{% else %}קישור חיצוני{% endif %}{% if may_edit %} · רואים: {% if m.circle == "public" %}כל אחד{% elif m.circle == "committee" %}הוועדה בלבד{% else %}ועדה ומובילים{% endif %}{% endif %}</div>
+        </div>
+        {% if may_edit %}
+        <form method="post" action="{% url 'academia360:event_material_delete' m.pk %}" class="a360-row-end">{% csrf_token %}<button type="submit" class="a360-chip">להסיר</button></form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="a360-mute">עוד לא עלו תוצרים לאירוע הזה.</p>
+    {% endif %}
+
+    {% if may_edit %}
+    <details class="a360-fold" id="add"{% if not materials %} open{% endif %}><summary>להוסיף תוצר</summary>
+      <form method="post" action="{% url 'academia360:event_material_add' event.pk %}" enctype="multipart/form-data" class="a360-form a360-event-form">
+        {% csrf_token %}
+        <div class="a360-event-grid">
+          <label class="a360-field"><span>סוג</span><select name="kind">{% for v, l in material_kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+          <label class="a360-field"><span>כותרת</span><input type="text" name="title" maxlength="200" dir="auto" placeholder="למשל: המצגת של המפגש"></label>
+        </div>
+        <label class="a360-field"><span>קובץ (עד {{ max_mb }} MB)</span><input type="file" name="file"></label>
+        <label class="a360-field"><span>או קישור (YouTube, Drive, אתר)</span><input type="url" name="url" dir="ltr" placeholder="https://"></label>
+        <label class="a360-field"><span>הערה (לא חובה)</span><input type="text" name="note" dir="auto" maxlength="400"></label>
+        <label class="a360-field"><span>מי רואה את התוצר (לא יותר ממי שרואה את האירוע)</span><select name="circle">{% for v, l in circles %}<option value="{{ v }}"{% if event.circle == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <button type="submit" class="a360-pill a360-pill-dark">להוסיף</button>
+      </form>
+    </details>
+
+    <details class="a360-fold" id="edit"><summary>לערוך את האירוע</summary>
+      <form method="post" action="{% url 'academia360:event_save' event.pk %}" class="a360-form a360-event-form">
+        {% csrf_token %}
+        {% include "academia360/_event_fields.html" with ev=event %}
+        <button type="submit" class="a360-pill a360-pill-dark">לשמור</button>
+      </form>
+      <form method="post" action="{% url 'academia360:event_delete' event.pk %}" class="a360-form a360-event-delete">
+        {% csrf_token %}
+        <label class="a360-check"><input type="checkbox" name="confirm" value="1"> למחוק את האירוע ואת כל התוצרים שלו</label>
+        <button type="submit" class="a360-pill a360-pill-line">למחוק</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

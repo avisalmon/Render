@@ -1,0 +1,34 @@
+{% extends "academia360/base.html" %}{% load a360 %}
+{% block title %}אירועים ותוצרים · אקדמיה 360°{% endblock %}
+{% block content %}
+<section class="a360-band">
+  <div class="a360-wrap">
+    <h1 class="a360-h1 a360-h1-page">אירועים ותוצרים</h1>
+    <p class="a360-lede a360-narrow">מפגשי הפורום, הכנסים והאירועים של התכנית, אלה שיהיו ואלה שהיו, ולכל אחד מה שיצא ממנו: הקלטות, מצגות וסיכומים.{% if not signed_in %} חלק מהחומרים פתוחים רק לוועדה ולמובילי התכנית במוסדות, אחרי <a href="{% url 'academia360:login' %}?next={{ request.get_full_path|urlencode }}">כניסה</a>.{% endif %}</p>
+
+    {% if may_edit %}
+    <details class="a360-fold a360-event-new"{% if not coming and not past %} open{% endif %}><summary>אירוע חדש</summary>
+      <form method="post" action="{% url 'academia360:event_new' %}" class="a360-form a360-event-form">
+        {% csrf_token %}
+        {% include "academia360/_event_fields.html" %}
+        <button type="submit" class="a360-pill a360-pill-dark">להוסיף את האירוע</button>
+      </form>
+    </details>
+    {% endif %}
+
+    <h2 class="a360-h2" id="coming">בקרוב</h2>
+    {% if coming %}
+    <div class="a360-events">{% for e in coming %}{% include "academia360/_event_row.html" %}{% endfor %}</div>
+    {% else %}
+    <p class="a360-mute">אין כרגע אירוע מתוכנן שמוצג כאן.</p>
+    {% endif %}
+
+    <h2 class="a360-h2" id="past">היו</h2>
+    {% if past %}
+    <div class="a360-events">{% for e in past %}{% include "academia360/_event_row.html" %}{% endfor %}</div>
+    {% else %}
+    <p class="a360-mute">עוד לא עלו לכאן אירועים שהיו.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

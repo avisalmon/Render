@@ -311,7 +311,16 @@ def build_world():
     LetterSection.objects.create(letter=sent, kind="general", template=g1, order=0)
     LetterSection.objects.create(letter=sent, kind="specific", order=100, body="תעסוקתיות\n- לציין מעסיקים שותפים בשמם.")
     LeaderOf.objects.create(user=lead, institution=c2, title="רקטורית")
-    return {"technion": technion, "sub": sub.pk, "file": plan.pk, "thread": thread.pk, "sent": sent.pk}
+    # K.1: the forum's events, one coming with a long title, one past with outputs
+    from academia360.models import EventMaterial, ForumEvent
+    ForumEvent.objects.create(title="כנס הפורום השנתי על התנסויות מעשיות בתואר הראשון במוסדות להשכלה גבוהה", kind="conference",
+                              starts_on=date(2099, 2, 10), place="מרכז הכנסים הבינלאומי בירושלים", circle="public")
+    past = ForumEvent.objects.create(title="מפגש פורום ראשון", kind="forum", starts_on=date(2025, 10, 30), circle="public",
+                                     description="סיכום **המפגש** והמצגות.")
+    EventMaterial.objects.create(event=past, title="המצגת של המפגש עם כותרת ארוכה מאוד כדי לבדוק שבירת שורות", kind="presentation",
+                                 circle="public", url="https://example.org/deck")
+    EventMaterial.objects.create(event=past, title="הסיכום", kind="summary", circle="public", url="https://example.org/sum")
+    return {"technion": technion, "sub": sub.pk, "file": plan.pk, "thread": thread.pk, "sent": sent.pk, "event": past.pk}
 
 
 SCREENS = [
@@ -319,6 +328,8 @@ SCREENS = [
     ("institution-in", "avi", "/academia360/institutions/technion/"), ("me", "avi", "/academia360/me/"),
     ("compare", None, "/academia360/compare/?a=technion&b=long&c=c1"), ("compare-empty", None, "/academia360/compare/"),
     ("program", None, "/academia360/program/"),
+    ("events", None, "/academia360/events/"), ("events-admin", "avi", "/academia360/events/"),
+    ("event", None, "/academia360/events/{event}/"), ("event-admin", "avi", "/academia360/events/{event}/"),
     ("institutions", None, "/academia360/institutions/"),
     ("institutions-filtered", None, "/academia360/institutions/?kind=university&q=%D7%97%D7%99%D7%A4%D7%94"),
     ("institution", None, "/academia360/institutions/technion/"),
@@ -411,7 +422,7 @@ def test_every_screen_holds_on_the_narrowest_phones_and_a_desktop(browser, live_
         contexts = {}
         try:
             for name, who, path in SCREENS:
-                path = path.format(sub=world["sub"], file=world["file"], thread=world["thread"], sent=world["sent"])
+                path = path.format(sub=world["sub"], file=world["file"], thread=world["thread"], sent=world["sent"], event=world["event"])
                 if who not in contexts:
                     contexts[who] = _context(browser, live_server, who, width)
                 page = contexts[who].new_page()

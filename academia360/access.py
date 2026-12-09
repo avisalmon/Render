@@ -107,6 +107,11 @@ def visible(queryset, user):
     public_q = getattr(model, "PUBLIC_Q", None)
     if public_q is not None:
         conditions |= public_q
+    # Rows any program leader may read, whatever their institution (the
+    # forum's events and outputs, Epic K): the model says which.
+    leader_q = getattr(model, "LEADER_Q", None)
+    if leader_q is not None and leader_institution_ids(user):
+        conditions |= leader_q
     own = getattr(model, "OWN_PATH", None)
     if own and _authenticated(user):
         conditions |= Q(**{own: user})
@@ -180,6 +185,8 @@ WRITE_POLICY = {
     "Discussion": COMMITTEE_W, "DiscussionPost": COMMITTEE_W, "Meeting": COMMITTEE_W,
     "LetterTemplateSection": COMMITTEE_W, "ResponseLetter": COMMITTEE_W, "LetterSection": COMMITTEE_W,
     "IndexChunk": COMMITTEE_W,
+    # the forum's events and their outputs (Epic K)
+    "ForumEvent": COMMITTEE_W, "EventMaterial": COMMITTEE_W,
     # the chair's
     "Decision": CHAIR, "CorrectionProposal": SIGNED_IN_OWN,  # anyone proposes; a chair decides (see guard)
 }

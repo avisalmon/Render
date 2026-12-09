@@ -1,0 +1,16 @@
+<label class="a360-field"><span>הכותרת</span><input type="text" name="title" value="{{ ev.title|default:'' }}" maxlength="200" dir="auto" required></label>
+<div class="a360-event-grid">
+  <label class="a360-field"><span>סוג</span><select name="kind">{% for v, l in kinds %}<option value="{{ v }}"{% if ev.kind == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="a360-field"><span>תאריך</span><input type="date" name="starts_on" value="{{ ev.starts_on|date:'Y-m-d' }}" required></label>
+  <label class="a360-field"><span>שעה (לא חובה)</span><input type="time" name="starts_time" value="{{ ev.starts_time|time:'H:i' }}"></label>
+  <label class="a360-field"><span>עד תאריך (לאירוע של כמה ימים)</span><input type="date" name="ends_on" value="{{ ev.ends_on|date:'Y-m-d' }}"></label>
+</div>
+<div class="a360-event-grid">
+  <label class="a360-field"><span>מקום</span><input type="text" name="place" value="{{ ev.place|default:'' }}" maxlength="200" dir="auto"></label>
+  <label class="a360-field"><span>קישור למפגש מקוון</span><input type="url" name="online_url" value="{{ ev.online_url|default:'' }}" dir="ltr" placeholder="https://"></label>
+</div>
+<label class="a360-field"><span>תיאור (אפשר markdown)</span><textarea name="description" rows="4" dir="auto">{{ ev.description|default:'' }}</textarea></label>
+<div class="a360-event-grid">
+  <label class="a360-field"><span>מי רואה את האירוע</span><select name="circle">{% for v, l in circles %}<option value="{{ v }}"{% if ev %}{% if ev.circle == v %} selected{% endif %}{% elif v == default_circle %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="a360-field"><span>מצב</span><select name="published"><option value="1"{% if not ev or ev.published %} selected{% endif %}>מפורסם</option><option value="0"{% if ev and not ev.published %} selected{% endif %}>טיוטה (רק הוועדה רואה)</option></select></label>
+</div>

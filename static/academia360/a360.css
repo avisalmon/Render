@@ -696,3 +696,38 @@ a.a360-state:hover { border-color: var(--a360-char); }
 .a360-findrow .a360-form { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 0; }
 .a360-findrow .a360-form select, .a360-findrow .a360-form input { width: 100%; min-width: 0; box-sizing: border-box; }
 @media (min-width: 700px) { .a360-findrow .a360-form { grid-template-columns: 1fr 1.4fr 1.2fr auto; align-items: end; } }
+
+/* Epic K: events and outputs */
+.a360-events { display: grid; gap: 10px; margin: 8px 0 8px; }
+.a360-event { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; background: var(--a360-card); border: 1px solid var(--a360-line); border-radius: 14px; color: var(--a360-ink); text-decoration: none; min-height: 44px; }
+.a360-event:hover, .a360-event:focus-visible { border-color: var(--a360-teal-deep); }
+.a360-event-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 12px; background: var(--a360-teal-tint); color: var(--a360-teal-deep); line-height: 1.1; }
+.a360-event-date b { font-size: 24px; font-weight: 800; }
+.a360-event-date span { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--a360-ink); }
+.a360-event-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.a360-event-main b { font-size: 17px; }
+.a360-event-mats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.a360-event-who { white-space: nowrap; }
+.a360-event-new { margin: 6px 0 18px; }
+.a360-event-form { margin-top: 12px; display: grid; gap: 12px; }
+.a360-event-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.a360-event-grid > * { min-width: 0; }
+.a360-event-form select, .a360-event-form input { width: 100%; max-width: 100%; box-sizing: border-box; }
+.a360-event-delete { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--a360-line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.a360-mats .a360-row-main b { display: inline; margin-inline-start: 6px; }
+@media (max-width: 699px) {
+  .a360-event { grid-template-columns: 52px minmax(0, 1fr); padding: 12px; }
+  .a360-event-date { width: 52px; height: 52px; }
+  .a360-event-date b { font-size: 20px; }
+  .a360-event-who { grid-column: 2; white-space: normal; }
+}
+/* K.1: a sixth tab (events). On a phone the search tab is a magnifier; at the narrowest phones the tabs tighten */
+.a360-nav-icon { display: none; }
+@media (max-width: 699px) {
+  .a360-nav-search .a360-nav-word { display: none; }
+  .a360-nav-search .a360-nav-icon { display: block; }
+  .a360-nav a.a360-nav-search { min-width: 48px; justify-content: center; }
+}
+@media (max-width: 360px) {
+  .a360-nav a { padding: 8px 5px; font-size: 13px; min-width: 44px; }
+}
