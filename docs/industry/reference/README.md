@@ -51,13 +51,9 @@ the first step of a strategic plan ("mapping the needs").
   the trades needed and the demand peaks, over the life of the project.
   The model is dynamic: change the schedule or a standard and it
   recomputes, marking surpluses and shortages.
-- **Worked example.** Slab works in a cut-and-cover station: 29 workers a
-  shift (management, safety, execution crews), times 2 shifts and 1.2
-  cover (a factor of 2.4), about 70 workers per active station per month;
-  3 stations at once is 210.
-- **The forecast.** Total metro workforce by year, 2026 to 2041, peaking
-  at about 17,000 in March 2031, across three phases (INFRA 1, INFRA 2,
-  T&C / integration).
+- **Worked example and forecast.** A worked example per active station
+  and a yearly total for the whole metro to 2041, in three phases (INFRA 1,
+  INFRA 2, T&C / integration). The figures stay in the private copy.
 - **Worker groups.** Management, planning and engineering; systems
   (MEP); railway systems and infrastructure; safety, quality and control;
   heavy engineering equipment; tunnelling (TBM); civil works and
@@ -68,9 +64,7 @@ the first step of a strategic plan ("mapping the needs").
   value to the worker, expertise needed beyond the project, whether
   training can close the gap in time and cost, long-term value to the
   economy, and the size of the demand.
-- **Training targets.** For six roles the slide shows peak need against a
-  training target (for example project managers 267 at peak, 180 to
-  train); training is aimed at about two thirds of the need.
+- **Training targets** for six roles, set against their peak need.
 - **Strategic plan, four goals.** More Israelis employed on the project;
   upgrade the skills of Israeli professionals; build study tracks and
   knowledge infrastructure in academia and technological education; more

@@ -168,27 +168,131 @@ trustworthy:
 
 ---
 
-## 2. Open questions
+## 2. Proposed answers: the basis of the data structure
 
-Settled on 2026-12-09: the scope (the whole economy), the coupling with
-Academia360 (the question and the answer, the goal is planning), the AI
-layer (headcount and skills), access (Avi only, approval door).
+> **Status: proposed by Claude 2026-12-09, waiting for Avi's approval.**
+> Once approved, these become the frame of [data_model.md](data_model.md).
+> Settled already: the scope (the whole economy), the coupling with
+> Academia360 (question and answer, the goal is planning), the AI layer
+> (headcount and skills), access (Avi only, approval door).
 
-Still open:
+The structure has six layers. Each stands on the one before it, and a
+number can only reach the map by climbing them.
 
-1. **The profession catalogue.** Start from the international occupation
-   classification and extend it, or build our own list and map it to the
-   codes. (Recommended: start from the classification, because the
-   national statistics and the international AI indices both use it.)
-2. **The join with Academia360.** How tight in code: through Academia360's
-   REST API (recommended, keeps Rule 2) or a recorded exception. And who
-   owns the mapping from a profession to study programs.
-3. **The first sectors** to test the structure on. Proposed: transport
-   infrastructure (documents in hand), health (a ministry already plans
-   its doctors), and one profession hit hard by AI (law or accounting).
-4. **Who reads the map first:** the Council for Higher Education, the
-   infrastructure forum, ministries, the public.
-5. **AI inside the app:** which parts a model does (reading reports into
-   findings, classifying roles to the catalogue, drafting the AI impact,
-   chat over the data), and the budget.
-6. **Language:** Hebrew, English, or both.
+### 2.1 Evidence: sources, findings, research
+
+- **Source.** Every document, dataset, index or interview, registered once:
+  kind (official statistics, ministry or regulator, consultant report,
+  academic paper, international index, company, interview, our own
+  research), publisher, date, link or private file, and a reliability tier.
+- **Finding.** One claim from one source, tied to what it is about (a
+  profession, a sector node, a project, an institution), with its value,
+  unit, year, scenario if any, and the page it came from. A finding is
+  `proposed`, `accepted`, `rejected` or `superseded`, never silently
+  edited.
+- **Research task and batch.** A task is a question with a scope ("the
+  workforce of the health sector to 2040"). It produces a batch of findings
+  as a file; the batch is reviewed, then landed; a landing is logged and
+  can be undone. This is how Academia360 was filled, and it worked.
+- **Confidence** is derived, not typed: from the source's tier, how recent
+  it is, and whether other sources agree. When sources disagree, all stay;
+  one is marked preferred, with the reason.
+- **Coverage** is a view over the findings: for each sector and profession,
+  what is known, from what, how old, how sure, and what is empty.
+
+### 2.2 Taxonomy: the economy tree, professions, levels, skills
+
+- **Professions** follow the international occupation classification
+  (ISCO-08, which the Central Bureau of Statistics uses) as the backbone,
+  and go finer below it where we need to (tunnelling engineer, rail
+  signalling engineer, infrastructure systems engineer). Every finer node
+  keeps its classification code, so national statistics and international
+  AI indices attach to it.
+- **Level** is its own dimension, not part of the profession: worker,
+  technician, practical engineer (הנדסאי), bachelor's, master's, doctorate,
+  and a licensed or certified flag where a profession has one.
+- **Skills** are a separate catalogue linked to professions, with the AI
+  skills as first-class entries (see 2.5).
+- **The economy tree** starts from the international classification of
+  industries (ISIC, also used by the statistics bureau) for its top levels,
+  then grows our own nodes underneath: sub-sector, program, project,
+  phase, activity. A branch is as deep as the knowledge we have.
+
+### 2.3 Demand: models, assumptions, scenarios
+
+- **No bare totals.** Every demand number comes from a demand model with a
+  declared method:
+  - `bottom_up`: activity times staffing standard times factors (shifts,
+    cover), laid on a schedule (NTA's method);
+  - `top_down`: investment times a labour key per profession (KPMG's);
+  - `ratio`: a ratio to a driver (doctors per 1,000 residents, teachers
+    per pupil);
+  - `plan`: a ministry's or company's own workforce plan;
+  - `published`: a forecast someone else made, taken as is.
+- **Assumptions are data.** Every input (a labour key, a staffing standard,
+  a growth rate) is a row with its value, unit and the finding behind it.
+- **Scenarios** are sets of overrides on assumptions (minimum and maximum
+  investment, slow and fast AI adoption). A model is computed per scenario;
+  the results are stored per profession, level, sector node, year and
+  scenario, with the model and the time they were computed.
+
+### 2.4 Supply: stock and flows
+
+- **Stock:** how many work in a profession and level in a given year, from
+  the labour force survey or other sources.
+- **Flows per year:** inflows (graduates, conversion programs, immigration,
+  returners) and outflows (retirement, leaving the profession, leaving the
+  country), each from findings, each per scenario.
+- **Graduates** come from Academia360's programs through the mapping in
+  2.6, and from the practical-engineering colleges.
+
+### 2.5 AI impact
+
+- **Exposure** of each profession is a set of findings from the
+  international indices (the ILO's generative-AI exposure index, Anthropic's
+  Economic Index, others) and our own research, attached through the
+  classification code.
+- **Impact on headcount:** per profession and scenario, an effect on demand
+  over the years (a percentage, and whether AI mostly augments or
+  automates the work). It enters demand as an assumption like any other.
+- **Impact on skills:** per profession, the AI skill level it will require:
+  1. AI literacy: understands and uses AI tools safely;
+  2. AI in the profession: uses AI effectively to raise the profession's
+     own productivity and quality;
+  3. building AI: trains models, does AI research, engineers AI systems.
+- **The check the structure enforces:** a profession with high exposure
+  whose demand model carries no AI assumption is flagged, so no forecast
+  assumes today's headcount by accident.
+
+### 2.6 Gap and plan
+
+- **Gap:** demand minus supply per profession, level, year and scenario,
+  computed, never typed.
+- **Profession-to-program mapping:** which Academia360 study programs train
+  for which profession and level, with the share of their graduates that
+  enter it, and its source. industry owns this mapping.
+- **Plan:** actions with a kind (open a program, grow one, add an AI-skills
+  track, a conversion route, a practical-engineer track, immigration), an
+  institution, a target number, years, the expected effect on the gap, and
+  a status.
+
+### 2.7 The remaining questions, with proposed answers
+
+1. **Profession list:** the international classification as the backbone,
+   extended below it (2.2).
+2. **The join with Academia360:** read through Academia360's REST API;
+   industry stores Academia360's ids and owns the mapping. No direct
+   database access, so Rule 2 holds without an exception.
+3. **First sectors:** transport infrastructure (documents in hand), health
+   (a ministry already plans its doctors), and one profession hit hard by
+   AI (law or accounting) to test the AI layer.
+4. **First readers:** Avi and the small planning circle around the Council
+   for Higher Education and the infrastructure forum; ministries next; the
+   public last, through a public view of selected findings.
+5. **AI inside the app:** the deep research runs offline, by agents that
+   return sourced files (the Academia360 way). Inside the app a model helps
+   with classifying findings to the catalogue and drafting AI impact for
+   review, under a daily cost cap; chat over the data comes later.
+6. **Language:** Hebrew for the interface, because the readers are Israeli
+   planners; every profession and sector also keeps its English name and
+   code, because the classifications and indices are in English.
