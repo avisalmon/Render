@@ -1,9 +1,10 @@
 # industry: Spec
 
-> **Status: kickoff, step 2 done (chapter 1, the solution at the top level),
-> 2026-12-09.** Next: Avi reads chapter 1; then the data model in
-> [data_model.md](data_model.md), which waits for his approval before the
-> full spec. Reference material: [reference/README.md](reference/README.md).
+> **Status, 2026-12-09:** chapter 1 (the solution) and chapter 2 (the
+> basis of the data structure) approved, with [data_model.md](data_model.md).
+> Chapter 3 (harvesting) agreed; chapter 4 (planning and tracking the
+> harvest) proposed. Next: the features and capabilities, defined here
+> before anything is built. Reference material: [reference/README.md](reference/README.md).
 > Process and rules: [building_an_app.md](../building_an_app.md).
 
 ---
@@ -296,3 +297,197 @@ number can only reach the map by climbing them.
 6. **Language:** Hebrew for the interface, because the readers are Israeli
    planners; every profession and sector also keeps its English name and
    code, because the classifications and indices are in English.
+
+---
+
+## 3. Harvesting the data
+
+> **Status: agreed with Avi in conversation, 2026-12-09.** Definition
+> only; nothing is built yet.
+
+Harvesting is how the structure fills. Every finding, whatever its
+origin, enters through one gate: a research task, then a batch file of
+sourced findings, then automatic checks and a review, then a landing that
+is logged and can be undone ([data_model.md](data_model.md), section 2).
+The channels differ only in where the findings come from.
+
+### 3.1 Three channels
+
+1. **Feeds: structured data, pulled again and again (mostly tier A).**
+   Statistical tables, registries and APIs, read by a script that can run
+   again every year without a person. Candidates, each to be checked in
+   the first research task for what it really offers and in what form:
+   - the Central Bureau of Statistics: employed people by occupation,
+     industry and district, their age, the field of study of graduates;
+   - the Ministry of Labour's data on occupations and wages;
+   - the government's open data portal (data.gov.il);
+   - the licensing bodies: health professions, the engineers' register,
+     the Bar, the accountants' council, teaching licences;
+   - Academia360's REST API: programs, students and graduates;
+   - the international AI indices: the ILO's exposure index, Anthropic's
+     Economic Index, the OECD's.
+   Each feed is registered with its source, what it fills, and how often
+   it should be pulled again.
+2. **Documents: deep-research agents (mostly tiers B and C).** Ministry
+   and regulator plans, consultant reports, academic papers, company
+   plans. An agent gets one task (one sector node, one question), reads,
+   and returns a batch file in a fixed format, every finding with its
+   source, page or table, and a short quote. The agents run offline, in a
+   chat, the way Academia360 was filled; they cost nothing in production.
+3. **People (tier D, until a document replaces it).** A domain expert
+   enters findings and judgements inside their own field. An interview is
+   a source of kind `interview`, with its date and who was asked.
+
+### 3.2 The batch file
+
+One format for every channel, so one checker and one landing serve all:
+per finding, the source (new or existing), the metric kind, the subject
+(profession, level, economy node, region, study field, Academia360 id),
+the value with low and high where given, the unit, the years, the
+scenario as the source names it, the page or table, a quote, and the task
+it answers. A batch also carries a short note from whoever made it: what
+was looked for, what was not found, and where to look next. "Not found"
+is a result too, and it is kept.
+
+### 3.3 The order: wide first, then deep
+
+- **Wave 0, the catalogues (once):** ISCO-08 professions, ISIC economy
+  tree, the statistics bureau's districts, the study fields.
+- **Wave 1, the whole economy, shallow:** from two sources only, for
+  every profession at once: the labour force survey (how many work in it,
+  their age, hence who retires when) and the AI exposure index (through
+  the ISCO code). The result is a first supply and AI map of the whole
+  economy before a single demand model exists, and it shows where to dig.
+- **Wave 2, transport infrastructure, deep:** the three documents already
+  in hand, the first demand models, the first sector gap, checked against
+  the gap the KPMG report published.
+- **Wave 3, health:** a sector where a ministry already plans its
+  workforce, so the `plan` method is tested.
+- **Wave 4, law or accounting:** a profession hit hard by AI, to test the
+  AI layer.
+- **Wave 5, academia:** the Academia360 pull, the licences, the
+  field-to-occupation matrix (a special tabulation from the statistics
+  bureau, or built from its public files), so the gap can be computed
+  nationally and not only in a sector.
+
+Waves can overlap; the order says what is finished first.
+
+### 3.4 Keeping it healthy without reviewing every row
+
+- **Automatic checks at landing:** the unit matches the metric kind, a
+  year is given, the source has a link or a page, no duplicate of a
+  finding already landed, no value far outside what other findings on
+  the same subject say. A row that fails a check does not land; it comes
+  back with the reason.
+- **A second reading:** a second agent re-reads a sample of each batch
+  (about one finding in ten) against the source and confirms the value
+  and the quote. A batch that fails its sample goes back whole.
+- **Review by exception:** the admin, or the domain expert of that field,
+  sees what was flagged, what disagrees with existing findings, and what
+  rests on judgement; not the hundreds of rows that passed.
+- **Refresh:** every feed has a cadence (yearly for most statistics);
+  a feed past its date shows as due, and its findings start to age toward
+  the `stale_source` flag.
+
+### 3.5 Where it runs
+
+From the chat, through a script with an agent token that writes to the
+production app through its REST API, the way Academia360's
+`scripts/a360.py --prod` works. Feeds are scripts of the same kind.
+Inside the app a model helps only with classifying findings to the
+catalogue and drafting AI effects for review, under a daily cost cap
+(chapter 2.7, item 5).
+
+---
+
+## 4. Planning and tracking the harvest
+
+> **Status: proposed by Claude 2026-12-09.** Definition only. Needs two
+> small additions to the approved data model, listed in 4.6.
+
+The harvest is a long project with many hands (agents, feeds, experts).
+It needs a plan that says what "full enough" means, and a way to see at a
+glance how far we are, what is stuck and what comes next. Both live in
+the app as data, not in a document.
+
+### 4.1 The unit of progress: a cell
+
+Progress is not counted in findings landed (a thousand findings on one
+profession is not progress on the others). It is counted in **cells**: a
+cell is one thing the analysis needs, a subject and a metric kind for a
+range of years. For example: "civil engineers, employed count, 2023", or
+"metro program, investment per year, 2026 to 2040", or "lawyers, AI
+effect, baseline scenario".
+
+Cells are not typed one by one. They come from two places:
+
+- **The wave's definition.** Wave 1 says: for every ISCO unit group,
+  employed count, age structure and AI exposure. That is three cells
+  times about 430 groups, generated at once.
+- **The demand models.** A model declares its drivers, rules and mix
+  shares; every input without an accepted finding is an empty cell. So
+  writing a model creates its own to-do list.
+
+### 4.2 The state of a cell
+
+1. **Empty:** nothing found yet.
+2. **Searched, not found:** a task looked and reported nothing; kept, so
+   nobody looks in the same place twice.
+3. **Judgement:** filled by a person's judgement, no source yet.
+4. **One source:** an accepted finding from one source.
+5. **Confirmed:** two or more sources agree within the tolerance, or one
+   tier A source.
+6. **Disputed:** sources disagree with none marked preferred.
+
+A cell also carries its age (from the newest finding) and its tier.
+
+### 4.3 The plan: waves, tasks, feeds
+
+- **Wave:** a name, a goal in one sentence, the cells it defines, an exit
+  criterion (for example "90 percent of its cells at state 4 or better,
+  no disputed cell in the sector's top ten professions"), and a status:
+  `planned` / `running` / `done`.
+- **Research task:** belongs to a wave, names its channel (feed,
+  document agent, expert) and the cells it is meant to fill. Its status
+  runs `open` > `running` > `returned` > `reviewed` > `landed`, or
+  `closed, not found`.
+- **Feed:** a registered structured source, its cadence, last pull, next
+  due, and the result of its last run.
+- **Next tasks are suggested, not invented:** the app lists the empty and
+  weakest cells of the running waves, grouped by sector and source, as
+  candidate tasks. The admin turns them into tasks.
+
+### 4.4 What the harvest board shows
+
+One screen for the admin, and a domain expert's view of their field:
+
+- **Progress per wave:** its cells by state, as one bar, and the exit
+  criterion met or not.
+- **Coverage map:** the economy tree and the professions tree, coloured
+  by how full and how sure each branch is; a click opens the cells.
+- **The pipeline:** tasks by status, batches waiting for review (and for
+  how long), batches sent back and why, feeds due or failed.
+- **Quality:** the share of numbers in the results that rest on judgement,
+  open flags by kind, the tier mix, the average age of findings, the
+  sample re-reading pass rate per channel.
+- **Since last week:** what landed, how many cells changed state, flags
+  opened and closed, what the next tasks are.
+
+### 4.5 The weekly harvest report
+
+Once a week the board's "since last week" is also sent to the admin as a
+short mail: progress per wave in one line each, what waits for his
+review, and the three most useful next tasks. It is the rhythm of the
+project: review the exceptions, approve the next tasks, the agents work.
+
+### 4.6 What this adds to the data model
+
+Two small additions, to go into [data_model.md](data_model.md) on Avi's
+approval of this chapter:
+
+- **Wave:** name, goal, order, cell definition, exit criterion, status.
+- **Feed:** source, what it fills, cadence, last pulled, next due, last
+  result.
+- `ResearchTask` gains wave, channel and the cells it targets; cells
+  themselves are computed (from waves and models), not stored by hand,
+  with a cached state that only the computation writes, like the results.
