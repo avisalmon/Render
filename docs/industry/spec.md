@@ -3,8 +3,8 @@
 > **Status, 2026-12-09:** chapter 1 (the solution) and chapter 2 (the
 > basis of the data structure) approved, with [data_model.md](data_model.md).
 > Chapter 3 (harvesting) agreed; chapter 4 (planning and tracking the
-> harvest) proposed. Next: the features and capabilities, defined here
-> before anything is built. Reference material: [reference/README.md](reference/README.md).
+> harvest) proposed. Chapter 5 (the epics) with Avi's priorities. Nothing
+> is built yet. Reference material: [reference/README.md](reference/README.md).
 > Process and rules: [building_an_app.md](../building_an_app.md).
 
 ---
@@ -491,3 +491,217 @@ approval of this chapter:
 - `ResearchTask` gains wave, channel and the cells it targets; cells
   themselves are computed (from waves and models), not stored by hand,
   with a cached state that only the computation writes, like the results.
+
+---
+
+## 5. Features: the epics
+
+> **Status: priorities set by Avi, 2026-12-09.** Definition only; nothing
+> is built. Each epic is defined here at the level of what it gives the
+> reader; sprints are planned from it later.
+
+### 5.0 The purpose every feature serves
+
+The goal is not a map for its own sake. It is to let universities and
+colleges, and those who fund and plan them, **understand which
+professions they need to train for, see the gaps clearly, and manage
+their training programs according to the economy's analysis.** Every
+epic below is judged by how much it moves that. Three of them carry it
+directly: the gap map (IN-3), the institution view (IN-4) and training
+program management (IN-5).
+
+### 5.1 Priorities at a glance
+
+| Priority | Epics |
+| --- | --- |
+| **Foundation** (built first, because everything stands on it) | IN-0 access and catalogues; IN-H the harvest machinery and board (chapters 3 and 4) |
+| **First** | IN-1 economy map; IN-2 profession page; IN-3 gap map; IN-4 institution view; IN-5 training program management; IN-6 AI dashboard; IN-7 asking the data; IN-8 publishable outputs |
+| **Second** | IN-9 changes over time (to be defined, 5.12); IN-10 the link with Academia360 |
+| **Later** | IN-11 scenarios side by side; IN-12 what-if; IN-13 plan builder |
+
+Build order follows the data, not only the priority: a screen is built
+when the cells it shows are filled well enough to be worth showing.
+
+### 5.2 IN-0: Access and catalogues (foundation)
+
+The approval door (one request page for everyone not approved; admin
+approves, sets a level), members and domain experts with their scope, and
+the catalogues imported once: professions (ISCO-08), economy tree (ISIC),
+regions, levels, study fields, metric kinds.
+
+### 5.3 IN-H: Harvest machinery and board (foundation)
+
+Everything in chapters 3 and 4: sources and findings, research tasks and
+batches, the landing checks and the second reading, feeds, waves, cells
+and their states, the harvest board and the weekly harvest mail.
+
+### 5.4 IN-1: The economy map (first)
+
+The whole economy as a tree the reader walks down: from a sector to a
+sub-sector, a program, a project, a phase. At every node:
+
+- which professions it needs, at which levels, how many in each year,
+  as a chart over the horizon and as a table;
+- how full and how sure the knowledge under it is (the coverage colours
+  of chapter 4);
+- its demand models and the sources behind them, one click away;
+- by region where the node has one.
+
+Rolled up at every level, so a sector shows the sum of what is known
+below it, and says how much is not known yet.
+
+### 5.5 IN-2: The profession page (first)
+
+One page per profession, at every level of the tree (from "engineers" to
+"rail signalling engineer"), that says everything we know about it:
+
+- **demand:** how many will be needed each year, from which sectors, with
+  which method;
+- **supply:** how many work in it today, their age, who retires when,
+  where new people come from;
+- **the gap,** nationally and per sector, by region;
+- **AI:** exposure, the effect on headcount, the AI skill level required
+  (1 to 3) and of how many;
+- **skills** the profession needs;
+- **training:** which programs at which institutions train for it
+  (through Academia360), and how many graduates they give;
+- **evidence:** every number opens the chain behind it, down to the
+  source's page; open flags are shown where they touch.
+
+### 5.6 IN-3: The gap map (first)
+
+The center of the app. The largest gaps, ranked, with the reader choosing:
+year (2030, 2035, 2040), level, region, nationally or within one sector,
+scenario. For each gap: its size, its trend over the years, how sure it
+is (tier and coverage), what drives it (growing demand, retirement, AI),
+and which institutions and fields could close it. Surpluses are shown
+too: a profession where AI or a shrinking sector means fewer people than
+are trained is as important to a planner as a shortage.
+
+### 5.7 IN-4: The institution view (first)
+
+The economy seen from one university or college. For each of its fields
+of study and programs (read from Academia360):
+
+- which professions its graduates enter, and the gap in each;
+- where the institution is strong for a gap the economy has (it already
+  trains for it, and could grow);
+- gaps in fields it teaches but no program of its own addresses;
+- the AI skill levels its graduates' professions will need, as an input
+  to its curriculum;
+- its region's gaps, for regional institutions.
+
+### 5.8 IN-5: Training program management (first, the goal)
+
+Where the analysis becomes action. Distinct from the plan builder of
+IN-13: this is not computing scenarios, it is managing real programs.
+
+- **Recommendations from the analysis:** for each significant gap, the
+  training answers the data supports: grow program X, open a track in
+  field Y, add an AI skills track to profession Z, a conversion route, a
+  practical-engineer track. Each recommendation says which gap, how many
+  people per year it should add, from when, and why (the chain).
+- **A portfolio of programs under management:** a recommendation that an
+  institution and its funders take up becomes a managed program, with a
+  target (people per year, years), an owner, and a status (proposed,
+  agreed, funded, running, done, dropped).
+- **Tracking against reality:** the program's actual students and
+  graduates are read from Academia360 each year and set against its
+  target, and against the gap it was meant to close.
+- **The national picture:** for each gap, which programs are working on
+  it and how much of it they will close; gaps nobody is working on stand
+  out.
+
+### 5.9 IN-6: The AI dashboard (first)
+
+The economy through AI's lens: which professions are most exposed; which
+are expected to grow and which to shrink because of AI, and by how much;
+how many people in each profession will need each AI skill level (1
+literacy, 2 AI in the profession, 3 building AI), and so how much
+retraining and new training the economy needs; and where the forecasts
+still assume today's headcount despite high exposure (the
+`high_exposure_no_ai_effect` flag), so the weak spots are visible.
+
+### 5.10 IN-7: Asking the data (first)
+
+A qualified member (any approved member, later per level) asks in plain
+Hebrew or English and gets a quality answer. "Which engineering
+professions will lack the most people in 2035?" "What does the north need
+that its colleges do not train?" "How sure are we about the nursing gap?"
+
+What "quality" means here:
+
+- the answer is built from the app's own results and findings, never from
+  the model's general knowledge, and says so;
+- every number in it links to its finding or result, and so to its
+  source;
+- it says how sure it is: the tiers, the coverage, open flags;
+- when the data does not cover the question, it says so plainly, and can
+  turn the gap into a candidate research task;
+- it respects visibility: a member never gets what their level does not
+  see;
+- every conversation is kept, so the admin can read where answers fell
+  short and fix the data or the method;
+- it runs under the daily cost cap.
+
+### 5.11 IN-8: Publishable outputs (first)
+
+What leaves the app:
+
+- a report for a sector, a profession, a region or an institution, as a
+  designed page and as a PDF;
+- an explanation page in the style of the overview made for Arnon,
+  generated from the data;
+- export of any table to Excel;
+- every output carries its date, the scenario, and its sources list.
+
+### 5.12 IN-9: Changes over time (second, to be defined)
+
+The numbers will change as data arrives. A planner needs to know what
+changed and why. Proposed, to be settled with Avi:
+
+- **Editions:** at chosen moments (for example each quarter) the admin
+  freezes the results as an edition, with a date and a note. Published
+  outputs always name the edition they came from.
+- **What changed between two editions:** for each gap that moved
+  meaningfully, the reason, traced through the chain: a new source, a
+  changed assumption, a new demand model, new Academia360 numbers, a new
+  AI finding.
+- **Forecast against what happened:** as years pass, the forecast for
+  that year set against what the statistics then show, so the methods'
+  accuracy is measured, not assumed.
+- **Alerts:** a member can follow a profession, sector or institution and
+  be told when its gap moves.
+
+### 5.13 IN-10: The link with Academia360 (second)
+
+Both ways, each app on its own side (Rule 2): industry reads Academia360's
+programs and graduates through its API (already part of the data model);
+Academia360 can show, on an institution's page, the gaps its programs
+serve, read from industry's API. A reader moves between the two apps by
+link.
+
+### 5.14 Later: IN-11 scenarios side by side, IN-12 what-if, IN-13 plan builder
+
+- **IN-11 Scenarios side by side:** the same gap under minimum and
+  maximum investment, slow and fast AI, in one view.
+- **IN-12 What-if:** change one assumption (a labour key, an AI effect, a
+  retirement age) and see the gap change at once, without saving.
+- **IN-13 Plan builder:** assemble a plan from actions and compute the
+  gap with and without it, as a scenario.
+
+### 5.15 What these epics add to the data model
+
+To go into [data_model.md](data_model.md) with the chapter 4 additions,
+on Avi's approval:
+
+- **Recommendation** (IN-5): gap, kind of action, institution and field
+  or program, people per year, years, reasoning, status.
+- **ManagedProgram** (IN-5): from a recommendation or entered directly,
+  Academia360 program id, target per year, owner, status, and its yearly
+  actuals as findings from the Academia360 pull. It may replace or absorb
+  `PlanAction`; to settle when IN-5 is designed.
+- **Edition** (IN-9): a frozen set of results, date, note.
+- **Conversation and message** (IN-7): who asked, the question, the
+  answer, the findings and results it cited, cost.
+- **Follow** (IN-9 alerts): a member, the subject followed.
