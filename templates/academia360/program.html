@@ -10,7 +10,7 @@
         <div class="a360-kicker">תכנית ות״ת ומל״ג{% if program.year_from %} · {{ program.year_from }} עד {{ program.year_to }}{% endif %}</div>
         <h1 class="a360-h1">{{ program.name|default:"אקדמיה 360" }}: שינוי עומק בתואר הראשון</h1>
         <p class="a360-lede a360-narrow">{{ program.description }}</p>
-        <p class="a360-mute a360-narrow">{% if program.total_budget_nis %}<span class="a360-num">{{ budget_m }}</span> מיליון ₪ לארבע שנים, {% endif %}פתוחה לכל מוסד שות״ת מתקצבת. כל מוסד שניגש הגיש תכנית ארבע־שנתית, והוועדה קראה אותה דרך {{ criteria|length }} תחומי בדיקה, שחמישה מהם הם המבט הראשי.</p>
+        <p class="a360-mute a360-narrow">{% if program.total_budget_nis %}<span class="a360-num">{{ budget_m }}</span> מיליון ₪ לארבע שנים, {% endif %}פתוחה לכל מוסד שות״ת מתקצבת, וכל המוסדות המתוקצבים שותפים בה. כל מוסד מגיש תכנית ארבע־שנתית, והוועדה קראה אותה דרך {{ criteria|length }} תחומי בדיקה, שחמישה מהם הם המבט הראשי.</p>
         <div class="a360-actions">
           <a href="#guidelines" class="a360-pill a360-pill-dark">ההנחיות, סעיף אחר סעיף</a>
           <a href="#kpis" class="a360-pill a360-pill-line">המדדים</a>
@@ -88,7 +88,7 @@
     </div>
     <div class="a360-rows">
       {% if program.official_url %}<div class="a360-row"><a href="{{ program.official_url }}" rel="noopener">החלטת ות״ת על תכנית אקדמיה 360</a><span class="a360-mute a360-small">אתר המועצה להשכלה גבוהה</span></div>{% endif %}
-      <div class="a360-row"><a href="{% url 'academia360:institutions' %}">המוסדות שניגשו ומה כל אחד פרסם</a><span class="a360-mute a360-small">באתר הזה</span></div>
+      <div class="a360-row"><a href="{% url 'academia360:institutions' %}">המוסדות בתכנית ומה כל אחד פרסם</a><span class="a360-mute a360-small">באתר הזה</span></div>
     </div>
   </div>
 </section>

@@ -16,7 +16,7 @@
         <h1 class="a360-h1" dir="auto">{{ inst.name_he }}</h1>
         <div class="a360-mute a360-small a360-sub a360-sub-row">{% if inst.name_en %}<span dir="ltr">{{ inst.name_en }}</span>{% endif %}{% if inst.founded %}<span>נוסד {{ inst.founded }}</span>{% endif %}{% if inst.website %}<a href="{{ inst.website }}" rel="noopener" dir="ltr">{{ inst.website|cut:"https://"|cut:"http://"|cut:"www."|cut:"/" }}</a>{% endif %}</div>
         {# I.4 (Avi, 2026-11-28): no category of its own, one honest sentence #}
-        {% if not inst.budgeted_by_vatat %}<p class="a360-small a360-outside">המוסד מוכר על ידי <a href="https://che.org.il/institutions/" rel="noopener">המועצה להשכלה גבוהה</a> אך אינו מתוקצב על ידי ות״ת, ולכן אינו חלק מתכנית אקדמיה 360. הוא מוצג כאן כדי שהתמונה של ההשכלה הגבוהה בישראל תהיה שלמה.</p>{% endif %}
+        {% if not inst.budgeted_by_vatat %}<p class="a360-small a360-outside">המוסד מוכר על ידי <a href="https://che.org.il/institutions/" rel="noopener">המועצה להשכלה גבוהה</a> אך אינו מתוקצב על ידי ות״ת, ולכן אינו זכאי להשתתף בתכנית אקדמיה 360. הוא מוצג כאן כדי שהתמונה של ההשכלה הגבוהה בישראל תהיה שלמה.</p>{% endif %}
         {% if inst.tagline %}<p class="a360-tagline" dir="auto">{{ inst.tagline }}</p>{% endif %}
         {% if inst.identity %}
         <p class="a360-lede a360-identity" dir="auto">{{ inst.identity }}</p>
@@ -29,7 +29,7 @@
       <div class="a360-card a360-pad a360-prog-box a360-status-box">
         <b>באקדמיה 360 <span class="a360-mute a360-small">· לחברי הוועדה</span></b>
         <div class="a360-rows">
-          <div class="a360-row a360-row-tight"><span>מחזור תשפ״ה</span><span class="a360-b">{% if part and part.applied %}הגיש תכנית ארבע־שנתית{% elif part %}לא ניגש{% else %}אין רשומה{% endif %}</span></div>
+          <div class="a360-row a360-row-tight"><span>מחזור תשפ״ה</span><span class="a360-b">{% if part and part.applied and part.status != 'invited' %}הגיש תכנית ארבע־שנתית{% elif part and part.applied %}שותף בתכנית, טרם הגיש{% elif part %}לא ניגש{% else %}אין רשומה{% endif %}</span></div>
           {% if part and part.applied %}<div class="a360-row a360-row-tight"><span>מכתב הוועדה</span><span class="a360-b">{% if letter_sent %}נשלח למוסד{% else %}בעבודה{% endif %}</span></div>{% endif %}
           {% if part and part.lead_title %}<div class="a360-row a360-row-tight"><span>הובלה במוסד</span><span class="a360-b" dir="auto">{{ part.lead_title }}</span></div>{% endif %}
           {% if part and part.applied %}<div class="a360-row a360-row-tight"><span>השלב הבא</span><span class="a360-b">דוח ביצוע תשפ״ו</span></div>{% endif %}
@@ -41,37 +41,8 @@
   </div>
 </section>
 
-{% if documents or program_sections %}
-<section id="a360" class="a360-band a360-band-white">
-  <div class="a360-wrap a360-two">
-    <div>
-      {% if inst.budgeted_by_vatat %}
-      <h2 class="a360-h2">מה שחשוב לאקדמיה 360, במילים של {{ inst.name }}</h2>
-      <p class="a360-mute">חומר שהמוסד עצמו פרסם ונוגע למה שהתכנית מבקשת: דמות הבוגר, חזון, תכניות מיוחדות. מה שהוגש לוועדה נשאר בין המוסד לוועדה.</p>
-      {% else %}
-      <h2 class="a360-h2">תעסוקה, הוראה וקהילה, במילים של {{ inst.name }}</h2>
-      <p class="a360-mute">חומר שהמוסד עצמו פרסם על הנושאים שתכנית אקדמיה 360 עוסקת בהם. המוסד אינו חלק מהתכנית; החומר מוצג להשוואה.</p>
-      {% endif %}
-    </div>
-    <div class="a360-stack a360-stack-tight">
-      {% for d in documents %}
-      <article class="a360-doc">
-        <div class="a360-doc-head"><span class="a360-tag a360-tag-teal">{{ d.get_kind_display }}</span>{% for c in d.criteria.all %}<span class="a360-tag a360-tag-line" dir="auto">{{ c.name }}</span>{% endfor %}</div>
-        <h3 class="a360-h3" dir="auto">{% if d.url %}<a href="{{ d.url }}" rel="noopener">{{ d.title }}</a>{% elif d.file %}<a href="{{ d.file.url }}" rel="noopener">{{ d.title }}</a>{% else %}{{ d.title }}{% endif %}</h3>
-        {% if d.summary %}<p class="a360-prose" dir="auto">{{ d.summary }}</p>{% endif %}
-        <div class="a360-src">{% if d.source %}מקור: {{ d.source }}{% endif %}{% if d.published_at %} · פורסם {{ d.published_at|date:"m.Y" }}{% elif d.as_of %} · {{ d.as_of|date:"m.Y" }}{% endif %}</div>
-      </article>
-      {% endfor %}
-      {% for s in program_sections %}
-      <article class="a360-section"><h3 class="a360-h3" dir="auto">{{ s.title }}</h3><div class="a360-prose" dir="auto">{{ s.body|a360_md }}</div>{% if s.source %}<div class="a360-src">מקור: {{ s.source }}{% if s.as_of %} · {{ s.as_of|date:"m.Y" }}{% endif %}</div>{% endif %}</article>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
-
 {% if taught or loose_programs or headline %}
-<section class="a360-band{% if not documents and not program_sections %} a360-band-white{% endif %}">
+<section class="a360-band a360-band-white">
   <div class="a360-wrap a360-two">
     <div>
       <h2 class="a360-h2">מה לומדים כאן, וכמה</h2>
@@ -97,6 +68,35 @@
       </div>
       {% endif %}
       {% if loose_programs %}<div class="a360-unit a360-loose"><div class="a360-inst-head">תכניות נוספות</div><div class="a360-progs" dir="auto">{% for p in loose_programs %}{{ p.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></div>{% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if documents or program_sections %}
+<section id="a360" class="a360-band{% if not taught and not loose_programs and not headline %} a360-band-white{% endif %}">
+  <div class="a360-wrap a360-two">
+    <div>
+      {% if inst.budgeted_by_vatat %}
+      <h2 class="a360-h2">מה שחשוב לאקדמיה 360, במילים של {{ inst.name }}</h2>
+      <p class="a360-mute">חומר שהמוסד עצמו פרסם ונוגע למה שהתכנית מבקשת: דמות הבוגר, חזון, תכניות מיוחדות. מה שהוגש לוועדה נשאר בין המוסד לוועדה.</p>
+      {% else %}
+      <h2 class="a360-h2">תעסוקה, הוראה וקהילה, במילים של {{ inst.name }}</h2>
+      <p class="a360-mute">חומר שהמוסד עצמו פרסם על הנושאים שתכנית אקדמיה 360 עוסקת בהם. המוסד אינו חלק מהתכנית; החומר מוצג להשוואה.</p>
+      {% endif %}
+    </div>
+    <div class="a360-stack a360-stack-tight">
+      {% for d in documents %}
+      <article class="a360-doc">
+        <div class="a360-doc-head"><span class="a360-tag a360-tag-teal">{{ d.get_kind_display }}</span>{% for c in d.criteria.all %}<span class="a360-tag a360-tag-line" dir="auto">{{ c.name }}</span>{% endfor %}</div>
+        <h3 class="a360-h3" dir="auto">{% if d.url %}<a href="{{ d.url }}" rel="noopener">{{ d.title }}</a>{% elif d.file %}<a href="{{ d.file.url }}" rel="noopener">{{ d.title }}</a>{% else %}{{ d.title }}{% endif %}</h3>
+        {% if d.summary %}<p class="a360-prose" dir="auto">{{ d.summary }}</p>{% endif %}
+        <div class="a360-src">{% if d.source %}מקור: {{ d.source }}{% endif %}{% if d.published_at %} · פורסם {{ d.published_at|date:"m.Y" }}{% elif d.as_of %} · {{ d.as_of|date:"m.Y" }}{% endif %}</div>
+      </article>
+      {% endfor %}
+      {% for s in program_sections %}
+      <article class="a360-section"><h3 class="a360-h3" dir="auto">{{ s.title }}</h3><div class="a360-prose" dir="auto">{{ s.body|a360_md }}</div>{% if s.source %}<div class="a360-src">מקור: {{ s.source }}{% if s.as_of %} · {{ s.as_of|date:"m.Y" }}{% endif %}</div>{% endif %}</article>
+      {% endfor %}
     </div>
   </div>
 </section>

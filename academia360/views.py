@@ -252,8 +252,12 @@ def _fact_rows(insts, program):
     status = []
     for i in insts:
         p = parts.get(i.pk)
-        if p is None:
+        if not i.budgeted_by_vatat:
+            status.append(cell("אינו מתוקצב על ידי ות״ת", "ולכן אינו זכאי להשתתף"))
+        elif p is None:
             status.append(cell())
+        elif p.applied and p.status == "invited":
+            status.append(cell("שותף בתכנית", "טרם הגיש"))
         elif p.applied:
             status.append(cell("הגיש תכנית ארבע־שנתית", "מכתב הוועדה נשלח" if i.pk in sent else "בבדיקה"))
         else:

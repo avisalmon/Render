@@ -114,7 +114,7 @@ def test_the_home_the_bar_and_the_search_lead_into_the_program(client, world):
     home = client.get("/academia360/").content.decode()
     assert 'href="/academia360/program/"' in home
     bar = home.split("<header", 1)[1].split("</header>", 1)[0]
-    assert ">התכנית</a>" in bar and ">הבית</a>" in bar
+    assert ">360</a>" in bar and ">הבית</a>" in bar
     found = client.get("/academia360/search/?q=יוזמה").content.decode()
     assert 'href="/academia360/program/#sec-1"' in found
 

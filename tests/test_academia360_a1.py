@@ -33,7 +33,7 @@ from academia360.models import (
 
 pytestmark = pytest.mark.django_db
 
-BANNER = "אתר פיילוט שנבנה על ידי אבי סלמון"
+BANNER = "אתר פיילוט שנבנה על ידי חבר ועדת המעקב, אבי סלמון"
 
 
 @pytest.fixture(autouse=True)
