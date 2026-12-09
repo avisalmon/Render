@@ -32,17 +32,50 @@ breakdown by specialty, and without numbers per specialty the academic
 institutions cannot turn the need into programmes. Infrastructure is where
 it starts; the scope is the whole economy.
 
-### 1.3 Demand and supply, and Academia360
+### 1.3 Demand and supply, and Academia360 (Avi, 2026-12-09)
 
-industry is the demand side. [Academia360](../academia360/spec.md) already
-maps the academic side (the institutions, their programmes, their people).
-The two are meant to work together: demand found in industry is mapped onto
-the institutions that can supply it.
+industry and [Academia360](../academia360/spec.md) are one planning system
+in two parts, tightly coupled:
 
-They stay two apps. Under Rule 2 neither reads or writes the other's data
-directly; how industry knows about institutions (its own copy, an API
-between the two apps, or a shared reference) is an open question for
-chapter 2 and the data model.
+- **industry is the question:** the map of the professions and skills the
+  Israeli economy will need, how many, when, and how AI changes both.
+- **Academia360 is the answer:** what the institutions teach and produce
+  today (programs, fields, levels, students and graduates per year, how
+  graduates fare in work).
+- **The product is the gap and the plan:** where the answer falls short of
+  the question, by profession, level, year and institution, and what
+  training to plan in which institutions to close it.
+
+The join between the two is the mapping from a profession (and its level)
+to the study programs that train for it. That mapping is the heart of the
+coupling and has to be designed with care: Academia360's programs carry one
+of the 15 CBS fields of study, which is far coarser than a profession.
+
+How tight the coupling is in code is open (chapter 2): Rule 2 says an app
+never reads another app's data directly, so either industry reads
+Academia360 through its REST API (Rule 6 gives every app one), or Avi
+records an explicit exception.
+
+### 1.3b What the app holds (from the conversation of 2026-12-09)
+
+- **The economy as a tree, as deep as each branch needs:** sectors,
+  sub-sectors, programmes and projects (the metro is one leaf, modelled to
+  its activities; another branch may stop at a profession).
+- **One shared list of professions**, with levels and skills, that every
+  branch points into, so needs add up across the economy.
+- **Demand per profession per year** to a 10 to 15 year horizon, bottom-up
+  from projects or top-down from investment, each number in a scenario.
+- **Supply per profession per year:** the current workforce, inflows
+  (graduates, conversions, immigration) and outflows (retirement, leaving).
+- **AI impact per profession:** how exposed it is, and whether AI changes
+  how many people are needed (bending the demand curve, and flagging the
+  forecasts whose headcount assumption no longer holds) or what they must
+  know (a skill requirement: using AI well in the job, or building AI).
+- **Evidence on every fact:** source, date, confidence; conflicting sources
+  are both kept. The data is filled offline by deep research and loaded
+  after review.
+- **The result:** a map of the economy's professional needs and gaps, and a
+  plan for workforce and training across the institutions.
 
 ### 1.4 Who it is for, now and later
 
