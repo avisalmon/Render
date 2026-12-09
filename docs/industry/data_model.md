@@ -1,5 +1,8 @@
 # industry: Data model
 
+> **Section 13 added 2026-12-09** from spec chapters 3 to 5 (the harvest
+> machine, its tracking, the epics).
+>
 > **Status: approved by Avi, 2026-12-09.** Built on the answers in
 > [spec.md](spec.md) chapter 2, which his approval of this file approves
 > too. His decisions of the same day are built in: region is a dimension,
@@ -124,7 +127,7 @@ only reads.
 | **MetricKind** | The catalogue of what a finding can measure, so the same thing always has the same unit | key (e.g. `employed_count`, `demand_count`, `labour_key_per_billion`, `staffing_per_unit`, `investment_ils`, `graduates`, `retirement_rate`, `ai_exposure`), name (Hebrew and English), unit, applies to: profession / node / program / institution |
 | **Finding** | One claim from one source | source, metric kind, subject (any of: economy node, profession, level, skill, region, study field, Academia360 institution id, Academia360 program id), value, low, high, year from, year to, scenario as the source names it, locator (page, table, slide), short quote, status: `proposed` / `accepted` / `rejected` / `superseded`, superseded_by, preferred (one per subject, metric and year), preferred_reason, batch, recorded_by, actor_kind: `person` / `agent` / `import`, confidence (computed, never typed: see below) |
 | **ResearchTask** | A question with a scope, given to a research agent or a person | question, scope (node and/or profession), status: `open` / `running` / `returned` / `closed`, assigned to (`agent` or a person), opened_at, due |
-| **ResearchBatch** | What a task returned: a file of sourced findings, reviewed before it lands | task, file, status: `received` / `reviewed` / `landed` / `undone`, counts (findings, new sources), reviewed_by, landed_at, landed_by. Undoing a landing reverses exactly the rows it wrote (ChangeLog keeps the batch id) |
+| **ResearchBatch** | What a task returned: a file of sourced findings, checked before it lands (automatically, with a second reading; a person only when it fails, spec 3.3) | task, file, status: `received` / `checked` / `failed` / `landed` / `undone`, counts (findings, new sources), check results, second-reading pass rate, reviewed_by (when a person did), landed_at, landed_by. Undoing a landing reverses exactly the rows it wrote (ChangeLog keeps the batch id) |
 
 **Confidence** is computed from the source's tier, the finding's age, and
 whether other accepted findings on the same subject agree within a stated
@@ -367,3 +370,26 @@ Still open, none of them changes the structure:
    special tabulation to request from the statistics bureau, or to build
    from its public-use files; which of the two is a research task, not a
    structure question.
+
+---
+
+## 13. Added with spec chapters 3 to 5, 2026-12-09
+
+> Avi agreed the chapters and asked to go on without approving each step;
+> these follow from them.
+
+| Model | What it is | Main fields |
+| --- | --- | --- |
+| **Wave** | One stage of the harvest plan (spec 3.4) | name, goal, order, cell definition (which subjects and metric kinds, which years), exit criterion, status: `planned` / `running` / `complete`, completed_at |
+| **Cell** | One thing the analysis needs. Generated from waves and from what demand models declare, never typed; its state is a cache only the computation writes | wave (or demand model), subject, metric kind, years, state: `empty` / `not_found` / `judgement` / `one_source` / `confirmed` / `disputed`, newest finding's age, best tier |
+| **Feed** | A structured source pulled again on a cadence | source, what it fills (metric kinds, subjects), cadence, last pulled, next due, last result |
+| **HarvestRun** | One day's run of the harvest machine | started, finished, where (PC job or production feed), tasks taken, batches submitted and landed, cost, stop reason if it stopped |
+| **ReviewItem** | Something the machine leaves for a person (spec 3.3): a failed batch, a dispute in a top profession, a judgement, a domain expert's mark | kind, subject, batch or finding, opened_at, assigned to (admin or a domain expert by scope), status, resolution |
+| **Recommendation** | A training answer the analysis supports for a gap (IN-6) | gap (profession, level, region, scenario), kind of action, institution and field or Academia360 program, people per year, from year, reasoning (the chain), status |
+| **ManagedProgram** | A program taken up against a gap (IN-6); its yearly actuals come in as findings from the Academia360 pull. Absorbs `PlanAction` for real programs; `Plan` stays for the later plan builder | recommendation (optional), Academia360 institution and program id, target people per year, years, owner, status: `proposed` / `agreed` / `funded` / `running` / `done` / `dropped` |
+| **Edition** | A frozen set of results at a moment (IN-10) | date, note, compute run, made_by |
+| **Conversation**, **Message** | Asking the data (IN-8) | member, question, answer, the findings and results cited, cost, at |
+| **Follow** | A member follows a subject for alerts (IN-10) | member, profession, economy node or Academia360 institution id |
+
+`ResearchTask` gains: wave, channel (`feed` / `agent` / `expert`), the
+cells it targets, and `not_found` as an outcome.
