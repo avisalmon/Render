@@ -774,6 +774,10 @@ anything beyond their focus in a menu only he sees.
    committee's own sessions), and is a coming event public before it
    happens?
 3. **The institution page:** her sketch of what comes first.
+4. **The CHE's statistical tables** (students by degree per institution,
+   CBS figures): the CHE's terms grant no right of use, so may the site show
+   them in public with the source named, or only to the committee? See
+   [sources_teaching.md](sources_teaching.md).
 
 ### 7.5 The mail bot for the lead and the member (Epic J, moved up)
 
