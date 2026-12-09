@@ -79,8 +79,9 @@ def _main(client, path):
 
 def test_the_page_reads_in_avis_order_and_hides_the_status_from_the_public(client, world):
     main = _main(client, "/academia360/institutions/technion/")
-    order = ["מוסד אקדמי מוביל עולמי", "הטכניון נוסד בשנת 1912", "מה שחשוב לאקדמיה 360", "רב־תחומיות",
-             "דמות הבוגר של הטכניון", "מה לומדים כאן, וכמה", "הנדסת חשמל ומחשבים", "מחקר שבולט כאן", "פרס נובל",
+    # Q.3 (Avi, 2026-12-09): education first, so what they teach comes before what matters to Academia 360
+    order = ["מוסד אקדמי מוביל עולמי", "הטכניון נוסד בשנת 1912", "מה לומדים כאן, וכמה", "הנדסת חשמל ומחשבים",
+             "מה שחשוב לאקדמיה 360", "רב־תחומיות", "דמות הבוגר של הטכניון", "מחקר שבולט כאן", "פרס נובל",
              "אהרן צ׳חנובר", "הסיפור של הטכניון", "מצוינות מחקרית", "להשוות את הטכניון למוסד אחר"]
     positions = [main.index(x) for x in order]
     assert positions == sorted(positions), order

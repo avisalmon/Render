@@ -56,7 +56,7 @@ def _main(client, path):
 def test_the_home_page_tells_who_applied_and_who_did_not(client, world):
     main = _main(client, "/academia360/")
     who = main.split('id="who"', 1)[1].split("</section>", 1)[0]
-    assert "3 מוסדות מתוקצבים" in who and "2 מהם הגישו" in who and "1 בחרו שלא לגשת" in who
+    assert "3 מוסדות מתוקצבים" in who and "2 מהם שותפים בתכנית" in who and "וכולם" not in who
     huji = re.search(r'<a href="/academia360/institutions/huji/"([^>]*)>', who).group(1)
     assert "a360-out" in huji
     technion = re.search(r'<a href="/academia360/institutions/technion/"([^>]*)>', who).group(1)

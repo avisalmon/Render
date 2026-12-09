@@ -5,7 +5,7 @@
 <section class="a360-band">
   <div class="a360-wrap">
     <h1 class="a360-h1 a360-h1-page">המוסדות</h1>
-    <p class="a360-lede a360-mute a360-narrow">המוסדות להשכלה גבוהה, על המפה וברשימה, לפי סוג ואזור. כל שם פותח את עמוד המוסד. באפור: מוסדות שלא ניגשו למחזור הזה. <span class="a360-star" title="אינו מתוקצב על ידי ות״ת">*</span> מוסד שהמל״ג מכירה בו אך אינו מתוקצב על ידי ות״ת, ולכן אינו חלק מתכנית אקדמיה 360. אפשר גם <a href="{% url 'academia360:compare' %}">להשוות שניים או שלושה</a>.</p>
+    <p class="a360-lede a360-mute a360-narrow">המוסדות להשכלה גבוהה, על המפה וברשימה, לפי סוג ואזור. כל שם פותח את עמוד המוסד. כל המוסדות שות״ת מתקצבת שותפים בתכנית. <span class="a360-star" title="אינו מתוקצב על ידי ות״ת">*</span> באפור: מוסד שהמל״ג מכירה בו אך אינו מתוקצב על ידי ות״ת, ולכן אינו זכאי להשתתף בתכנית אקדמיה 360. אפשר גם <a href="{% url 'academia360:compare' %}">להשוות שניים או שלושה</a>.</p>
     <form method="get" class="a360-filter a360-filter-tools" role="search">
       <div class="a360-search">
         <label class="a360-select"><span class="a360-sr">אזור</span>
@@ -45,7 +45,7 @@
       {% if pins %}
       <div class="a360-map-col">
         <div id="a360-map" class="a360-map" role="region" aria-label="מפת המוסדות"></div>
-        <div class="a360-map-key a360-small a360-mute"><span><i style="background:#1E7C88"></i>אוניברסיטה</span><span><i style="background:#F6C21A"></i>מכללה אקדמית</span><span><i style="background:#EE6B67"></i>מכללה לחינוך</span><span><i style="background:#8FC457"></i>מכון מחקר</span><span><i style="background:#B7BABA"></i>לא ניגש</span></div>
+        <div class="a360-map-key a360-small a360-mute"><span><i style="background:#1E7C88"></i>אוניברסיטה</span><span><i style="background:#F6C21A"></i>מכללה אקדמית</span><span><i style="background:#EE6B67"></i>מכללה לחינוך</span><span><i style="background:#8FC457"></i>מכון מחקר</span><span><i style="background:#B7BABA"></i>לא מתוקצב</span></div>
       </div>
       {% endif %}
     </div>

@@ -24,6 +24,10 @@
 | **I.2 The recheck of every institution** | All 36 rechecked against public sources: corrections by row id, removals, more researchers (441 to 780), OpenAlex numbers in one central pass | LIVE 2026-11-28 10:25 (train T1128-101620; 9,183 rows replicated, 649 removed rows mirrored) |
 | **I.4 Institutions outside the program** | The 10 institutions the CHE recognizes and ות"ת does not budget (Reichman, Ono, Netanya, Sha'arei Mishpat, Law and Business, Peres, the Israel Academic College, Shalem, Schechter, and the College of Management already here), shown with a red asterisk in the list and a red tag and one sentence on their page; no category of their own (Avi). Home's "who takes part", its count and the door to join list budgeted institutions only | LIVE 2026-11-29 (train T1129-070148; data replicated, production = dev) |
 | **I.3 Formal sources for researchers** | Who works where confirmed from the university's official research portal (Pure, by OAI-PMH), the person's ORCID record, or a staff page on the institution's site; the page says which, with the link and date. Numbers from OpenAlex by exact ORCID | LIVE 2026-11-28 (train T1128-161555, production replicated and mirrored): 598 of 772 confirmed (portal 255, ORCID 225, staff page 118), numbers 557 to 618, 2 wrong-person profiles replaced |
+| **Q. The leads' frame** (spec ch. 7) | The banner names Avi as a member of the follow-up committee; the bar in the lead's order (360 / events and outputs / institutions / the committee), researchers and search stay, after institutions; every public page education first, research second; "not eligible, not budgeted" wording; every budgeted institution takes part (the lead wins) | planned, after J's setup or beside it |
+| **K. Events and outputs** (spec 7.2 #2-3) | The forum's calendar, past and coming; recordings, presentations and summaries attached to each, added by the committee or by the agent from the lead's mail | planned; data model §13 approved 2026-12-09 |
+| **L. Teaching data from official sources** (spec 7.2 #5-7) | Re-harvest every institution from the CBS, the CHE's site and its own site, teaching first (students, graduates, fields); graduates' employment from avodata (Ministry of Labor); official wins over old research rows | planned; avodata's terms checked first |
+| **M. Initiatives worth learning from** (spec 7.2 #8) | Institutions post or link what they did; browse by theme (practical experience first) | planned, after K and L; data model §13 |
 | I. Enrichment at scale | Agent runs as a routine, health view | planned |
 | J. Later | Mail bot, scheduler, English, open data | planned |
 
@@ -394,3 +398,22 @@ correct... find more interesting professors and researchers for each one."
 | --- | --- | --- | --- |
 | I.2 Recheck | applier + command, pilot, 21 agents, review and land per file, OpenAlex pass, sweep of old metrics and names | quoted corrections only, locked fields and other institutions out of reach; removal hides or deletes; logged under one run, dry run leaves nothing, a second run changes nothing; a move to a named unit before the wrong unit is removed | LIVE 2026-11-28 (T1128-101620); 4 tests |
 
+
+## After the leads' meeting (2026-12-08): Q, K, L, M
+
+The program's lead at the CHE and a fellow committee member now set the
+direction (spec chapter 7). Order (Avi, 2026-12-09; spec 7.6): the people step (C.3/C.7, live) and the two made committee members; Q (small, on existing data); J, the mail bot for the two of them; K (her first use of the site); L; M. F's reporting form
+waits for the committee's decision on the reporting standard (February);
+G gains the per-institution AI summary; J's mail bot for the lead comes
+after her two rounds of comments on [spec_for_leads_he.md](spec_for_leads_he.md).
+
+| Sprint | Content | Tests written first | Status |
+| --- | --- | --- | --- |
+| Q.1 Banner | "אתר פיילוט שנבנה על ידי חבר ועדת המעקב, אבי סלמון · אינו אתר רשמי של הממשלה, מל״ג/ות״ת, אינטל או כל מוסד"; the footer line to match | the banner test reads the new text on every page | built 2026-12-09 (the banner wraps to two lines on a phone; accepted) |
+| Q.2 The bar | 360 (the program) / events and outputs (a "coming soon" page until K) / institutions / researchers / search / the committee (members) or ניהול (admin) | each role sees its bar in that order; old URLs still answer | built 2026-12-09: "התכנית" is "360" in the bar and footer; events wait for K; also the people search at the top of ניהול (Avi could not find it one click deeper) |
+| Q.3 Education first | The institution page: name and status (committee) / one paragraph / what they teach and how many / what matters to Academia 360 / then research (prizes, researchers, centres), open, not hidden; the home page leads with the program's directions and teaching; the non-budgeted line says "not eligible, because not budgeted by ות״ת"; the six budgeted institutions marked as not applied are marked as taking part (logged, the lead as source) and the list's grey legend goes | the order of sections read from the page; the wording on a non-budgeted page and the list; no budgeted institution greyed | built 2026-12-09 (`tests/test_academia360_q.py`, 8; migration 0011 makes every active budgeted institution take part, logged); the lead's sketches may change it |
+| J.1 The bot for the lead and the member | Spec 7.5: a scheduled task beside matazim-mail, its own clone and lock, allow-list of the two addresses, subject "אקדמיה 360"/"academia360", label by id, reply as "הבוט של אבי" cc Avi, notice "אקדמיה 360: בוצע"; first mail the Hebrew spec | a dry run on a test mail from Avi's own address added to the allow-list for the test only; the check stage answers NONE with no mail; the label lands only after the reply | set up 2026-12-09: task academia360-mail, welcome mail and the meeting summary sent to both |
+| K.1-K.n | Spec once §13 is approved | | planned |
+| L.0 Sources | Read the CBS, CHE and avodata sites and their terms; list what each gives per institution, by year; the harvest plan per source, the interface before scraping (mistake 96) | | planned |
+| L.1-L.n | Spec after L.0 | | planned |
+| M.1-M.n | Spec after K and L, and after the institutions are asked | | planned |

@@ -78,7 +78,7 @@
     <div class="a360-head-row">
       <div class="a360-narrow">
         <h2 class="a360-h2">מי משתתף</h2>
-        <p class="a360-lede a360-mute">{{ count }} מוסדות מתוקצבים. {{ applied }} מהם הגישו תכנית ארבע־שנתית במחזור תשפ״ה{% if not_applied %}, {{ not_applied }} בחרו שלא לגשת למחזור הזה{% endif %}. כל שם פותח את עמוד המוסד: מה הוא, מה הוא מלמד, מי חוקר בו, ומה פרסם על התכנית שלו.</p>
+        <p class="a360-lede a360-mute">{{ count }} מוסדות מתוקצבים{% if not_applied %}. {{ applied }} מהם שותפים בתכנית{% else %}, וכולם שותפים בתכנית{% endif %}. כל שם פותח את עמוד המוסד: מה הוא מלמד וכמה לומדים בו, מי חוקר בו, ומה פרסם על התכנית שלו.</p>
       </div>
       <a href="{% url 'academia360:institutions' %}" class="a360-pill a360-pill-line">כל המוסדות</a>
     </div>

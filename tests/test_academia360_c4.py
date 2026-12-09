@@ -177,7 +177,7 @@ def test_every_form_of_the_room_does_its_act(client, world):
 def test_the_overview_reads_the_seed(client, world):
     _in(client, world["avi"])
     html = client.get("/academia360/manage/").content.decode()
-    assert "4 אנשים עם תפקיד: 1 מנהלים, 2 חברי ועדה (1 יו״ר), 1 מובילים ב־1 מוסדות. 2 מתוך 3 המוסדות הגישו" in html
+    assert "4 אנשים עם תפקיד: 1 מנהלים, 2 חברי ועדה (1 יו״ר), 1 מובילים ב־1 מוסדות. 2 מתוך 3 המוסדות שותפים בתכנית" in html
     waiting = html.split("מה מחכה למישהו", 1)[1].split("המוסדות בתכנית", 1)[0]
     rows = waiting.split('class="a360-row"')[1:5]
     assert [r.split('class="a360-num">', 1)[1][0] for r in rows] == ["1", "1", "1", "0"]

@@ -7,6 +7,12 @@
 > learned. Process: [building_an_app.md](../building_an_app.md). Nothing
 > ships without Avi's word; shipping is the release train.
 
+> **Frozen draft (Avi, 2026-12-06).** Avi decided to make the escape rooms
+> directly on GitHub instead of this app. The app stays as it is: what is
+> live stays live, B.6.6 and B.6.7 stay committed on local main and are not
+> shipped, nothing is removed and nothing new is built. No chat continues
+> this backlog, ships it or points anyone to it without his word.
+
 | Sprint | What it delivers | Spec | Status |
 | --- | --- | --- | --- |
 | **B.1** Skeleton and the first flagship | The `breakout` Django app with every model from the data model and its migrations; Profile on first visit; own base template, header, footer, sign-in in the app's look; DRF CRUD API for every model with the permissions of chapter 10; the library (cards, filters, client-side search) and the read-only experience page; the seed command with "המחשב שנכבה" written in full; the portal registry sweep; `docs/breakout/dashboard.html` | 2, 3, 10, 11 | **built in dev 2026-11-26** (53 tests: `tests/test_breakout_b1.py`, `tests/test_breakout_screens.py`; PM-101) |

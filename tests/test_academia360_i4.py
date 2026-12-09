@@ -45,9 +45,9 @@ def test_the_list_marks_an_unbudgeted_institution_with_a_red_asterisk_and_says_w
 def test_the_institution_page_says_it_is_outside_the_program(client, world):
     html = client.get(reverse("academia360:institution", args=["reichman-university"])).content.decode()
     assert "a360-tag-red" in html and "לא מתוקצב על ידי ות״ת" in html
-    assert "אינו חלק מתכנית אקדמיה 360" in html
+    assert "אינו זכאי להשתתף בתכנית אקדמיה 360" in html
     tech = client.get(reverse("academia360:institution", args=["technion"])).content.decode()
-    assert "a360-tag-red" not in tech and "אינו חלק מתכנית אקדמיה 360" not in tech
+    assert "a360-tag-red" not in tech and "אינו זכאי להשתתף" not in tech
 
 
 def test_who_takes_part_and_the_door_count_only_budgeted_institutions(client, world):
