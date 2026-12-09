@@ -257,3 +257,34 @@ app, not guessed.
    let the committee side extract?
 6. **One `Decision` per submission** or one per participation (the whole
    application)?
+
+## 13. Proposed after the leads' meeting (2026-12-08), awaiting Avi's approval
+
+From spec chapter 7. Nothing here is built until Avi approves it.
+
+**Events and outputs (Epic K).**
+
+| Model | What it is | Main fields |
+| --- | --- | --- |
+| **ForumEvent** | A meeting of the forum, a conference, a committee session or another event of the program, past or coming | program, title, kind: `forum` / `conference` / `committee` / `other`, starts at, ends at (optional), place (text, optional), online link (optional), description (markdown), circle (public / institution / committee), published |
+| **EventMaterial** | An output attached to an event: a recording, a presentation, a summary, a link | event, kind: `recording` / `presentation` / `summary` / `link` / `other`, title, file (private storage) or url, note, order, circle (defaults to the event's, never wider), added by, added at |
+
+**Initiatives worth learning from (Epic M).**
+
+| Model | What it is | Main fields |
+| --- | --- | --- |
+| **Initiative** | Something an institution did, often because of Academia 360, that others can learn from: a new curriculum, a model of practical experience, a programme | institution, title, theme: `practical_experience` / `curriculum` / `teaching` / `community` / `other`, summary (markdown), url, criteria (many, the five), contact (optional, shown only if the institution says so), state: `draft` / `waiting` / `published` / `hidden`, posted by (a leader of that institution, or the committee for them), published at, circle |
+
+**Teaching data from official sources (Epic L).** Most fits what exists:
+totals, students by level, graduates go in `InstitutionMetric` with the
+source (`cbs`, `che`, `institution`, `avodata`) and its url and date;
+fields taught go in `StudyProgram` with the CBS field. One new model, only
+if avodata publishes by institution:
+
+| Model | What it is | Main fields |
+| --- | --- | --- |
+| **GraduateOutcome** | How the graduates of a field at an institution fare in work | institution, CBS field, degree level, graduation cohort, years after, employed share, median monthly wage, sample size, source (`avodata` / `cbs`), source url, as of |
+
+**The forum's audience** (spec 7.4.2) may add one role, `community`
+(approved by the admin, sees the community circle). Decided with the lead's
+answer, not before.

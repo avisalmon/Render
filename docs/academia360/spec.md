@@ -685,3 +685,81 @@ chat the day it lands:
   deep-research per institution, imports, verification flags, the health
   view.
 - **J. Later.** The mail bot, the scheduler, English, open data.
+
+---
+
+## 7. The program's leads take it over (meeting of 2026-12-08)
+
+On 2026-12-08 Avi showed the site to the program's lead at the CHE and to a
+fellow member of the follow-up committee, recorded with their consent. The
+transcript is in Avi's mail; its substance is here, without names, because
+this repo is public. **From this meeting the two of them define the site's
+direction (Avi: "what you two define is where it goes").** Avi keeps
+anything beyond their focus in a menu only he sees.
+
+### 7.1 What they confirmed, as built
+
+- **Three kinds of people** (2.2): the public, who see only public material
+  even when signed in; the committee, who see everything; an institution's
+  program leader, who sees their own submissions, their status and the
+  letter to them, and nothing of other institutions or of the committee's
+  discussion. Signing up changes nothing until Avi marks a person.
+- **The committee room** closed to everyone else.
+- **Budgeted and not budgeted** (I.4): all of Israel's institutions on the
+  map and list, the ones outside ות״ת's budget marked; Avi wants them in the
+  conversation. Wording asked for: not "did not apply" but "not eligible,
+  because not budgeted by ות״ת".
+- **The pilot banner** (4.10), and that the site is a temporary tool until an
+  official body (ות״ת / מל״ג) takes it over as is, with its own domain.
+
+### 7.2 What they asked for, and where it lands
+
+| # | Request | Where it lands | State |
+| --- | --- | --- | --- |
+| 1 | The banner names Avi as a member of the follow-up committee: "אתר פיילוט שנבנה על ידי חבר ועדת המעקב, אבי סלמון" | 4.10, sprint Q.1 | planned |
+| 2 | **The first use: publish the forum's outputs**: recordings, presentations, summaries of meetings and conferences, sent by the program's lead and continuing | new Epic K | data model to approve (data_model §13) |
+| 3 | **A calendar of conferences and events**, past and coming, the outputs attached to each | Epic K | data model to approve |
+| 4 | The bar in this order: **360** (the program, its goals) / **events and outputs** / **institutions** (a card per institution: general information plus what it chose to publish) / **the committee's area** (submissions, response letters, reports) | sprint Q.2 | planned |
+| 5 | **Institution pages about teaching, not research**: students, graduates, the fields it teaches, in general terms; the first-degree focus of the program (the second member: start with the bachelor's degree) | sprint Q.3 now (order of the page), Epic L (the data) | planned |
+| 6 | **Graduates' employment** from **avodata** (the Ministry of Labor's site, avodata.labor.gov.il), and the CBS (למ"ס) | Epic L | planned; the site's terms and its data are checked first |
+| 7 | **Institution data rests on the CBS, the CHE's site and the institutions' own sites**: a re-harvest of every institution by those sources, written into the work plan (Avi said so for the recording) | Epic L, replaces the earlier deep-research facts where they disagree | planned |
+| 8 | **Initiatives worth learning from**: each institution posts or links what it did because of Academia 360 (a new curriculum, a new kind of practical experience, התנסויות), so others learn and make contact. The lead: a second stage, after the institutions are asked; the member: start talking to them toward the second report | Epic M | data model to approve; built after K and L |
+| 9 | **Structured reporting**: institutions fill numbers and links in the site beside their report, once the committee settles the reporting standard (on the agenda for the February meeting) | Epic F, its form waits for that decision | waiting for the committee |
+| 10 | **An AI summary per institution in the committee's area**: where it stands against everything | Epic G | planned |
+| 11 | **Avi's promise of the process**: a spec in plain Hebrew to the lead right away; she comments (in writing or a recording) in about two rounds; from then on she writes mails and a bot does the work (4.11, as for מט״צים) | [spec_for_leads_he.md](spec_for_leads_he.md); Epic J's mail bot moves up, after the two rounds | the spec is written; the bot after |
+| 12 | The lead may send sketches of how pages should look (paper, PowerPoint, WhatsApp) | input to Q.3 and K | waiting for her |
+
+### 7.3 What it changes in the existing plan
+
+- **The public site gets narrower.** Researchers and the research part of
+  the institution page leave the public bar and the top of the page; they
+  stay in the database and on Avi's own menu (the "secret menu"), and the
+  research story stays folded at the bottom of an institution's page or
+  moves to Avi's menu, as he decides (open question 7.4.1).
+- **The earlier research data is not the base.** The deep-research and
+  OpenAlex work of I.1 to I.4 stays as it is, but the facts the public sees
+  about an institution come, from Epic L on, from the CBS, the CHE and the
+  institution's own site, each with its source and date. Where they
+  disagree, the official source wins and the old row is hidden, not merged.
+- **Who sees the forum's outputs** is a new question: the lead wants them
+  "among the relevant people, not public".
+
+### 7.4 Open questions
+
+1. **Researchers** (for Avi): out of the public bar into Avi's own menu,
+   with the researcher pages closed to the public; or out of the bar but
+   still public by link? Recommendation: out of the bar, pages kept public
+   by link (nothing private in them), research folded at the bottom of the
+   institution page.
+2. **The forum's outputs, who sees them** (for the lead): the committee and
+   the institutions' program leaders (the "institution" circle widened to
+   every leader), or everyone signed in that Avi approved as part of the
+   community (a new role), or the public?
+3. **"Did not apply"** (for the lead): our data marks six budgeted
+   institutions as not having applied in round one (the Hebrew University,
+   Oranim, Kaye, Orot Israel, Gordon, David Yellin). She said every budgeted
+   institution takes part. Which is right today, and should the public list
+   show who applied at all (4.1 already hides it on the institution page)?
+4. **Events** (for the lead): which events count (the forum's meetings,
+   conferences, the committee's own sessions), and is a coming event public
+   before it happens?
