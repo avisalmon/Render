@@ -170,7 +170,7 @@ trustworthy:
 
 ## 2. Proposed answers: the basis of the data structure
 
-> **Status: proposed by Claude 2026-12-09; built into [data_model.md](data_model.md) on Avi's word the same day. Approving the data model approves these.**
+> **Status: approved by Avi 2026-12-09, with the data model ([data_model.md](data_model.md)).**
 > Once approved, these become the frame of [data_model.md](data_model.md).
 > Settled already: the scope (the whole economy), the coupling with
 > Academia360 (question and answer, the goal is planning), the AI layer

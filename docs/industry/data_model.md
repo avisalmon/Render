@@ -1,13 +1,15 @@
 # industry: Data model
 
-> **Status: draft in Avi's review, 2026-12-09.** Built on the proposed
-> answers in [spec.md](spec.md) chapter 2. Avi's first answers (same day)
-> are built in: region is a dimension, the unit is the person-year, two
-> roles (admin, domain expert), private figures stay in the production
-> database, flags start at 15 percent and five years. A self-review added
-> the sector scope of supply and the gap (sections 5 and 7). Still waiting
-> for his approval of the whole; the full spec waits for it
-> ([building_an_app.md](../building_an_app.md), kickoff step 3).
+> **Status: approved by Avi, 2026-12-09.** Built on the answers in
+> [spec.md](spec.md) chapter 2, which his approval of this file approves
+> too. His decisions of the same day are built in: region is a dimension,
+> the unit is the person-year, two roles (admin, domain expert), private
+> figures stay in the production database, flags start at 15 percent and
+> five years. The last addition before approval, on his question "how can
+> we do it better": graduates reach professions through a measured
+> field-to-occupation matrix and licence counts, not a guessed share
+> (section 5). Next: the full spec ([building_an_app.md](../building_an_app.md),
+> kickoff step 4).
 
 Eight things shape everything here:
 
@@ -57,7 +59,7 @@ Eight things shape everything here:
 Source ──* Finding ──> MetricKind
 ResearchTask ──* ResearchBatch ──* Finding
 
-Profession (tree: ISCO-08, then ours)   Level   Region   Skill ──* ProfessionSkill
+Profession (tree: ISCO-08, then ours)   Level   Region   StudyField   Skill ──* ProfessionSkill
 EconomyNode (tree: ISIC, then ours)
 
 EconomyNode ──* DemandModel ──* DriverSeries ──* DriverValue
@@ -71,7 +73,8 @@ Profession ──* AiEffect (headcount, per scenario and year)
 Profession ──* AiSkillNeed (AI literacy / AI in the profession / building AI)
 
 Profession ──* SupplyStock, FlowRate
-ProgramMapping: Academia360 program ──> Profession, Level
+StudyField ──* (findings: field-to-occupation shares) ──> Profession
+ProgramMapping: Academia360 program ──> StudyField, and optionally ──> Profession
 
 ComputeRun ──* DemandResult, SupplyResult, GapResult, Flag
 Plan ──* PlanAction ──> Profession, Level, Academia360 institution / program
@@ -119,7 +122,7 @@ only reads.
 | --- | --- | --- |
 | **Source** | Every document, dataset, index, interview or API, registered once | kind: `official_statistics` / `ministry` / `regulator` / `consultant` / `academic` / `international_index` / `company` / `interview` / `academia360` / `our_research`; title, publisher, published_on, url, private file (kept off the public repo), language, tier: `A` (official statistics, audited) / `B` (ministry, regulator, peer reviewed) / `C` (consultant, company, index) / `D` (interview, our estimate); visibility: `private` / `members` / `public`; notes |
 | **MetricKind** | The catalogue of what a finding can measure, so the same thing always has the same unit | key (e.g. `employed_count`, `demand_count`, `labour_key_per_billion`, `staffing_per_unit`, `investment_ils`, `graduates`, `retirement_rate`, `ai_exposure`), name (Hebrew and English), unit, applies to: profession / node / program / institution |
-| **Finding** | One claim from one source | source, metric kind, subject (any of: economy node, profession, level, skill, region, Academia360 institution id, Academia360 program id), value, low, high, year from, year to, scenario as the source names it, locator (page, table, slide), short quote, status: `proposed` / `accepted` / `rejected` / `superseded`, superseded_by, preferred (one per subject, metric and year), preferred_reason, batch, recorded_by, actor_kind: `person` / `agent` / `import`, confidence (computed, never typed: see below) |
+| **Finding** | One claim from one source | source, metric kind, subject (any of: economy node, profession, level, skill, region, study field, Academia360 institution id, Academia360 program id), value, low, high, year from, year to, scenario as the source names it, locator (page, table, slide), short quote, status: `proposed` / `accepted` / `rejected` / `superseded`, superseded_by, preferred (one per subject, metric and year), preferred_reason, batch, recorded_by, actor_kind: `person` / `agent` / `import`, confidence (computed, never typed: see below) |
 | **ResearchTask** | A question with a scope, given to a research agent or a person | question, scope (node and/or profession), status: `open` / `running` / `returned` / `closed`, assigned to (`agent` or a person), opened_at, due |
 | **ResearchBatch** | What a task returned: a file of sourced findings, reviewed before it lands | task, file, status: `received` / `reviewed` / `landed` / `undone`, counts (findings, new sources), reviewed_by, landed_at, landed_by. Undoing a landing reverses exactly the rows it wrote (ChangeLog keeps the batch id) |
 
@@ -140,6 +143,7 @@ is empty.
 | **Profession** | One tree. The top four levels are ISCO-08 (major, sub-major, minor and unit groups), imported. Our finer professions hang below a unit group | parent, code (ISCO code, or the unit group's code plus a suffix for ours, e.g. `2142.03`), origin: `isco` / `ours`, depth, name (Hebrew and English), description, licensed (and the regulator) |
 | **Level** | The training level, its own dimension: a nurse at bachelor's and at master's is one profession at two levels | key: `worker` / `technician` / `practical_engineer` (הנדסאי) / `bachelor` / `master` / `doctorate` (more can be added), name, order |
 | **Region** | Where. The Central Bureau of Statistics' districts, imported, so the bureau's regional figures attach; finer areas can be added below a district | parent, code, name (Hebrew and English) |
+| **StudyField** | The field of study, the bridge between academia and work. The 15 fields of the statistics bureau that Academia360 uses, each with its international code (ISCED-F, the classification the labour force survey and the OECD use for field of study) | code, ISCED-F code, name (Hebrew and English) |
 | **Skill** | A catalogue of skills, AI skills first among them | name (Hebrew and English), kind: `ai` / `technical` / `professional` / `general`, ai level 1 to 3 when kind is `ai` |
 | **ProfessionSkill** | A profession needs a skill | profession, level (optional), skill, importance: `core` / `useful`, from year, finding |
 | **EconomyNode** | One tree for the whole economy. The top levels are ISIC Rev. 4 (section, division, group, class), imported. Our nodes grow below | parent, code, origin: `isic` / `ours`, kind: `section` / `division` / `group` / `class` / `sub_sector` / `program` / `project` / `phase` / `activity`, name (Hebrew and English), description, region (optional: where a project or a plant is), years (for projects and phases: start and end) |
@@ -191,15 +195,38 @@ Either scope can also carry a region.
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **SupplyStock** | How many work in a profession and level in a base year | profession, level, economy node (empty: the whole economy), region (empty: the whole country), year, heads, person-years, finding |
-| **FlowRate** | A yearly flow in or out | profession, level, economy node (optional), region (optional), direction: `in` / `out`, kind: `graduates` / `conversion` / `immigration` / `returners` / `retirement` / `leaving_profession` / `emigration`, value, unit: `people_per_year` / `share_of_stock` / `share_from_other_sectors`, years from and to, finding (or judgement) |
-| **ProgramMapping** | Which Academia360 programs train for which profession and level, and what share of their graduates enter it. Owned by industry | Academia360 program id, Academia360 institution id, program name as read (for display only), profession, level, share entering, finding (or judgement), note |
+| **FlowRate** | A yearly flow in or out | profession, level, economy node (optional), region (optional), direction: `in` / `out`, kind: `graduates` / `licences` / `conversion` / `immigration` / `returners` / `retirement` / `leaving_profession` / `emigration`, value, unit: `people_per_year` / `share_of_stock` / `share_from_other_sectors`, years from and to, finding (or judgement) |
+| **ProgramMapping** | Ties an Academia360 program to its study field, and, where the program is narrower than its field (a nursing program, a civil engineering program), straight to a profession with its own share. Owned by industry | Academia360 program id, Academia360 institution id, program name as read (for display only), study field, profession (optional), level, share entering (optional, overrides the field's shares), basis: `field_matrix` / `program_outcome` / `judgement`, finding, note |
 
-Graduates for the `graduates` flow come from Academia360 through the
-mapping: each pull of Academia360's API lands as findings (source kind
-`academia360`, metric `graduates`, per program and year), and the
-computation multiplies them by the mapping's share. Their region is the
-institution's, read from Academia360. Practical-engineering
-colleges, which are not in Academia360, come in as ordinary findings.
+**How graduates become professionals: measured, in three tiers.** The
+share of graduates who enter a profession is the weakest number in the
+structure if it is guessed, so it is not guessed where it can be measured:
+
+1. **Licensed professions: count the licences.** Where a licence is
+   needed to work (doctors, nurses, pharmacists, lawyers, accountants,
+   registered engineers, teachers), the licences issued each year are the
+   inflow itself, a `FlowRate` of kind `licences`, from the licensing
+   body's figures. No share is needed, and graduates from abroad are
+   counted too.
+2. **Everyone else: the field-to-occupation matrix.** The labour force
+   survey records each person's field of study and occupation, so the
+   statistics bureau can tabulate, for graduates of each field and level,
+   the share working in each occupation ([the Bank of Israel's study](https://boi.org.il/en/economic-roles/research-and-publications/discussion-paper-series-research-department/over-education-and-mismatch-between-occupation-and-major-subject-among-university-and-college-graduates/) of
+   field-occupation mismatch, which found about 40 percent of graduates
+   working outside their field, is built on such data). These shares are
+   findings with metric `field_to_occupation_share`, subject a study field,
+   a level and a profession. A program inherits its field's shares unless
+   it has its own.
+3. **Program-specific outcomes**, where they exist (Academia360's graduate
+   outcomes as they are added), override the field's shares for that
+   program, with basis `program_outcome`.
+
+Judgement is the last resort, flagged as everywhere else. The computation
+then multiplies Academia360's graduates per program and year (each pull
+landed as findings, source kind `academia360`) by the shares, with a lag
+for the years between graduation and work, and places them in the
+institution's region. Practical-engineering colleges, which are not in
+Academia360, come in as ordinary findings by field.
 
 ---
 
@@ -252,6 +279,10 @@ Flag kinds, the checks that keep the analysis healthy:
 - `double_count`: overlapping primary models (section 4);
 - `check_disagrees`: a primary and its check model apart beyond the
   tolerance;
+- `shares_exceed_one`: a study field's shares across professions add up to
+  more than all its graduates;
+- `double_inflow`: a licensed profession counted both by licences and by
+  graduates;
 - `unmapped_supply`: a profession with demand and no supply stock or no
   mapped programs;
 - `empty_coverage`: a node with no primary demand model;
@@ -322,7 +353,7 @@ Decided by Avi, 2026-12-09:
    repo.
 5. **Flags** start at 15 percent and five years.
 
-Still open, none of them blocks the approval:
+Still open, none of them changes the structure:
 
 1. **Which regions.** I propose the statistics bureau's districts, because
    its figures come that way. A different cut (for example the periphery
@@ -331,7 +362,8 @@ Still open, none of them blocks the approval:
    end to end on real data (the transport report: source, findings, model,
    result, sector gap, flags), before any second sector. It tests the
    whole structure on something we can check against a published answer.
-3. **Graduates to professions.** The share of a program's graduates who
-   enter a profession is the weakest number in the whole structure; there
-   is rarely a published source. It will start as judgement by field and
-   improve with the graduate outcomes Academia360 is adding.
+3. **Graduates to professions** is answered in section 5: licences, then
+   the field-to-occupation matrix, then program outcomes. The matrix is a
+   special tabulation to request from the statistics bureau, or to build
+   from its public-use files; which of the two is a research task, not a
+   structure question.
