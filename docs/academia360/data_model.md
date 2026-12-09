@@ -258,9 +258,9 @@ app, not guessed.
 6. **One `Decision` per submission** or one per participation (the whole
    application)?
 
-## 13. Proposed after the leads' meeting (2026-12-08), awaiting Avi's approval
+## 13. Added after the leads' meeting (2026-12-08), approved by Avi 2026-12-09
 
-From spec chapter 7. Nothing here is built until Avi approves it.
+From spec chapter 7.
 
 **Events and outputs (Epic K).**
 
