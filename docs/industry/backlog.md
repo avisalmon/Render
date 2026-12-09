@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | Interview | done 2026-12-08 |
 | 2 | Thin intro spec ([spec.md](spec.md) ch. 1), rewritten as the top-level solution | done 2026-12-09 |
-| 3 | Data model ([data_model.md](data_model.md)), Avi approves | open |
+| 3 | Data model ([data_model.md](data_model.md)), Avi approves | draft written 2026-12-09, in Avi's review |
 | 4 | Full spec, high-level chapters | waiting for 3 |
 | 4b | Design directions, Avi chooses | waiting for 4 |
 | 5 | Backlog and sprints | waiting for 4b |
