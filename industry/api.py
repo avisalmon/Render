@@ -472,3 +472,21 @@ def question_answer(request, pk):
     if q is None:
         return Response({"error": "no such open question"}, status=409)
     return Response({"question": q.pk, "status": q.status}, status=201)
+
+
+@api_view(["GET", "POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def a360_pull(request):
+    """IN-11.1: GET says which Academia360 routes to read and when the last
+    pull landed; POST lands what the PC read ({route: rows})."""
+    from . import a360
+    if request.method == "GET":
+        last = models.A360Institution.objects.order_by("-pulled_at").values_list("pulled_at", flat=True).first()
+        return Response({"routes": list(a360.ROUTES), "last": last})
+    if not isinstance(request.data, dict):
+        return Response({"error": "a pull is a JSON object of routes"}, status=400)
+    return Response(a360.land(request.data), status=201)
+
+
+router.register("a360-institutions", _readonly(models.A360Institution, "name_he"), basename="a360-institutions")

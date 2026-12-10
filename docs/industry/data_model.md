@@ -458,3 +458,26 @@ or sources it rests on), sureness (high, medium, low), uncovered (the data
 does not cover it; then `task` points to the research task it became), the
 page link for the mail, and tries. The site never answers: the PC takes the
 question with a context and lands the answer (spec 3.3, 5.9).
+
+## 18. Academia360 read through its API (IN-11.1, IN-5.1)
+
+| Class | Purpose | Main fields |
+|---|---|---|
+| **A360Institution** | What industry keeps of an Academia360 institution: a copy for names and the region, overwritten by every pull. Academia360 stays the owner | a360_id (unique), slug, name_he, short_name_he, name_en, kind, city, region (Region, from Academia360's region key), active, pulled_at |
+
+How a pull lands (`industry/a360.py`):
+
+- The PC's harvester reads Academia360's public routes (institutions,
+  study programs, program counts, academic years) once a day and posts them
+  to `POST /industry/api/harvest/a360/`. Rule 2 holds: no import of
+  Academia360's code or tables.
+- Each study program becomes a `ProgramMapping` to its study field
+  (profession empty, basis `field_matrix`), keyed by the program's id. A
+  mapping straight to a profession is industry's own and a pull never
+  touches it.
+- Each program's graduates in a year become one accepted finding of metric
+  `graduates` from one source of kind `academia360` (tier B, members),
+  year = the academic year's end. The same payload twice changes nothing.
+- The computation now spreads a field-level mapping's graduates over the
+  field-to-occupation matrix (at the program's level, or a matrix row with
+  no level); a profession the program is mapped to itself wins.

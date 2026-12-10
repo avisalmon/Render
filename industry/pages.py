@@ -341,3 +341,108 @@ def ai_page(user, year):
             "skills": [{"level": lv, "name": n, "people": round(skills.get(lv, 0))}
                        for lv, n in [(1, "אוריינות AI"), (2, "AI בתוך המקצוע"), (3, "בניית AI")]],
             "run": run}
+
+
+# ---------------------------------------------------------------- IN-5
+
+KINDS_HE = {"university": "אוניברסיטאות", "academic_college": "מכללות אקדמיות", "teacher_training": "מכללות לחינוך",
+            "research_institute": "מכוני מחקר"}
+
+
+def _graduates_by_program():
+    """{a360 program id: (year, graduates)}: the newest accepted count."""
+    out = {}
+    for f in (Finding.objects.filter(metric__key="graduates", status=Finding.ACCEPTED).exclude(a360_program="")
+              .order_by("year_from")):
+        out[f.a360_program] = (f.year_from, f.value)
+    return out
+
+
+def institutions():
+    from .models import A360Institution, ProgramMapping
+    grads = _graduates_by_program()
+    progs = defaultdict(list)
+    for m in ProgramMapping.objects.filter(profession=None).exclude(a360_institution=""):
+        progs[m.a360_institution].append(m.a360_program)
+    groups = defaultdict(list)
+    for i in A360Institution.objects.filter(active=True).select_related("region"):
+        ids = progs.get(i.a360_id, [])
+        g = [grads[p][1] for p in ids if p in grads]
+        groups[i.kind].append({"inst": i, "programs": len(ids), "graduates": round(sum(g)) if g else None})
+    order = list(KINDS_HE)
+    return [{"kind": k, "label": KINDS_HE.get(k, k or "אחר"), "items": v}
+            for k, v in sorted(groups.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99)]
+
+
+def institution_page(inst, user, year):
+    """The economy seen from one institution (spec 5.6): its programs by
+    field with their graduates, the professions those fields lead to with
+    the gap in each, the shortages it feeds, the AI skill levels its
+    graduates will need, and its region's gaps."""
+    from .models import AiSkillNeed, ProgramMapping
+    run, scen = latest_run(), baseline()
+    grads = _graduates_by_program()
+    maps = list(ProgramMapping.objects.filter(a360_institution=inst.a360_id, profession=None)
+                .select_related("study_field", "level").order_by("study_field__code", "program_name"))
+    fields = {}
+    for m in maps:
+        row = fields.setdefault(m.study_field_id, {"field": m.study_field, "programs": [], "graduates": 0.0,
+                                                  "counted": 0})
+        g = grads.get(m.a360_program)
+        row["programs"].append({"name": m.program_name, "level": m.level, "graduates": round(g[1]) if g else None,
+                                "year": g[0] if g else None})
+        if g:
+            row["graduates"] += g[1]
+            row["counted"] += 1
+    field_rows = sorted(fields.values(), key=lambda r: (-r["graduates"], r["field"].code))
+    for r in field_rows:
+        r["graduates"] = round(r["graduates"]) if r["counted"] else None
+
+    # where its fields lead: the field-to-occupation matrix, each share times the field's graduates here
+    enter = defaultdict(lambda: {"people": 0.0, "fields": set(), "share": 0.0})
+    for f in Finding.objects.filter(metric__key="field_to_occupation_share", status=Finding.ACCEPTED,
+                                    study_field_id__in=list(fields)).select_related("profession", "study_field"):
+        if f.profession_id is None:
+            continue
+        e = enter[f.profession_id]
+        e["prof"] = f.profession
+        e["fields"].add(f.study_field.name_he)
+        e["share"] = max(e["share"], f.value)
+        e["people"] += (fields[f.study_field_id]["graduates"] or 0) * f.value
+    gaps = {}
+    if run and scen and enter:
+        for pid, g in (GapResult.objects.filter(run=run, scenario=scen, year=year, node=None, region=None,
+                                                profession_id__in=list(enter)).values_list("profession", "gap")):
+            gaps[pid] = g
+    professions = []
+    for pid, e in enter.items():
+        professions.append({"code": e["prof"].code, "name": e["prof"].name_he or e["prof"].name_en,
+                            "people": round(e["people"]) if e["people"] else None, "share": e["share"],
+                            "fields": sorted(e["fields"]), "gap": round(gaps[pid]) if pid in gaps else None})
+    professions.sort(key=lambda p: (-(p["people"] or 0), -p["share"]))
+    shortages = sorted([p for p in professions if (p["gap"] or 0) > 0], key=lambda p: -p["gap"])
+
+    ai = defaultdict(float)
+    weight = {pid: e["people"] for pid, e in enter.items() if e["people"]}
+    if weight:
+        best = {}
+        for n in AiSkillNeed.objects.filter(profession_id__in=list(weight)):
+            k = (n.profession_id, n.ai_level)
+            if k not in best or abs(n.year - year) < abs(best[k].year - year):
+                best[k] = n
+        for (pid, lv), n in best.items():
+            ai[lv] += weight[pid] * n.share
+    total_w = sum(weight.values()) or None
+    ai_rows = [{"level": lv, "people": round(v), "pct": round(100 * v / total_w) if total_w else None}
+               for lv, v in sorted(ai.items())]
+
+    region_gaps = []
+    if run and scen and inst.region_id:
+        region_gaps = list(GapResult.objects.filter(run=run, scenario=scen, year=year, region=inst.region,
+                                                    node=None, gap__gt=0)
+                           .select_related("profession").order_by("-gap")[:10])
+    return {"inst": inst, "year": year, "years": YEARS, "fields": field_rows, "programs": len(maps),
+            "graduates": sum(r["graduates"] or 0 for r in field_rows) or None,
+            "professions": professions[:30], "shortages": shortages[:15], "ai": ai_rows,
+            "region_gaps": region_gaps, "run": run,
+            "evidence": evidence(user, a360_institution=inst.a360_id)}
