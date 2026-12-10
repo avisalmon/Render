@@ -409,8 +409,9 @@ def programs(request):
         P.refresh(run, scen)
     rows = P.national(scen) if scen else []
     start, first_entry, cohorts = P.timing(P.TARGET_YEAR)
+    show_all = request.GET.get("all") == "1"
     return render(request, "industry/programs.html", {
-        "rows": rows, "target": P.TARGET_YEAR, "start": start, "first_entry": first_entry, "cohorts": cohorts,
+        "rows": rows if show_all else rows[:25], "total": len(rows), "show_all": show_all, "target": P.TARGET_YEAR, "start": start, "first_entry": first_entry, "cohorts": cohorts,
         "degree_years": P.DEGREE_YEARS, "run": run, "is_admin": access.is_admin(request.user),
         "nobody": sum(1 for r in rows if r["state"] == "nobody"),
         "managed": ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")})
