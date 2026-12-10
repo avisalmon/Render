@@ -1997,3 +1997,12 @@ before the loop was trusted. *Rule:* before parsing code is trusted, make
 one cheap real call for each outcome it branches on that can be produced
 cheaply, and make the fakes match it; the prompt goes on stdin (the mail
 bots hung for an hour when claude waited for input).
+
+### 110. Do a setup step the way a sibling app already did it
+
+To switch on industry's harvest, Avi was asked to make an agent token and
+set it on Render; he answered "just do it like every other app". Two apps
+had already set their tokens through the Render API from the PC. *Rule:*
+before asking about a setup step (token, env var, scheduled task, deploy),
+look for an app in the repo that did it, and do it the same way; ask only
+for a decision that is really his.
