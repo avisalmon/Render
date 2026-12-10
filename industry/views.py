@@ -262,7 +262,16 @@ def economy(request, code=None):
             "kind": "node", "title": "מפת המשק", "parcels": pages.parcels("node"),
             "lead": "המשק כעץ. כל חלקה היא ענף, בגודל מספר העובדים בו כשהוא ידוע. צבוע: מה שכבר ידוע עליו."})
     node = get_object_or_404(EconomyNode, code=code)
-    return render(request, "industry/node.html", pages.node_page(node, request.user, _year(request)))
+    data = pages.node_page(node, request.user, _year(request))
+    if request.GET.get("format") == "pdf":
+        from django.http import HttpResponse
+
+        from . import report_pdf
+        gaps = pages.gap_map(request.user, data["year"], scope=node, limit=12)
+        resp = HttpResponse(report_pdf.sector(data, gaps), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="industry-{node.code}-{data["year"]}.pdf"'
+        return resp
+    return render(request, "industry/node.html", data)
 
 
 @members_only
@@ -279,6 +288,13 @@ def professions(request, code=None):
     if request.GET.get("format") == "csv":
         from . import exports
         return exports.profession(data)
+    if request.GET.get("format") == "pdf":
+        from django.http import HttpResponse
+
+        from . import report_pdf
+        resp = HttpResponse(report_pdf.profession(data), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="industry-{prof.code}-{data["year"]}.pdf"'
+        return resp
     return render(request, "industry/profession.html", data)
 
 
