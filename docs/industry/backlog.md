@@ -52,11 +52,11 @@
 |---|---|---|
 | IN-2 | Economy map | IN-2.1 done 2026-12-10: `/industry/economy/` and a page per node: children as atlas parcels (sized by people, green by what is known), demand rolled up per year, the professions it needs, its demand models, its findings with sources; next IN-2.2: depth below ISIC (programs, projects) as the harvest adds them |
 | IN-3 | Profession page | IN-3.1 done 2026-12-10: `/industry/professions/` and a page per profession: demand, supply and gap for 2025 to 2040 (chart and figures), AI exposure and effects, who needs it by sector, what trains for it, skills, open flags, the newest finding per metric with its source (a private source is the admin's only); next IN-3.2: by level and region, the chain of evidence under every number |
-| IN-4 | Gap map | first |
+| IN-4 | Gap map | IN-4.1 done 2026-12-10: `/industry/gaps/` for members: totals, the 25 largest shortages and surpluses as diverging bars, and a ranked table with each gap's trend, drivers (demand growth, retirement, AI), coverage and flags, and the fields that train for it; by year, scope (national or a sector) and scenario (a private one only for the admin); next IN-4.2: by level and region, and the gap map as the home once results exist |
 | IN-5 | Institution view | first |
 | IN-6 | Training program management | first |
-| IN-7 | AI dashboard | first |
-| IN-8 | Asking the data | first |
+| IN-7 | AI dashboard | IN-7.1 done 2026-12-10: `/industry/ai/` for members: every profession by exposure and size, coloured by its AI effect (hollow where none yet), the high-exposure threshold, who shrinks and grows because of AI in the latest computation, people per AI skill level, and the highly exposed professions with no effect yet (the standing wave fills them); next IN-7.2: by level and sector, skill gaps as training numbers |
+| IN-8 | Asking the data | IN-8.1 done 2026-12-10: `/industry/questions/`: a member asks; the question waits (Question model); the PC's harvester takes it first, with a context the site builds without a model (the question's words matched to both trees, Hebrew prefixes too, and what the app knows about each match as that member may see it); Claude Code answers from that context only, with sources, sureness and refs; the asker gets a mail; an uncovered question becomes a research task; three failed tries close it |
 | IN-9 | Publishable outputs | first |
 | IN-10 | Changes over time | second |
 | IN-11 | The link with Academia360 | second |

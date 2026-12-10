@@ -205,3 +205,139 @@ def profession_page(prof, user, year):
         "cells": Cell.objects.filter(profession=prof).select_related("metric", "wave"),
         "run": run, "metrics": MetricKind.objects.count(),
     }
+
+
+# ---------------------------------------------------------------- IN-4
+
+def scenarios_for(user):
+    qs = Scenario.objects.order_by("-baseline", "name")
+    return qs if access.is_admin(user) else qs.exclude(visibility="private")
+
+
+def gap_scopes(run):
+    """National, and every sector the run computed a gap for."""
+    if run is None:
+        return []
+    ids = GapResult.objects.filter(run=run).exclude(node=None).values_list("node", flat=True).distinct()
+    return list(EconomyNode.objects.filter(pk__in=ids).order_by("code"))
+
+
+def gap_map(user, year, scope=None, scenario=None, limit=25):
+    run = latest_run()
+    scen = scenario or baseline()
+    out = {"run": run, "scenario": scen, "scenarios": list(scenarios_for(user)), "scopes": gap_scopes(run),
+           "scope": scope, "year": year, "years": YEARS, "shortages": [], "surpluses": [], "total": None}
+    if run is None or scen is None:
+        return out
+    base = GapResult.objects.filter(run=run, scenario=scen, region=None, node=scope)
+    by_year = defaultdict(lambda: defaultdict(float))
+    for pid, y, g in base.values_list("profession_id", "year", "gap"):
+        by_year[pid][y] += g
+    rows = {}
+    for r in (base.filter(year=year).values("profession_id", "profession__code", "profession__name_he",
+                                            "profession__name_en")
+              .annotate(demand=Sum("demand"), supply=Sum("supply"), gap=Sum("gap"))):
+        rows[r["profession_id"]] = r
+    if not rows:
+        return out
+    pids = list(rows)
+    cov = defaultdict(list)
+    for pid, c in base.filter(year=year, profession_id__in=pids).exclude(coverage=None).values_list(
+            "profession_id", "coverage"):
+        cov[pid].append(c)
+    dem = DemandResult.objects.filter(run=run, scenario=scen, region=None, profession_id__in=pids)
+    if scope is not None:
+        dem = dem.filter(node_id__in=Tree(EconomyNode).below(scope.pk))
+    first = min(YEARS)
+    d_first = dict(dem.filter(year=first).values_list("profession_id").annotate(s=Sum("person_years")))
+    ai = defaultdict(float)
+    for pid, b, a in dem.filter(year=year).values_list("profession_id", "before_ai", "person_years"):
+        ai[pid] += b - a
+    retire = defaultdict(float)
+    for pid, y, bd in SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None,
+                                                  profession_id__in=pids, year__lte=year).values_list(
+            "profession_id", "year", "breakdown"):
+        retire[pid] += float((bd or {}).get("out:retirement", 0))
+    fields = defaultdict(set)
+    for pid, name in ProgramMapping.objects.filter(profession_id__in=pids).values_list(
+            "profession_id", "study_field__name_he"):
+        fields[pid].add(name)
+    flags = Counter(Flag.objects.filter(status="open", profession_id__in=pids).values_list("profession_id",
+                                                                                           flat=True))
+    items = []
+    for pid, r in rows.items():
+        c = cov.get(pid)
+        items.append({
+            "code": r["profession__code"], "name": r["profession__name_he"] or r["profession__name_en"],
+            "demand": round(r["demand"]), "supply": round(r["supply"]), "gap": round(r["gap"]),
+            "trend": [{"year": y, "gap": round(v)} for y, v in sorted(by_year[pid].items())],
+            "coverage": round(100 * min(c)) if c else None, "flags": flags.get(pid, 0),
+            "growth": round(r["demand"] - d_first[pid]) if pid in d_first else None,
+            "retirement": round(retire[pid]), "ai": round(ai[pid]),
+            "fields": sorted(f for f in fields[pid] if f),
+        })
+    out["shortages"] = sorted([i for i in items if i["gap"] > 0], key=lambda i: -i["gap"])[:limit]
+    out["surpluses"] = sorted([i for i in items if i["gap"] < 0], key=lambda i: i["gap"])[:limit]
+    out["total"] = {"shortage": sum(i["gap"] for i in items if i["gap"] > 0),
+                    "surplus": -sum(i["gap"] for i in items if i["gap"] < 0), "professions": len(items)}
+    return out
+
+
+# ---------------------------------------------------------------- IN-7
+
+def _newest(metric_key):
+    """{profession_id: newest accepted value} for one metric."""
+    newest = {}
+    for pid, year, value, pref in (Finding.objects.filter(metric__key=metric_key, status=Finding.ACCEPTED,
+                                                          profession__isnull=False)
+                                   .values_list("profession_id", "year_from", "value", "preferred")):
+        k = (pref, year or 0)
+        if pid not in newest or k >= newest[pid][0]:
+            newest[pid] = (k, value)
+    return {p: v for p, (_, v) in newest.items()}
+
+
+def ai_page(user, year):
+    from .models import AiSkillNeed, ComputeSettings
+    bar = ComputeSettings.get().high_exposure
+    exposure = _newest("ai_exposure")
+    employed = _newest("employed_count")
+    effects = {}
+    for e in AiEffect.objects.filter(scenario=None, level=None).order_by("year"):
+        if e.year <= year or e.profession_id not in effects:
+            effects[e.profession_id] = e
+    names = {p.pk: p for p in Profession.objects.filter(pk__in=set(exposure) | set(effects))}
+    points = []
+    for pid, x in exposure.items():
+        p = names[pid]
+        e = effects.get(pid)
+        points.append({"code": p.code, "name": p.name_he or p.name_en, "exposure": round(x, 3),
+                       "people": round(employed.get(pid, 0)), "effect": e.effect if e else None,
+                       "mode": e.mode if e else "", "effect_year": e.year if e else None,
+                       "high": x >= bar})
+    points.sort(key=lambda r: (-r["exposure"], -r["people"]))
+    run, scen = latest_run(), baseline()
+    movers = []
+    if run and scen:
+        for r in (DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year)
+                  .values("profession__code", "profession__name_he", "profession__name_en")
+                  .annotate(before=Sum("before_ai"), after=Sum("person_years"))):
+            change = r["after"] - r["before"]
+            if abs(change) >= 0.5:
+                movers.append({"code": r["profession__code"],
+                               "name": r["profession__name_he"] or r["profession__name_en"],
+                               "before": round(r["before"]), "after": round(r["after"]), "change": round(change)})
+    movers.sort(key=lambda m: m["change"])
+    skills = defaultdict(float)
+    if run and scen:
+        stock = dict(SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None, year=year)
+                     .values_list("profession_id").annotate(s=Sum("heads")))
+        for n in AiSkillNeed.objects.filter(year__lte=year):
+            skills[n.ai_level] += n.share * stock.get(n.profession_id, 0)
+    missing = [p for p in points if p["high"] and p["effect"] is None]
+    return {"year": year, "years": YEARS, "bar": bar, "points": points, "high": [p for p in points if p["high"]],
+            "missing": missing, "shrink": [m for m in movers if m["change"] < 0][:15],
+            "grow": [m for m in reversed(movers) if m["change"] > 0][:15],
+            "skills": [{"level": lv, "name": n, "people": round(skills.get(lv, 0))}
+                       for lv, n in [(1, "אוריינות AI"), (2, "AI בתוך המקצוע"), (3, "בניית AI")]],
+            "run": run}

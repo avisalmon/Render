@@ -1,0 +1,105 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}מפת הפערים · מפת הצרכים של המשק{% endblock %}
+{% block head %}
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0 4px}
+.filters label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:3px}
+.filters select{font:inherit;padding:5px 8px;border:1px solid var(--brown);background:var(--land);color:var(--ink)}
+.spark{display:inline-block;width:90px;height:24px;vertical-align:middle}
+.drv{font-size:13px;color:var(--mute);white-space:nowrap}
+.gapnum{font-weight:700;font-variant-numeric:tabular-nums}
+.short .gapnum{color:var(--mag)}.plus .gapnum{color:var(--known)}
+</style>
+{% endblock %}
+{% block content %}
+<section class="sheet" data-gaps="{{ year }}">
+  <h1>מפת הפערים</h1>
+  <p class="mute" style="margin:0">ביקוש פחות היצע, בשנות אדם, לכל מקצוע. מגנטה: חסרים אנשים. ירוק: יש יותר מהנדרש. כל מספר נשען על מודלי הביקוש וההיצע שהחישוב האחרון השתמש בהם.</p>
+  <form class="filters" method="get">
+    <label>שנה<select name="year" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+    <label>היקף<select name="scope" onchange="this.form.submit()"><option value="">המשק כולו</option>{% for n in scopes %}<option value="{{ n.code }}" {% if scope and n.pk == scope.pk %}selected{% endif %}>{{ n.code }} {{ n.name_he|default:n.name_en }}</option>{% endfor %}</select></label>
+    {% if scenarios|length > 1 %}<label>תרחיש<select name="scenario" onchange="this.form.submit()">{% for s in scenarios %}<option value="{{ s.pk }}" {% if scenario and s.pk == scenario.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>{% endif %}
+    <noscript><button class="ind-btn ind-btn-quiet" type="submit">הצגה</button></noscript>
+  </form>
+  {% if total %}
+  <div class="cells">
+    <div class="cell gap"><small>חסרים ב־{{ year }}</small><strong>{{ total.shortage|num }}</strong><small>שנות אדם</small></div>
+    <div class="cell"><small>עודף ב־{{ year }}</small><strong style="color:var(--known)">{{ total.surplus|num }}</strong><small>שנות אדם</small></div>
+    <div class="cell"><small>מקצועות שחושבו</small><strong>{{ total.professions }}</strong>{% if run %}<small>חישוב מ־{{ run.started_at|date:"d.m.Y" }}</small>{% endif %}</div>
+  </div>
+  {% endif %}
+</section>
+
+{% if total %}
+<section class="sheet">
+  <h2>הגדולים ביותר</h2>
+  <p class="mute" style="margin:0 0 6px">עד 25 מכל צד. לחיצה על מקצוע פותחת את הדף שלו.</p>
+  {{ chart|json_script:"gaps-data" }}
+  <div class="fig" id="bars" style="min-height:200px"></div>
+</section>
+
+<section class="sheet">
+  <h2>חסרים</h2>
+  <div style="overflow-x:auto"><table class="ind-table">
+    <thead><tr><th>מקצוע</th><th>פער</th><th>מגמה</th><th>מה מניע אותו</th><th>כיסוי</th><th>מה מכשיר אליו</th></tr></thead>
+    <tbody>{% for g in shortages %}<tr class="short" data-code="{{ g.code }}">
+      <td><a href="/industry/professions/{{ g.code }}/?year={{ year }}">{{ g.name }}</a><div class="drv">{{ g.code }} · ביקוש {{ g.demand|num }} · היצע {{ g.supply|num }}</div></td>
+      <td class="gapnum">{{ g.gap|num }}</td>
+      <td><svg class="spark" data-trend="{{ forloop.counter0 }}" data-side="shortages"></svg></td>
+      <td class="drv">{% if g.growth is not None %}גידול בביקוש {{ g.growth|num }}<br>{% endif %}{% if g.retirement %}פרישה {{ g.retirement|num }}<br>{% endif %}{% if g.ai %}השפעת AI {{ g.ai|num }}{% endif %}</td>
+      <td class="drv">{% if g.coverage is not None %}{{ g.coverage }}%{% else %}לא ידוע{% endif %}{% if g.flags %}<br>{{ g.flags }} דגלים{% endif %}</td>
+      <td class="drv">{{ g.fields|join:", "|default:"עוד לא מופה" }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="mute">אין מקצוע עם מחסור בהיקף ובשנה האלה.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if surpluses %}
+  <h2 style="margin-top:20px">עודפים</h2>
+  <div style="overflow-x:auto"><table class="ind-table">
+    <thead><tr><th>מקצוע</th><th>עודף</th><th>מגמה</th><th>מה מניע אותו</th><th>כיסוי</th></tr></thead>
+    <tbody>{% for g in surpluses %}<tr class="plus" data-code="{{ g.code }}">
+      <td><a href="/industry/professions/{{ g.code }}/?year={{ year }}">{{ g.name }}</a><div class="drv">{{ g.code }} · ביקוש {{ g.demand|num }} · היצע {{ g.supply|num }}</div></td>
+      <td class="gapnum">{{ g.gap|num }}</td>
+      <td><svg class="spark" data-trend="{{ forloop.counter0 }}" data-side="surpluses"></svg></td>
+      <td class="drv">{% if g.growth is not None %}גידול בביקוש {{ g.growth|num }}<br>{% endif %}{% if g.retirement %}פרישה {{ g.retirement|num }}<br>{% endif %}{% if g.ai %}השפעת AI {{ g.ai|num }}{% endif %}</td>
+      <td class="drv">{% if g.coverage is not None %}{{ g.coverage }}%{% else %}לא ידוע{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+
+<script>
+{
+const D = JSON.parse(document.getElementById("gaps-data").textContent);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = n => { const a = Math.abs(n); return a >= 1e3 ? (a / 1e3).toFixed(a >= 9950 ? 0 : 1) + "k" : String(a); };
+const rows = D.shortages.concat(D.surpluses), el = document.getElementById("bars");
+el.style.minHeight = (rows.length * 24 + 30) + "px";
+const draw = () => {
+  const W = el.clientWidth, H = el.clientHeight, name = Math.min(W * .38, 260), top = Math.max(1, ...rows.map(r => Math.abs(r.gap)));
+  const axis = (W - name) / 2, half = (W - name) / 2 - 40, bh = 16;
+  let g = `<line x1="${axis}" x2="${axis}" y1="0" y2="${H - 20}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g += `<text x="${axis - 8}" y="${H - 4}" text-anchor="end" style="fill:var(--mag);font-weight:700">חסרים ←</text><text x="${axis + 8}" y="${H - 4}" style="fill:var(--known);font-weight:700">→ עודף</text>`;
+  rows.forEach((r, i) => {
+    const y = 6 + i * 24, len = half * Math.abs(r.gap) / top, short = r.gap > 0;
+    const x = short ? axis - len : axis;
+    g += `<a href="/industry/professions/${encodeURIComponent(r.code)}/"><title>${esc(r.name)}: ${r.gap.toLocaleString("he-IL")}</title>`;
+    g += `<text x="${W - 4}" y="${y + 12}" text-anchor="end">${esc(r.name.length > name / 7.5 ? r.name.slice(0, Math.floor(name / 7.5)) + "…" : r.name)}</text>`;
+    g += `<rect x="${x}" y="${y}" width="${Math.max(len, 1)}" height="${bh}" fill="${short ? "var(--mag)" : "var(--known)"}"/>`;
+    g += `<text x="${short ? x - 4 : x + len + 4}" y="${y + 12}" text-anchor="${short ? "end" : "start"}" style="font-weight:700">${fmt(r.gap)}</text></a>`;
+  });
+  el.innerHTML = `<svg style="direction:ltr" viewBox="0 0 ${W} ${H}" role="img" aria-label="הפערים הגדולים">${g}</svg>`;
+};
+new ResizeObserver(draw).observe(el);
+document.querySelectorAll("svg.spark").forEach(s => {
+  const t = D[s.dataset.side][+s.dataset.trend].trend, w = 90, h = 24;
+  if (t.length < 2) return;
+  const vs = t.map(p => p.gap), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs) || 1;
+  const x = i => 2 + i * (w - 4) / (t.length - 1), y = v => h - 2 - (v - lo) / (hi - lo || 1) * (h - 4);
+  s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.style.direction = "ltr";
+  s.innerHTML = `<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><polyline points="${t.map((p, i) => `${x(i)},${y(p.gap)}`).join(" ")}" fill="none" stroke="${s.dataset.side === "shortages" ? "var(--mag)" : "var(--known)"}" stroke-width="2"/><title>${t.map(p => p.year + ": " + p.gap.toLocaleString("he-IL")).join(" · ")}</title>`;
+});
+}
+</script>
+{% else %}
+<section class="sheet"><p class="empty" style="margin:0">עוד אין פערים מחושבים. הם יופיעו כאן אחרי שהקציר יביא ביקוש והיצע לאותם מקצועות והחישוב ירוץ. בינתיים אפשר לראות מה כבר נאסף ב<a href="/industry/professions/">מקצועות</a> וב<a href="/industry/economy/">מפת המשק</a>.</p></section>
+{% endif %}
+{% endblock %}

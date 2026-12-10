@@ -447,3 +447,28 @@ def ping(request):
     """The PC's first call: is the door open, and as whom."""
     return Response({"ok": True, "agent": bool(getattr(request, "industry_agent", False)),
                      "admin": access.is_admin(request.user)})
+
+
+@api_view(["GET"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def question_next(request):
+    """IN-8: the oldest waiting question with its context, for Claude Code on the PC."""
+    from . import questions
+    task = questions.take()
+    if task is None:
+        return Response(status=204)
+    return Response(task)
+
+
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def question_answer(request, pk):
+    from . import questions
+    if not isinstance(request.data, dict):
+        return Response({"error": "an answer is a JSON object"}, status=400)
+    q = questions.land(pk, request.data)
+    if q is None:
+        return Response({"error": "no such open question"}, status=409)
+    return Response({"question": q.pk, "status": q.status}, status=201)

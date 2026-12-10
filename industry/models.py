@@ -767,3 +767,28 @@ class Flag(models.Model):
     resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                     related_name="+")
     note = models.TextField(blank=True)
+
+
+# --- IN-8: asking the data. The site calls no model: a question waits here and Claude Code on the PC answers it.
+
+class Question(models.Model):
+    QUEUED, ANSWERING, ANSWERED, FAILED = "queued", "answering", "answered", "failed"
+    STATUSES = [(QUEUED, "בתור"), (ANSWERING, "בתשובה"), (ANSWERED, "נענתה"), (FAILED, "לא נענתה")]
+    asker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="industry_questions")
+    text = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUSES, default=QUEUED)
+    asked_at = models.DateTimeField(auto_now_add=True)
+    taken_at = models.DateTimeField(null=True, blank=True)       # the PC took it; a stale take is retried
+    answered_at = models.DateTimeField(null=True, blank=True)
+    answer = models.TextField(blank=True)
+    refs = models.JSONField(default=list, blank=True)            # [{"kind": "profession", "code": "2142", "label": ...}]
+    sureness = models.CharField(max_length=10, blank=True, choices=[("high", "גבוהה"), ("medium", "בינונית"),
+                                                                     ("low", "נמוכה")])
+    uncovered = models.BooleanField(default=False)               # the data does not cover it: offered as research
+    task = models.ForeignKey(ResearchTask, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    link = models.CharField(max_length=300, blank=True)          # the page, for the mail
+    tries = models.PositiveSmallIntegerField(default=0)
+    note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-asked_at"]

@@ -81,3 +81,34 @@ means more. Add `"mode"`: `augments` (AI helps the same people do more),
 
 The site checks every row; a row without its source and place, with the
 wrong unit, or far from what accepted sources say comes back rejected.
+
+## A task of `"kind": "question"` (a member asked the data)
+
+`task.json` has the member's `question` and a `context`: what the app
+knows about the professions and sectors the question names (findings with
+their sources, demand, supply and gap by year, AI effects) and an overview
+of the largest gaps. Answer **only from that context**: no web search, no
+memory, no number that is not in it.
+
+- Answer in the language of the question, plainly, in a few short
+  paragraphs. Give the numbers with their year and unit (person-years).
+- Every number you give names where it came from (the source title in the
+  context, or "the app's computation").
+- Say how sure the answer is: `high` when it rests on official sources and
+  a computed gap, `medium` when on one source or partial coverage, `low`
+  when on judgements.
+- When the context does not cover the question, say so plainly, answer
+  what part you can, and set `"uncovered": true`; the app turns it into a
+  research task.
+
+Write `batch.json`:
+
+```json
+{
+  "answer": "the answer, plain text",
+  "sureness": "high | medium | low",
+  "uncovered": false,
+  "refs": [{"kind": "profession", "code": "2142", "label": "Civil engineers"},
+           {"kind": "sector", "code": "421", "label": "Roads and railways"}]
+}
+```

@@ -75,7 +75,7 @@ const draw = () => {
   g += `<polygon points="${pts("demand")} ${S.map((s, i) => `${x(i)},${y(s.supply)}`).reverse().join(" ")}" fill="color-mix(in srgb,var(--mag) 16%,transparent)"/>`;
   g += `<polyline points="${pts("demand")}" fill="none" stroke="var(--mag)" stroke-width="3"/><polyline points="${pts("supply")}" fill="none" stroke="var(--known)" stroke-width="3"/>`;
   S.forEach((s, i) => { g += `<circle cx="${x(i)}" cy="${y(s.demand)}" r="9" fill="transparent"><title>${s.year} · ביקוש ${s.demand.toLocaleString("he-IL")} · היצע ${s.supply.toLocaleString("he-IL")}${s.gap !== null ? " · פער " + s.gap.toLocaleString("he-IL") : ""}</title></circle>`; });
-  el.innerHTML = `<svg dir="ltr" viewBox="0 0 ${W} ${H}" role="img" aria-label="ביקוש והיצע לאורך השנים">${g}</svg>`;
+  el.innerHTML = `<svg style="direction:ltr" viewBox="0 0 ${W} ${H}" role="img" aria-label="ביקוש והיצע לאורך השנים">${g}</svg>`;
 };
 new ResizeObserver(draw).observe(el);
 }

@@ -11,7 +11,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from django.contrib.auth.models import User
-from django.test import Client as DjangoClient
 
 from industry import harvest
 from industry.harvester import runner
@@ -19,8 +18,19 @@ from industry.harvester.client import Offline
 from industry.harvester.loop import State, pick, tick
 from industry.harvester.supervisor import decide
 from industry.harvester.usage import Record
-from industry.models import (Cell, Finding, HarvestRun, Heartbeat, Member, MetricKind, Profession, ResearchTask,
-                             ReviewItem, UsageSample, Wave)
+from industry.models import (
+    Cell,
+    Finding,
+    HarvestRun,
+    Heartbeat,
+    Member,
+    MetricKind,
+    Profession,
+    ResearchTask,
+    ReviewItem,
+    UsageSample,
+    Wave,
+)
 
 TOKEN = "t-harvest-0123456789"
 J = "application/json"
@@ -269,7 +279,7 @@ class SiteClient:
             return None
         if r.status_code >= 400:
             raise Offline(f"HTTP {r.status_code}")
-        return r.json()
+        return None if r.status_code == 204 else r.json()  # as the real client: an empty body is None
 
     def get(self, path):
         return self._do("get", path)

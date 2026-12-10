@@ -266,3 +266,60 @@ def professions(request, code=None):
                     "צבוע: מה שכבר ידוע."})
     prof = get_object_or_404(Profession, code=code)
     return render(request, "industry/profession.html", pages.profession_page(prof, request.user, _year(request)))
+
+
+@members_only
+def gaps(request):
+    from . import pages
+    from .models import EconomyNode
+    scope = None
+    if request.GET.get("scope"):
+        scope = EconomyNode.objects.filter(code=request.GET["scope"]).first()
+    scen = None
+    if request.GET.get("scenario", "").isdigit():
+        scen = pages.scenarios_for(request.user).filter(pk=int(request.GET["scenario"])).first()
+    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen)
+    data["chart"] = {"shortages": data["shortages"], "surpluses": data["surpluses"]}
+    return render(request, "industry/gaps.html", data)
+
+
+@members_only
+def ai(request):
+    from . import pages
+    data = pages.ai_page(request.user, _year(request))
+    data["chart"] = {"points": data["points"], "bar": data["bar"]}
+    return render(request, "industry/ai.html", data)
+
+
+# ------------------------------------------------------------ IN-8 asking the data
+
+@members_only
+def questions_page(request):
+    from . import questions
+    from .models import Question
+    error = ""
+    if request.method == "POST":
+        text = _plain(request.POST.get("text"), 2000)
+        if len(text) < 5:
+            error = "כתבו שאלה."
+        elif questions.open_count(request.user) >= questions.MAX_OPEN:
+            error = f"יש לך כבר {questions.MAX_OPEN} שאלות שמחכות לתשובה."
+        else:
+            q = Question.objects.create(asker=request.user, text=text)
+            q.link = request.build_absolute_uri(reverse("industry:question", args=[q.pk]))
+            q.save(update_fields=["link"])
+            changelog.record(q, "create", request.user)
+            return redirect("industry:question", pk=q.pk)
+    mine = Question.objects.all() if access.is_admin(request.user) else Question.objects.filter(asker=request.user)
+    return render(request, "industry/questions.html", {"rows": mine.select_related("asker")[:100], "error": error,
+                                                       "is_admin": access.is_admin(request.user)})
+
+
+@members_only
+def question_page(request, pk):
+    from .models import Question
+    q = get_object_or_404(Question.objects.select_related("asker"), pk=pk)
+    if q.asker_id != request.user.pk and not access.is_admin(request.user):
+        return render(request, "industry/error.html", {"status": 404, "title": "לא נמצא",
+                                                        "text": "אין כאן שאלה כזאת."}, status=404)
+    return render(request, "industry/question.html", {"q": q})
