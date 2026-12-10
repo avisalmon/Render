@@ -122,3 +122,26 @@ def test_outputs_carry_their_edition(client, w):
     client.force_login(w["reader"])
     body = client.get("/industry/gaps/?year=2030&format=csv").content.decode("utf-8").lstrip("﻿")
     assert ["מהדורה", "רבעון 1, 2027"] in list(csv.reader(io.StringIO(body)))
+
+
+def test_the_forecast_against_what_was_measured(client, w):
+    """IN-10.2: an employed count accepted after the edition, for a year it
+    forecast, against the forecast heads of that year."""
+    from industry.models import SupplyResult
+    ed = Edition.objects.create(run=w["old"], name="רבעון 4, 2026")
+    SupplyResult.objects.create(run=w["old"], profession=w["civ"], scenario=w["scen"], year=2026, heads=11500,
+                                person_years=11500)
+    emp = MetricKind.objects.get(key="employed_count")
+    src = Source.objects.get()
+    early = Finding.objects.create(metric=emp, profession=w["civ"], value=99999, year_from=2026, source=src,
+                                   status=Finding.ACCEPTED)
+    Finding.objects.filter(pk=early.pk).update(created_at=w["old"].started_at - timedelta(days=1))  # known before
+    Finding.objects.create(metric=emp, profession=w["civ"], value=12500, year_from=2026, source=src,
+                           status=Finding.ACCEPTED)
+    acc = E.accuracy(ed, w["scen"])
+    assert acc["rows"] == [{"code": "2142", "name": "מהנדסי בניין", "year": 2026, "forecast": 11500,
+                            "observed": 12500, "error": -8.0}]
+    assert acc["mean_error"] == 8.0
+    client.force_login(w["reader"])
+    page = client.get(f"/industry/editions/{ed.pk}/").content.decode()
+    assert "חזתה 11,500 · נמדד 12,500 · -8.0%" in page

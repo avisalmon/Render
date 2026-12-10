@@ -53,3 +53,10 @@ def can_judge(user, node=None, profession=None):
         if (s.node or s.profession) and node_ok and prof_ok:
             return True
     return False
+
+
+def can_propose(user):
+    """IN-6.4: a domain expert may propose a program against a gap; only the
+    admin agrees, funds or changes it after."""
+    m = member_of(user)
+    return is_admin(user) or bool(m and m.level == Member.DOMAIN_EXPERT)

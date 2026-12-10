@@ -16,4 +16,12 @@
   {% empty %}<p class="empty">שום פער לא זז ב־{{ year }}.</p>{% endfor %}
   {% else %}<p class="empty">זו המהדורה הראשונה; ההשוואה תתחיל במהדורה הבאה.</p>{% endif %}
 </section>
+<section class="sheet">
+  <h2>התחזית מול מה שנמדד אחר כך</h2>
+  <p class="mute" style="margin:0 0 6px">כל מספר מועסקים שאושר אחרי שהמהדורה הוקפאה, לשנה שהיא חזתה, מול מספר העובדים שהיא חזתה לאותה שנה.</p>
+  {% if accuracy.rows %}
+  <div class="cells" style="grid-template-columns:minmax(0,1fr)"><div class="cell"><small>טעות ממוצעת (בערך מוחלט)</small><strong>{{ accuracy.mean_error }}%</strong><small>על {{ accuracy.rows|length }} מדידות</small></div></div>
+  {% for r in accuracy.rows %}<div class="row"><span><a href="/industry/professions/{{ r.code }}/">{{ r.name }}</a> <small class="mute">· {{ r.year }}</small></span><b>חזתה {{ r.forecast|num }} · נמדד {{ r.observed|num }} · {% if r.error > 0 %}+{% endif %}{{ r.error }}%</b></div>{% endfor %}
+  {% else %}<p class="empty">עוד לא נמדד דבר שהמהדורה הזו חזתה. ההשוואה תתמלא כשהקציר יביא נתונים חדשים לשנים שהיא כיסתה.</p>{% endif %}
+</section>
 {% endblock %}

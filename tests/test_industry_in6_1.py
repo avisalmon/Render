@@ -164,3 +164,27 @@ def test_a_program_behind_its_target_says_so(client, w):
     mp.a360_program = ""
     mp.save()
     assert P.standing(mp)["state"] == "waiting"
+
+
+def test_a_domain_expert_proposes_the_admin_decides(client, w):
+    """IN-6.4."""
+    from django.core import mail
+    expert = User.objects.create_user("e@example.com", "e@example.com", "x")
+    Member.objects.create(user=expert, level=Member.DOMAIN_EXPERT)
+    P.refresh(w["run"], w["scen"], this_year=2026)
+    rec = Recommendation.objects.get()
+    client.force_login(expert)
+    page = client.get("/industry/programs/").content.decode()
+    assert "להציע תוכנית" in page and "לא רלוונטי" not in page
+    form = client.get(f"/industry/programs/new/?rec={rec.pk}").content.decode()
+    assert 'name="status"' not in form and "נשלחת למנהל" in form
+    client.post("/industry/programs/new/", {"rec": rec.pk, "name": "מסלול הנדסאים", "target_per_year": "120",
+                                            "year_from": "2027", "status": "funded"})
+    mp = ManagedProgram.objects.get()
+    rec.refresh_from_db()
+    assert mp.status == "proposed" and rec.status == "open"
+    assert mail.outbox and "a@example.com" in mail.outbox[0].to and "מסלול הנדסאים" in mail.outbox[0].body
+    assert client.post(f"/industry/programs/{mp.pk}/", {"name": "x", "target_per_year": "1", "year_from": "2027",
+                                                        "status": "funded"}).status_code == 403
+    client.force_login(w["reader"])
+    assert client.get(f"/industry/programs/new/?rec={rec.pk}").status_code == 403
