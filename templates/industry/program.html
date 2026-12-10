@@ -14,7 +14,8 @@
     <div class="cell"><small>אחראי</small><strong style="font-size:18px">{{ mp.owner|default:"לא נקבע" }}</strong></div>
   </div>
   <h2>בפועל מול היעד</h2>
-  {% for a in actuals %}<div class="row"><span>{{ a.year }}</span><b>{{ a.graduates|num }} בוגרים · {{ a.pct }}% מהיעד</b></div>
+  {% if standing.state == "behind" %}<p style="margin:0 0 6px;color:var(--mag);font-weight:700">בפיגור: ב־{{ standing.year }} סיימו {{ standing.pct }}% מהיעד.</p>{% endif %}
+  {% for a in actuals %}<div class="row"><span>{{ a.year }}</span><b{% if a.behind %} style="color:var(--mag)"{% endif %}>{{ a.graduates|num }} בוגרים · {{ a.pct }}% מהיעד</b></div>
   {% empty %}<p class="empty">{% if mp.a360_program %}עוד אין ספירת בוגרים לתוכנית הזו ב־Academia360.{% else %}התוכנית עוד לא קושרה לתוכנית ב־Academia360, ולכן אין ספירת בוגרים.{% endif %}</p>{% endfor %}
   {% endif %}
 </section>

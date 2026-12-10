@@ -500,3 +500,17 @@ choices:
   program ids, target per year, years, owner, status, note and created_by.
   Only `agreed`, `funded` and `running` count toward a gap. Actuals are the
   `graduates` findings of its Academia360 program from its first year.
+
+## 20. Editions and follows (IN-10.1)
+
+- **Edition**: one per compute run (run, name, note, made_at, made_by),
+  frozen by the admin from `/industry/editions/`. The previous edition is
+  the one made before it. Comparing two editions lists every national gap
+  that moved by at least 100 person-years or a tenth of the earlier gap,
+  with the reason in words: demand and supply moves, the AI effect's part,
+  and the findings accepted for that profession between the two runs.
+- **Follow**: a member and one subject (profession, economy node or
+  Academia360 institution id). Freezing an edition mails each follower once
+  with the moves in their subjects: a profession and what is below it, the
+  professions a sector's demand includes, the professions an institution's
+  fields lead to.

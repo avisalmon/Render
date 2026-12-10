@@ -128,3 +128,39 @@ def test_the_page_refreshes_on_a_new_run_and_dismissing(client, w):
     assert client.get("/industry/programs/").status_code == 200
     client.logout()
     assert client.get("/industry/programs/").status_code == 403
+
+
+def test_programs_reach_the_gap_map_and_the_pages(client, w):
+    """IN-6.2: an active program's cohorts lower the gap shown, and the
+    profession and institution pages list it."""
+    lag_entry = 2027 + P.DEGREE_YEARS + 1  # 2031
+    mp = ManagedProgram.objects.create(profession=w["civ"], name="הנדסה אזרחית בצפון", target_per_year=200,
+                                       year_from=2027, status="running", a360_institution="1")
+    assert P.contribution(mp, 2035) == 200 * (2035 - lag_entry + 1)
+    assert P.contribution(mp, 2030) == 0
+    mp.year_to = 2028
+    assert P.contribution(mp, 2035) == 400  # two cohorts
+    mp.save()
+    client.force_login(w["reader"])
+    page = client.get("/industry/gaps/?year=2035").content.decode()
+    assert "עם התוכניות: 2,600" in page
+    assert "הנדסה אזרחית בצפון" in client.get("/industry/professions/2142/?year=2035").content.decode()
+    assert "הנדסה אזרחית בצפון" in client.get("/industry/institutions/1/").content.decode()
+    ManagedProgram.objects.update(status="proposed")
+    assert "עם התוכניות" not in client.get("/industry/gaps/?year=2035").content.decode()
+
+
+def test_a_program_behind_its_target_says_so(client, w):
+    """IN-6.3: the newest counted year under 80% of the target is behind."""
+    mp = ManagedProgram.objects.create(profession=w["civ"], name="מסלול", target_per_year=250, year_from=2025,
+                                       status="running", a360_program="10")
+    assert P.standing(mp) == {"state": "on_track", "year": 2025, "pct": 120}
+    Finding.objects.create(metric=w["grads"], a360_program="10", value=150, year_from=2026, source=w["src"],
+                           status=Finding.ACCEPTED)
+    assert P.standing(mp) == {"state": "behind", "year": 2026, "pct": 60}
+    client.force_login(w["reader"])
+    assert "בפיגור: 60% ב־2026" in client.get("/industry/programs/").content.decode()
+    assert "בפיגור: ב־2026 סיימו 60% מהיעד" in client.get(f"/industry/programs/{mp.pk}/").content.decode()
+    mp.a360_program = ""
+    mp.save()
+    assert P.standing(mp)["state"] == "waiting"

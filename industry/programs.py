@@ -140,3 +140,37 @@ def actuals(mp):
     return list(Finding.objects.filter(metric__key="graduates", status=Finding.ACCEPTED, a360_program=mp.a360_program,
                                        year_from__gte=mp.year_from).order_by("year_from")
                 .values_list("year_from", "value"))
+
+
+def contribution(mp, year):
+    """People a program has added to the workforce by a year: its cohorts
+    entering from year_from + DEGREE_YEARS + lag, until year_to's cohort."""
+    first = mp.year_from + DEGREE_YEARS + _lag()
+    last = min(year, (mp.year_to + DEGREE_YEARS + _lag()) if mp.year_to else year)
+    return mp.target_per_year * max(0, last - first + 1)
+
+
+def plan_by_profession(year, profession_ids=None):
+    """{profession: people by the year} from the active programs."""
+    qs = ManagedProgram.objects.filter(status__in=ManagedProgram.ACTIVE)
+    if profession_ids is not None:
+        qs = qs.filter(profession_id__in=profession_ids)
+    out = defaultdict(float)
+    for mp in qs:
+        out[mp.profession_id] += contribution(mp, year)
+    return out
+
+
+BEHIND = 0.8  # a year's graduates under this share of the target is behind
+
+
+def standing(mp):
+    """How a program is doing against its target, from its Academia360
+    graduates: 'waiting' (no count yet), 'on_track' or 'behind' (the newest
+    counted year under BEHIND of the target), with that year and share."""
+    acts = actuals(mp)
+    if not acts:
+        return {"state": "waiting", "year": None, "pct": None}
+    year, value = acts[-1]
+    pct = round(100 * value / mp.target_per_year) if mp.target_per_year else None
+    return {"state": "behind" if value < BEHIND * mp.target_per_year else "on_track", "year": year, "pct": pct}

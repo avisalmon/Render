@@ -1,0 +1,19 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}{{ ed.name }} · מהדורות{% endblock %}
+{% block content %}
+<section class="sheet">
+  <div class="crumbs"><a href="/industry/editions/">מהדורות</a></div>
+  <h1>{{ ed.name }}</h1>
+  <p class="mute" style="margin:0 0 10px">הוקפאה {{ ed.made_at|date:"d.m.Y" }}{% if ed.made_by %} על ידי {{ ed.made_by.get_full_name|default:ed.made_by.email }}{% endif %}{% if ed.note %} · {{ ed.note }}{% endif %}</p>
+  {% include "industry/_years.html" %}
+</section>
+<section class="sheet">
+  {% if prev %}
+  <h2>מה זז ב־{{ year }} מאז {{ prev.name }}</h2>
+  <p class="mute" style="margin:0 0 6px">פער שזז לפחות 100 שנות אדם או עשירית ממה שהיה. הסיבה עוקבת אחרי השרשרת: ביקוש, היצע, השפעת AI, וממצאים שאושרו בין שני החישובים.</p>
+  {% for m in moves %}<div class="ev"><b><a href="/industry/professions/{{ m.code }}/?year={{ year }}">{{ m.name }}</a> · מ־{{ m.old|num }} ל־{{ m.new|num }} <span style="color:{% if m.delta > 0 %}var(--mag){% else %}var(--known){% endif %}">({% if m.delta > 0 %}+{% endif %}{{ m.delta|num }})</span></b><small>{{ m.why }}</small></div>
+  {% empty %}<p class="empty">שום פער לא זז ב־{{ year }}.</p>{% endfor %}
+  {% else %}<p class="empty">זו המהדורה הראשונה; ההשוואה תתחיל במהדורה הבאה.</p>{% endif %}
+</section>
+{% endblock %}

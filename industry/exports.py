@@ -36,13 +36,14 @@ def gaps(data):
     for side, items in (("מחסור", data["shortages"]), ("עודף", data["surpluses"])):
         for g in items:
             rows.append([side, g["code"], g["name"], g["demand"], g["supply"], g["gap"], g["growth"],
-                         g["retirement"], g["ai"], g["coverage"], g["flags"], "; ".join(g["fields"])])
+                         g["retirement"], g["ai"], g["coverage"], g["flags"], "; ".join(g["fields"]),
+                         g.get("with_plan")])
     scope = data["scope"]
     meta = _run_meta(data["run"], data["scenario"]) + [
         ("שנה", data["year"]), ("היקף", f"{scope.code} {scope.name_he or scope.name_en}" if scope else "המשק כולו")]
     return csv_response(f"industry-gaps-{data['year']}.csv", "מפת הפערים", meta,
                         ["צד", "קוד", "מקצוע", "ביקוש", "היצע", "פער", "גידול בביקוש", "פרישה", "השפעת AI",
-                         "כיסוי %", "דגלים", "תחומי לימוד"], rows)
+                         "כיסוי %", "דגלים", "תחומי לימוד", "פער עם התוכניות"], rows)
 
 
 def ai(data):

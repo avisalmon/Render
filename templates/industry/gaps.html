@@ -46,7 +46,7 @@
     <thead><tr><th>מקצוע</th><th>פער</th><th>מגמה</th><th>מה מניע אותו</th><th>כיסוי</th><th>מה מכשיר אליו</th></tr></thead>
     <tbody>{% for g in shortages %}<tr class="short" data-code="{{ g.code }}">
       <td><a href="/industry/professions/{{ g.code }}/?year={{ year }}">{{ g.name }}</a><div class="drv">{{ g.code }} · ביקוש {{ g.demand|num }} · היצע {{ g.supply|num }}</div></td>
-      <td class="gapnum">{{ g.gap|num }}</td>
+      <td class="gapnum">{{ g.gap|num }}{% if g.plan %}<div class="drv" style="color:var(--known)">עם התוכניות: {{ g.with_plan|num }}</div>{% endif %}</td>
       <td><svg class="spark" data-trend="{{ forloop.counter0 }}" data-side="shortages"></svg></td>
       <td class="drv">{% if g.growth is not None %}גידול בביקוש {{ g.growth|num }}<br>{% endif %}{% if g.retirement %}פרישה {{ g.retirement|num }}<br>{% endif %}{% if g.ai %}השפעת AI {{ g.ai|num }}{% endif %}</td>
       <td class="drv">{% if g.coverage is not None %}{{ g.coverage }}%{% else %}לא ידוע{% endif %}{% if g.flags %}<br>{{ g.flags }} דגלים{% endif %}</td>

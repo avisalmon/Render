@@ -414,7 +414,8 @@ def programs(request):
         "rows": rows if show_all else rows[:25], "total": len(rows), "show_all": show_all, "target": P.TARGET_YEAR, "start": start, "first_entry": first_entry, "cohorts": cohorts,
         "degree_years": P.DEGREE_YEARS, "run": run, "is_admin": access.is_admin(request.user),
         "nobody": sum(1 for r in rows if r["state"] == "nobody"),
-        "managed": ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")})
+        "managed": [(m, P.standing(m)) for m in
+                    ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")]})
 
 
 @admin_only
@@ -459,10 +460,10 @@ def program_page(request, pk):
             mp.save()
             changelog.record(mp, "update", request.user, before=before)
             return redirect("industry:program", pk=mp.pk)
-    acts = [{"year": y, "graduates": round(v), "pct": round(100 * v / mp.target_per_year)}
-            for y, v in P.actuals(mp)]
+    acts = [{"year": y, "graduates": round(v), "pct": round(100 * v / mp.target_per_year),
+             "behind": v < P.BEHIND * mp.target_per_year} for y, v in P.actuals(mp)]
     return render(request, "industry/program.html", {
-        "mp": mp, "rec": mp.recommendation, "actuals": acts, "error": error, "statuses": ManagedProgram.STATUSES,
+        "mp": mp, "rec": mp.recommendation, "actuals": acts, "error": error, "standing": P.standing(mp), "statuses": ManagedProgram.STATUSES,
         "is_admin": access.is_admin(request.user), "institutions": A360Institution.objects.all(),
         "inst": A360Institution.objects.filter(a360_id=mp.a360_institution).first() if mp.a360_institution else None})
 
@@ -477,3 +478,73 @@ def recommendation_status(request, pk):
         rec.note = (request.POST.get("note") or rec.note)[:1000]
         rec.save(update_fields=["status", "note"])
     return redirect("industry:programs")
+
+
+# ---------------------------------------------------------------- IN-10
+
+@members_only
+def editions(request):
+    from . import pages
+    from .models import Edition
+    run = pages.latest_run()
+    return render(request, "industry/editions.html", {
+        "editions": Edition.objects.select_related("run", "made_by"), "run": run,
+        "can_freeze": access.is_admin(request.user) and run is not None and not Edition.objects.filter(run=run).exists(),
+        "is_admin": access.is_admin(request.user)})
+
+
+@admin_only
+@require_POST
+def edition_freeze(request):
+    from . import editions as E
+    from . import pages
+    from .models import Edition
+    run = pages.latest_run()
+    name = (request.POST.get("name") or "").strip()[:120]
+    if run is None or not name or Edition.objects.filter(run=run).exists():
+        return redirect("industry:editions")
+    ed = Edition.objects.create(run=run, name=name, note=(request.POST.get("note") or "")[:2000],
+                                made_by=request.user)
+    changelog.record(ed, "create", request.user)
+    scen = pages.baseline()
+    if scen:
+        E.notify(ed, scen, 2030, request.build_absolute_uri(reverse("industry:edition", args=[ed.pk])))
+    return redirect("industry:edition", pk=ed.pk)
+
+
+@members_only
+def edition_page(request, pk):
+    from . import editions as E
+    from . import pages
+    from .models import Edition
+    ed = get_object_or_404(Edition.objects.select_related("run"), pk=pk)
+    prev, scen, year = E.previous(ed), pages.baseline(), _year(request)
+    moves = E.compare(prev.run, ed.run, scen, year) if prev and scen else []
+    return render(request, "industry/edition.html", {"ed": ed, "prev": prev, "moves": moves, "year": year,
+                                                     "years": pages.YEARS})
+
+
+@members_only
+@require_POST
+def follow(request):
+    """Follow or stop following a profession, a sector or an institution."""
+    from .models import A360Institution, EconomyNode, Follow, Profession
+    kind, code = request.POST.get("kind"), request.POST.get("code", "")
+    subject = {}
+    if kind == "profession":
+        subject["profession"] = get_object_or_404(Profession, code=code)
+    elif kind == "node":
+        subject["node"] = get_object_or_404(EconomyNode, code=code)
+    elif kind == "institution":
+        subject["a360_institution"] = get_object_or_404(A360Institution, a360_id=code).a360_id
+    else:
+        return redirect("industry:home")
+    existing = Follow.objects.filter(user=request.user, **subject)
+    if existing.exists():
+        existing.delete()
+    else:
+        Follow.objects.create(user=request.user, **subject)
+    nxt = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}) or not nxt.startswith("/industry/"):
+        nxt = reverse("industry:home")
+    return redirect(nxt)

@@ -492,3 +492,5 @@ def a360_pull(request):
 router.register("a360-institutions", _readonly(models.A360Institution, "name_he"), basename="a360-institutions")
 router.register("recommendations", _simple(models.Recommendation), basename="recommendations")
 router.register("managed-programs", _simple(models.ManagedProgram), basename="managed-programs")
+router.register("editions", _simple(models.Edition), basename="editions")
+router.register("follows", _simple(models.Follow), basename="follows")
