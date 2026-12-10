@@ -354,15 +354,50 @@ start.
   its cells at one source or better, no dispute in a sector's top ten
   professions). When the criterion is met the wave is complete, and the
   machine moves to the next.
-- **The harvest board** (admin, and each domain expert for their field):
-  progress per wave; a coverage map over the two trees, coloured by how
-  full and how sure; the pipeline of tasks, batches and feeds; quality
-  (share of results resting on judgement, open flags, tier mix, age,
-  second-reading pass rate); what changed since last week.
+- **The harvest dashboard on the web** (4.1), and the weekly mail.
+
 - **Keeping Avi informed:** a weekly mail at a high level: each running
   wave's progress in one line, what waits in the review queue, cost, and
   what the machine will do next. A separate mail when a wave completes or
   the machine stops.
+
+### 4.1 The harvest dashboard on the web
+
+> **Avi, 2026-12-10:** the harvest process, its token use, its tracking
+> and its status are all on the website, as a visual dashboard he sees.
+
+The harvest runs on the PC, but it is watched on the web: at
+`/industry/harvest/`, admin only (later a domain expert sees their own
+field). Desktop first, very good on the phone. It shows:
+
+- **Now:** is the machine running, paused, waiting for Avi, or stopped,
+  and why; the last heartbeat; the task running at this moment; the
+  current window (night or day) and what is left of it.
+- **Tokens:** use per hour over the last day and per day over the last
+  weeks, the harvester's share against all Claude Code on the PC, set
+  against the caps of each window and the weekly ceiling. The pause
+  button and the budget settings are here.
+- **Progress:** each wave as a bar of its cells by state, its exit
+  criterion, and the line of its progress over the days, with a forecast
+  of when it completes at the current pace.
+- **Coverage map:** the economy tree and the professions tree, coloured by
+  how full and how sure each branch is; a click opens a branch's cells
+  and findings.
+- **Pipeline:** tasks by status, batches landed and sent back (and why),
+  feeds with their last and next pull, the review queue with its age.
+- **Quality:** the share of results resting on judgement, open flags by
+  kind, the tier mix, the age of findings, the second-reading pass rate.
+- **History:** the log of runs: when, which window, what was taken, what
+  landed, tokens, and why each run ended.
+
+**Where the numbers come from.** Most of it is derived from what the data
+model already holds: waves, cells and their states, tasks, batches,
+findings, feeds, flags, the review queue and the runs. Three things cannot
+be derived on the website, because they happen on the PC or over time, so
+they get their own small models ([data_model.md](data_model.md), section
+13): a **heartbeat** the PC sends every few minutes (state, current task),
+a **usage sample** of tokens it sends with it, and a **daily snapshot** of
+each wave's cells by state, so progress can be drawn as a line over time.
 
 ---
 
@@ -403,7 +438,9 @@ data structure is in place, and a machine fills it by itself.
   batches, checks, the second reading, landing and undo, feeds, the daily
   loop, and the token supervisor (loose at night, moderate in the day,
   never stuck);
-- the tracking of chapter 4: cells, waves, the board, the weekly mail;
+- the tracking of chapter 4: cells, waves, the harvest dashboard on the
+  web (tokens, progress, coverage, pipeline, quality, history), the weekly
+  mail;
 - the computation: demand, supply and gap results, and the flags;
 - done when waves 0 and 1 are complete and wave 2 is running without a
   hand on it: the whole economy has a first supply and AI map, and the
