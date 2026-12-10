@@ -1,0 +1,24 @@
+from django.urls import include, path
+
+from . import api, views
+
+app_name = "industry"
+
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("ask/", views.ask, name="ask"),
+    path("requests/", views.requests_list, name="requests"),
+    path("requests/<int:pk>/answer/", views.answer, name="answer"),
+    path("login/", views.LoginView.as_view(), name="login"),
+    path("logout/", views.LogoutView.as_view(), name="logout"),
+    path("api/ping/", api.ping, name="api-ping"),
+    path("api/land/", api.land, name="api-land"),
+    path("api/harvest/next/", api.harvest_next, name="api-harvest-next"),
+    path("api/harvest/heartbeat/", api.harvest_heartbeat, name="api-harvest-heartbeat"),
+    path("api/harvest/claim/", api.harvest_claim, name="api-harvest-claim"),
+    path("api/harvest/finish/", api.harvest_finish, name="api-harvest-finish"),
+    path("api/compute/", api.compute_now, name="api-compute"),
+    path("api/harvest/budget/", api.harvest_budget, name="api-harvest-budget"),
+    path("api/harvest/refresh/", api.harvest_refresh, name="api-harvest-refresh"),
+    path("api/", include(api.router.urls)),
+]

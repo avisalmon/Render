@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כיוון ב: אטלס המשק</title>
+<meta name="claude:search" content="A design direction for a workforce-planning harvest dashboard in Hebrew, styled like a survey atlas: the economy drawn as a map of land parcels coloured by how much is known, a 24-hour dial of token use, the harvest pipeline as a route with stations, and a profession page as a map sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an atlas of the economy, a survey office's sheet
+   IDEA the economy is a territory being surveyed; the harvest is the survey team; known land is coloured in, unknown land is blank paper
+   PICTURE a full-width map: every sector a parcel sized by its workforce, tinted by how much of it is known
+   COLOUR sea blue ground for the frame, land paper, contour brown, magenta for the survey route and the machine
+   TYPE IBM Plex Sans Hebrew 700 for titles and figures, Plex 400 for text
+   LAYOUT laptop: legend panel on the right edge, map filling the rest; then dial and route side by side; phone: legend, map, dial, route */
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#16262f);--ink:light-dark(#13242e,#e4eef2);--mute:light-dark(#4f6370,#9fb3bf);--brown:light-dark(#a8551b,#e39a62);--mag:light-dark(#d6127e,#ff5cad);--known:light-dark(#5f8f3e,#8fc46a);--line:light-dark(#d8d3bd,#2b3d47)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.55 "IBM Plex Sans Hebrew",Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+.sheet{background:var(--land);border:1px solid var(--brown);padding:clamp(14px,2vw,24px)}
+.first{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr);gap:20px}
+.legend{border:1px solid var(--line);padding:16px;align-self:start}
+h1{font-weight:700;font-size:clamp(28px,3.2vw,40px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px}
+h2{font-weight:700;font-size:24px;line-height:1.15;margin:0 0 4px}
+.mute{color:var(--mute)}
+.state{display:flex;align-items:center;gap:10px;margin:14px 0;padding:10px 12px;background:color-mix(in srgb,var(--mag) 10%,var(--land));border-inline-start:4px solid var(--mag)}
+.state b{font-size:20px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dotted var(--brown);font-size:15px}
+.row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.scale{display:flex;height:12px;margin:12px 0 4px}
+.scale span{flex:1}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:460px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "IBM Plex Sans Hebrew",sans-serif;fill:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;margin-top:20px}
+.dial{min-height:360px}
+.route{min-height:220px}
+.waves{margin-top:16px}
+.w{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;padding:8px 0;border-top:1px dotted var(--brown)}
+.strata{display:flex;height:16px;border:1px solid var(--brown)}
+.strata span{height:100%}
+.pc{font-weight:700;font-size:20px;text-align:start}
+.prof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
+.cell{border:1px solid var(--line);padding:12px}
+.cell small{display:block;color:var(--mute);font-size:14px}
+.cell strong{font-size:30px;line-height:1.1;white-space:nowrap}
+.cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+@media(max-width:900px){.first,.two,.prof{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
+@media(max-width:600px){.w{grid-template-columns:minmax(0,1fr) 3em}.w .strata{grid-column:1/-1;grid-row:2}#map{min-height:520px}.route{min-height:300px}.dial{min-height:320px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap sheet">
+  <div class="first">
+    <aside class="legend">
+      <div class="mute" style="font-size:14px">מפת הצרכים של המשק · גיליון הקציר</div>
+      <h1>שליש מהמשק כבר ממופה</h1>
+      <p class="mute" style="margin:0">כל חלקה היא ענף, בגודל מספר העובדים בו. צבוע: מה שכבר ידוע. לבן: מה שעוד לא נסקר.</p>
+      <div class="state"><b style="color:var(--mag)">פועלת</b><span>חלון היום, משימה אחת, עד 23:00</span></div>
+      <div class="row"><span>טוקנים הלילה</span><b>2.1 מיליון</b></div>
+      <div class="row"><span>בשבוע, חלק המכונה</span><b>18% מתוך 35%</b></div>
+      <div class="row"><span>ממצאים נקלטו השבוע</span><b>311</b></div>
+      <div class="row"><span>מחכים לאדם</span><b>6</b></div>
+      <div class="scale" id="scale"></div>
+      <div class="ticks"><span>לא ידוע</span><span>ממופה במלואו</span></div>
+    </aside>
+    <div class="fig" id="map"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="two">
+    <div class="sheet">
+      <h2>היממה של הטוקנים</h2>
+      <p class="mute" style="margin:0">שעון של 24 שעות. הקשת הכהה היא הלילה, שבו המכונה חופשית. מגנטה: המכונה; חום: אתה.</p>
+      <div class="fig dial" id="dial"></div>
+    </div>
+    <div class="sheet">
+      <h2>מסלול הסקר</h2>
+      <p class="mute" style="margin:0">כל ממצא עובר את אותן תחנות. המספרים: כמה עברו השבוע וכמה עומדים בכל תחנה.</p>
+      <div class="fig route" id="route"></div>
+      <div class="waves" id="waves"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap sheet">
+  <div class="mute" style="font-size:14px">גיליון מקצוע · אותו סגנון, מסך אחר</div>
+  <div class="prof">
+    <div>
+      <h1 id="pn" style="margin-top:4px"></h1>
+      <p class="mute" style="margin:0" id="pc"></p>
+      <div class="cells">
+        <div class="cell"><small>ביקוש ב־2035</small><strong id="d35"></strong></div>
+        <div class="cell"><small>היצע ב־2035</small><strong id="s35"></strong></div>
+        <div class="cell" style="grid-column:1/-1;border-color:var(--mag)"><small>הפער</small><strong id="g35" style="color:var(--mag)"></strong></div>
+      </div>
+      <p id="ai" style="margin:0"></p>
+    </div>
+    <div class="fig" id="prof" style="min-height:320px"></div>
+  </div>
+  <p class="note">כל המספרים כאן לדוגמה בלבד.</p>
+</div></section>
+
+<script src="sample.js"></script>
+<script>
+{
+const tint = f => `color-mix(in srgb,var(--known) ${Math.round(f * 100)}%,var(--land))`;
+document.getElementById("scale").innerHTML = [0, .2, .4, .6, .8, 1].map(f => `<span style="background:${tint(f)};border:1px solid var(--line)"></span>`).join("");
+
+function squarify(items, x, y, w, h) {
+  const out = [], total = items.reduce((a, b) => a + b.v, 0);
+  let rest = items.slice(), rx = x, ry = y, rw = w, rh = h, rt = total;
+  while (rest.length) {
+    const short = Math.min(rw, rh), row = [];
+    let best = Infinity;
+    for (const it of rest) {
+      const trial = row.concat(it), s = trial.reduce((a, b) => a + b.v, 0), area = s / rt * rw * rh;
+      const side = area / short;
+      const worst = Math.max(...trial.map(t => { const l = (t.v / s) * short; return Math.max(side / l, l / side); }));
+      if (worst > best) break;
+      best = worst; row.push(it);
+    }
+    const s = row.reduce((a, b) => a + b.v, 0), area = s / rt * rw * rh;
+    if (rw >= rh) { const cw = area / rh; let cy = ry; row.forEach(t => { const ch = rh * t.v / s; out.push({...t, x: rx, y: cy, w: cw, h: ch}); cy += ch; }); rx += cw; rw -= cw; }
+    else { const ch = area / rw; let cx = rx; row.forEach(t => { const cw = rw * t.v / s; out.push({...t, x: cx, y: ry, w: cw, h: ch}); cx += cw; }); ry += ch; rh -= ch; }
+    rt -= s; rest = rest.slice(row.length);
+  }
+  return out;
+}
+const map = document.getElementById("map");
+const drawMap = () => {
+  const W = map.clientWidth, H = map.clientHeight;
+  const items = S.sections.map(s => ({code: s[0], name: s[1], v: s[2], f: s[3]})).sort((a, b) => b.v - a.v);
+  const rects = squarify(items, 0, 0, W, H);
+  let g = `<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--line)" stroke-width="2"/></pattern></defs>`;
+  rects.forEach(r => {
+    g += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="url(#hatch)" stroke="var(--brown)" stroke-width="1.2"/>`;
+    const kh = r.h * r.f;
+    g += `<rect x="${r.x + 1}" y="${r.y + r.h - kh}" width="${Math.max(r.w - 2, 0)}" height="${Math.max(kh - 1, 0)}" fill="${tint(.35 + r.f * .65)}"/>`;
+    if (r.code === "H") g += `<rect x="${r.x + 3}" y="${r.y + 3}" width="${r.w - 6}" height="${r.h - 6}" fill="none" stroke="var(--mag)" stroke-width="3" stroke-dasharray="7 4"/>`;
+    if (r.w > 70 && r.h > 38) {
+      g += `<text x="${r.x + r.w - 8}" y="${r.y + 20}" text-anchor="start" style="font-weight:700">${r.name}</text>`;
+      g += `<text x="${r.x + r.w - 8}" y="${r.y + 38}" text-anchor="start" style="fill:var(--mute)">${Math.round(r.f * 100)}% ידוע</text>`;
+    } else if (r.w > 26 && r.h > 18) g += `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + 4}" text-anchor="middle">${r.code}</text>`;
+  });
+  map.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+};
+new ResizeObserver(drawMap).observe(map);
+
+const dial = document.getElementById("dial");
+const drawDial = () => {
+  const W = dial.clientWidth, H = dial.clientHeight, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 26, r0 = R * .42;
+  const ang = h => (h / 24) * 2 * Math.PI - Math.PI / 2;
+  const pt = (a, rad) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  const arc = (a1, a2, rad) => { const [x1, y1] = pt(a1, rad), [x2, y2] = pt(a2, rad); return `M${x1},${y1} A${rad},${rad} 0 ${a2 - a1 > Math.PI ? 1 : 0} 1 ${x2},${y2}`; };
+  let g = `<path d="${arc(ang(23), ang(33), R + 10)}" stroke="var(--ink)" stroke-width="6" fill="none" opacity=".75"/>`;
+  g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--line)"/><circle cx="${cx}" cy="${cy}" r="${r0}" fill="none" stroke="var(--line)"/>`;
+  const sc = v => (R - r0) * Math.min(v, 1000) / 1000;
+  S.hours.forEach(d => {
+    const a = ang(d.h + .5), w = 2 * Math.PI / 24 * .7;
+    const seg = (from, len, col) => { const [x1, y1] = pt(a, r0 + from), [x2, y2] = pt(a, r0 + from + len); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${Math.max(2 * Math.PI * R / 24 * .55, 3)}" stroke-linecap="butt"/>`; };
+    g += seg(0, sc(d.avi), "var(--brown)") + seg(sc(d.avi), sc(d.harv), "var(--mag)");
+  });
+  [0, 6, 9, 12, 18, 23].forEach(h => { const [x, y] = pt(ang(h), R + 20); g += `<text x="${x}" y="${y + 4}" text-anchor="middle" style="fill:var(--mute)">${String(h).padStart(2, "0")}</text>`; });
+  g += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" style="font-weight:700;font-size:20px">2.1M</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" style="fill:var(--mute)">הלילה</text>`;
+  dial.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+};
+new ResizeObserver(drawDial).observe(dial);
+
+const route = document.getElementById("route");
+const st = [["משימות", 42], ["אצל הסוכן", 2], ["בדיקות", 5], ["קריאה שנייה", 3], ["נקלטו", 311]];
+const drawRoute = () => {
+  const W = route.clientWidth, H = route.clientHeight, vert = W < 520;
+  let g = "";
+  const pos = i => vert ? [W - 40, 30 + i * (H - 60) / 4] : [W - 50 - i * (W - 100) / 4, H / 2 - 10];
+  const pts = st.map((_, i) => pos(i));
+  g += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--mag)" stroke-width="5" stroke-linecap="round"/>`;
+  const [bx, by] = vert ? [W - 40, pts[2][1] + 40] : [pts[2][0] + 0, H / 2 + 50];
+  g += `<path d="M${pts[2][0]},${pts[2][1]} Q${bx + (vert ? -60 : 0)},${by} ${pts[1][0]},${pts[1][1]}" fill="none" stroke="var(--brown)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  g += `<text x="${vert ? W - 110 : pts[2][0] + 40}" y="${vert ? pts[2][1] + 30 : H / 2 + 56}" text-anchor="middle" style="fill:var(--brown)">9 חזרו לסוכן</text>`;
+  pts.forEach(([x, y], i) => {
+    g += `<circle cx="${x}" cy="${y}" r="13" fill="var(--land)" stroke="var(--ink)" stroke-width="3"/>`;
+    if (vert) g += `<text x="${x - 24}" y="${y + 5}" text-anchor="start"><tspan style="font-weight:700">${st[i][1]}</tspan>  ${st[i][0]}</text>`;
+    else g += `<text x="${x}" y="${y - 24}" text-anchor="middle" style="font-weight:700;font-size:18px">${st[i][1]}</text><text x="${x}" y="${y + 34}" text-anchor="middle">${st[i][0]}</text>`;
+  });
+  route.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+};
+new ResizeObserver(drawRoute).observe(route);
+
+const cols = ["var(--known)", "color-mix(in srgb,var(--known) 55%,var(--land))", "color-mix(in srgb,var(--brown) 45%,var(--land))", "var(--mag)", "var(--land)", "color-mix(in srgb,var(--mute) 35%,var(--land))"];
+document.getElementById("waves").innerHTML = S.waves.map(w => `<div class="w"><div><b>${w.name}</b></div><div class="strata">${w.st.map((v, i) => `<span style="width:${100 * v / w.cells}%;background:${cols[i]}"></span>`).join("")}</div><div class="pc">${Math.round(100 * (w.st[0] + w.st[1]) / w.cells)}%</div></div>`).join("");
+
+const pr = S.prof;
+document.getElementById("pn").textContent = pr.name;
+document.getElementById("pc").textContent = pr.code + ". " + "הביקוש מתרחק מההיצע לאורך כל העשור.";
+document.getElementById("d35").textContent = pr.demand[5].toLocaleString("he-IL");
+document.getElementById("s35").textContent = pr.supply[5].toLocaleString("he-IL");
+document.getElementById("g35").textContent = (pr.demand[5] - pr.supply[5]).toLocaleString("he-IL") + " איש";
+document.getElementById("ai").textContent = pr.ai;
+const pf = document.getElementById("prof");
+const drawProf = () => {
+  const W = pf.clientWidth, H = pf.clientHeight, m = {l: 46, r: 26, t: 16, b: 26};
+  const x = i => m.l + i * (W - m.l - m.r) / (pr.years.length - 1);
+  const y = v => H - m.b - (v - 15000) / 20000 * (H - m.t - m.b);
+  let g = "";
+  for (let v = 15000; v <= 35000; v += 2500) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v % 5000 ? 'stroke-dasharray="2 4"' : ""}/>` + (v % 5000 ? "" : `<text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" style="fill:var(--mute)">${v / 1000}k</text>`);
+  pr.years.forEach((yr, i) => { if (W > 520 || i % 2 === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" style="fill:var(--mute)">${yr}</text>`; });
+  const pts = a => a.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  g += `<polygon points="${pts(pr.demand)} ${pr.supply.map((v, i) => `${x(i)},${y(v)}`).reverse().join(" ")}" fill="color-mix(in srgb,var(--mag) 16%,transparent)"/>`;
+  g += `<polyline points="${pts(pr.demand)}" fill="none" stroke="var(--mag)" stroke-width="3"/><polyline points="${pts(pr.supply)}" fill="none" stroke="var(--known)" stroke-width="3"/>`;
+  g += `<text x="${x(2)}" y="${y(pr.demand[2]) - 10}" style="fill:var(--mag);font-weight:700">ביקוש</text><text x="${x(2)}" y="${y(pr.supply[2]) + 20}" style="fill:var(--known);font-weight:700">היצע</text>`;
+  pf.innerHTML = `<svg dir="ltr" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+};
+new ResizeObserver(drawProf).observe(pf);
+}
+</script>
+</body>
+</html>

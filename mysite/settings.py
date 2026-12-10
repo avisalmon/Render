@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "gallery",
     "academia360",
     "breakout",
+    "industry",
 ]
 
 MIDDLEWARE = [
@@ -185,6 +186,11 @@ ACADEMIA360_AGENT_TOKEN = os.environ.get("ACADEMIA360_AGENT_TOKEN", "")
 # The account the token acts as (a username or email). Empty: the first
 # superuser. The token never creates this account; it must already exist.
 ACADEMIA360_AGENT_USER = os.environ.get("ACADEMIA360_AGENT_USER", "")
+# industry (docs/industry): the harvest machine on Avi's PC writes through
+# the API with this token, acting as the admin inside /industry/ only.
+# Unset means closed.
+INDUSTRY_AGENT_TOKEN = os.environ.get("INDUSTRY_AGENT_TOKEN", "")
+INDUSTRY_AGENT_USER = os.environ.get("INDUSTRY_AGENT_USER", "")
 # The submitted files in production: a private bucket of the app's own (the
 # Books pattern), else the private folder on the disk. Unset in dev.
 ACADEMIA360_GCS_BUCKET = os.environ.get("ACADEMIA360_GCS_BUCKET", "")

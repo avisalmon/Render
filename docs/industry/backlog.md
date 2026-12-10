@@ -1,43 +1,61 @@
 # industry: Backlog
 
-> **Status, 2026-12-09:** kickoff complete (spec and data model). Next: the
-> design directions (review point R1), then epic IN-1, the infrastructure
-> and the harvest machine. Sprints are written when their turn comes.
+> **Status, 2026-12-10:** spec closed ([spec.md](spec.md), chapters 1 to 8),
+> data model approved ([data_model.md](data_model.md)). The build runs
+> forward by this backlog without waiting for reviews (spec chapter 6); it
+> stops only for Avi to choose the visual style (sprint IN-1.4), and the
+> work that does not depend on the look goes on while he chooses.
+
+## How a sprint is run here
+
+- Test first: each sprint's tests are in `tests/test_industry_in1_<n>.py`,
+  written before the code, run with `-p no:randomly` scoped to the sprint
+  and to the industry tests; the full suite runs nightly for everyone.
+- Ready to ship at the end of every sprint (committed, `manage.py check`
+  clean, its tests green); shipped by the release train at the big
+  milestones of spec chapter 6.
+- Post-mortems per the repo's standing rule when something goes wrong.
 
 ## Kickoff
 
 | Step | What | Status |
 |---|---|---|
 | 1 | Interview | done 2026-12-08 |
-| 2 | Thin intro spec ([spec.md](spec.md) ch. 1), rewritten as the top-level solution | done 2026-12-09 |
-| 3 | Data model ([data_model.md](data_model.md)), Avi approves | done, approved by Avi 2026-12-09 |
-| 4 | Full spec, high-level chapters 1 to 6 | done 2026-12-09 |
-| 4b | Design directions, Avi chooses (review point R1) | next |
-| 5 | Backlog and sprints, starting with IN-1 | waiting for 4b |
+| 2 | Thin intro spec | done 2026-12-09 |
+| 3 | Data model, Avi approves | done 2026-12-09 |
+| 4 | Full spec, high-level chapters | done, closed 2026-12-10 |
+| 4b | Design directions, Avi chooses | sprint IN-1.4 |
+| 5 | Backlog and sprints | running |
 
-## Epics (spec chapter 5)
+## Epic IN-1: Infrastructure and the harvest machine
 
-| Epic | What | Priority | Status |
-|---|---|---|---|
-| IN-1 | Infrastructure and the harvest machine | first, the base | next after R1 |
-| IN-2 | Economy map | first | |
-| IN-3 | Profession page | first | |
-| IN-4 | Gap map | first | |
-| IN-5 | Institution view | first | |
-| IN-6 | Training program management | first | |
-| IN-7 | AI dashboard | first | |
-| IN-8 | Asking the data | first | |
-| IN-9 | Publishable outputs | first | |
-| IN-10 | Changes over time | second | |
-| IN-11 | The link with Academia360 | second | |
-| IN-12 to IN-14 | Scenarios side by side, what-if, plan builder | later | |
+| Sprint | What | Status |
+|---|---|---|
+| IN-1.1 | **Token measurement, proven.** Read Claude Code's own session records on this PC, count tokens per hour, per window (night 23:00 to 09:00, day) and per week, split the harvester's from everything else, without counting a message twice | done 2026-12-10: proven on the PC's real records (7 days read, every message once) |
+| IN-1.2 | **The app's skeleton.** Django app `industry` at `/industry/`; `Member`, `AccessRequest`, `DomainScope`; the approval door (one request page for everyone not approved, admin approves); agent token for the PC; the DRF API frame; a plain placeholder look until R1 | done 2026-12-10 |
+| IN-1.3 | **Evidence and taxonomy.** `Source`, `MetricKind`, `Finding`, `ResearchTask`, `ResearchBatch`, `ChangeLog`; `Profession`, `Level`, `Region`, `StudyField`, `Skill`, `ProfessionSkill`, `EconomyNode`, `PopulationGroup`; full CRUD API | done 2026-12-10: findings never edited once accepted, one preferred per subject, domain experts judge inside their scope |
+| IN-1.4 | **Design directions (the stop).** Two or three look-and-feel directions for the harvest dashboard and the profession page, sent to Avi; he chooses. Backend sprints continue meanwhile | |
+| IN-1.5 | **Wave 0, the catalogues.** One-time imports of ISCO-08, ISIC Rev. 4, the bureau's districts, the study fields, levels, metric kinds, population groups; seeded twice without touching anything the second time | done 2026-12-10: 619 ISCO groups and 766 ISIC rows from the ILO and UN files; runs on every deploy, creates only what is missing; Hebrew names left to the harvest |
+| IN-1.6 | **The landing gate.** Batch format, automatic checks, landing that accepts, undo by batch, every write in the ChangeLog | done 2026-12-10: `POST /industry/api/land/`, row checks (metric, unit, year, source and page, subject, duplicate, outlier), second reading below 90% sends the batch back, not-found kept, exact undo |
+| IN-1.7 | **Harvest tracking models.** `Wave`, `Cell` and its generation, `Feed`, `HarvestRun`, `HarvestBudget`, `Heartbeat`, `UsageSample`, `WaveSnapshot`, `ReviewItem`; API for the PC | done 2026-12-10: cells from waves, states from findings (confirmed, one source, judgement, disputed, not found), a wave closes itself and starts the next, next cells, heartbeat with token samples, budget with pause |
+| IN-1.8 | **The token supervisor and the harvester loop on the PC.** The supervisor decides each task from the measured use and the budget; headless agent runs with time and turn limits; heartbeat and usage samples to the site; pause and resume; the scheduled task | done 2026-12-10: supervisor rules (usage limit, pause, agents per window, Avi first by day, hourly gate, window and weekly caps, the estimate must fit), headless agent with time and turn limits and the prompt on stdin, claim and finish on the site, three failures park a task in the review queue, a usage limit frees the cells and stops until reset, one tick end to end, STOP file; install.ps1 written, run at milestone 1 |
+| IN-1.9 | **Demand, supply, AI, eligibility and gap.** The models of data model sections 4 to 7 and 14, and the computation run with flags; one expected number with its assumption | done 2026-12-10: every input rests on a finding or a judgement with its assumption; the machine activates a draft model when its checks pass and writes why when not; demand from drivers (monthly average and peak), mix, span of control, published findings, the AI effect kept beside the number before it; supply carried forward with flows, mapped graduates after the lag, the eligible share per population group; gaps per sector and national at the lowest profession with both sides, with coverage; scenarios override only their own numbers; 11 of the 13 flag kinds; `POST /industry/api/compute/`; results read only. Left for when their data lands (IN-1.11): `market_contradicts` (needs vacancies and wages) and `regional_mobility` (needs regional stocks) |
+| IN-1.10 | **The harvest dashboard** in the chosen style | waits for R1 |
+| IN-1.11 | **Wave 1 runs:** the whole economy, shallow (labour force survey, vacancies and wages, AI exposure) | prepared 2026-12-10: the plan of spec 3.4 is seeded on deploy (wave 1 running: 130 ISCO minor groups x 5 metrics = 650 cells; wave 2 civil engineering 421/422/429; wave 3 graduates by field), keyed by order so edits in the app stay. Runs from milestone 1: deploy, `INDUSTRY_AGENT_TOKEN` on Render, `install.ps1` on the PC |
+| IN-1.12 | **Wave 2 runs:** transport infrastructure, the first sector gap against KPMG's | |
 
-## Review points (spec chapter 6)
+## Later epics (spec chapter 5)
 
-R1 design; R2 the machine runs (waves 0 and 1); R3 the first sector
-(transport against KPMG); R4 the first screens; R5 academia joins. Between
-them the work goes on without stopping; Avi gets a short note per sprint
-and the weekly harvest mail.
-
-The app's dashboard is generated from this file and the spec once the first
-sprint exists (Rule 4).
+| Epic | What | Priority |
+|---|---|---|
+| IN-2 | Economy map | first |
+| IN-3 | Profession page | first |
+| IN-4 | Gap map | first |
+| IN-5 | Institution view | first |
+| IN-6 | Training program management | first |
+| IN-7 | AI dashboard | first |
+| IN-8 | Asking the data | first |
+| IN-9 | Publishable outputs | first |
+| IN-10 | Changes over time | second |
+| IN-11 | The link with Academia360 | second |
+| IN-12 to IN-14 | Scenarios side by side, what-if, plan builder | later |

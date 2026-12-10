@@ -1,7 +1,12 @@
 # industry: Data model
 
 > **Section 13 added 2026-12-09** from spec chapters 3 to 5 (the harvest
-> machine, its tracking, the epics).
+> machine, its tracking, the epics); small fixes from the review of
+> 2026-12-10 (spec chapter 7): results carry a range, vacancies and wages
+> as metric kinds. Avi's decisions of 2026-12-10 (spec chapter 8): the
+> machine activates demand models itself, results are one expected number
+> with an assumption, population groups and eligibility limits
+> (section 14).
 >
 > **Status: approved by Avi, 2026-12-09.** Built on the answers in
 > [spec.md](spec.md) chapter 2, which his approval of this file approves
@@ -11,8 +16,7 @@
 > five years. The last addition before approval, on his question "how can
 > we do it better": graduates reach professions through a measured
 > field-to-occupation matrix and licence counts, not a guessed share
-> (section 5). Next: the full spec ([building_an_app.md](../building_an_app.md),
-> kickoff step 4).
+> (section 5).
 
 Eight things shape everything here:
 
@@ -124,8 +128,8 @@ only reads.
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **Source** | Every document, dataset, index, interview or API, registered once | kind: `official_statistics` / `ministry` / `regulator` / `consultant` / `academic` / `international_index` / `company` / `interview` / `academia360` / `our_research`; title, publisher, published_on, url, private file (kept off the public repo), language, tier: `A` (official statistics, audited) / `B` (ministry, regulator, peer reviewed) / `C` (consultant, company, index) / `D` (interview, our estimate); visibility: `private` / `members` / `public`; notes |
-| **MetricKind** | The catalogue of what a finding can measure, so the same thing always has the same unit | key (e.g. `employed_count`, `demand_count`, `labour_key_per_billion`, `staffing_per_unit`, `investment_ils`, `graduates`, `retirement_rate`, `ai_exposure`), name (Hebrew and English), unit, applies to: profession / node / program / institution |
-| **Finding** | One claim from one source | source, metric kind, subject (any of: economy node, profession, level, skill, region, study field, Academia360 institution id, Academia360 program id), value, low, high, year from, year to, scenario as the source names it, locator (page, table, slide), short quote, status: `proposed` / `accepted` / `rejected` / `superseded`, superseded_by, preferred (one per subject, metric and year), preferred_reason, batch, recorded_by, actor_kind: `person` / `agent` / `import`, confidence (computed, never typed: see below) |
+| **MetricKind** | The catalogue of what a finding can measure, so the same thing always has the same unit | key (e.g. `employed_count`, `demand_count`, `labour_key_per_billion`, `staffing_per_unit`, `investment_ils`, `graduates`, `retirement_rate`, `ai_exposure`, `vacancies`, `wage`), name (Hebrew and English), unit, applies to: profession / node / program / institution |
+| **Finding** | One claim from one source | source, metric kind, subject (any of: economy node, profession, level, skill, region, study field, Academia360 institution id, Academia360 program id), value, low, high, year from, year to, scenario as the source names it, locator (page, table, slide), short quote, status: `proposed` / `accepted` / `rejected` / `superseded` (a batch that lands by the machine's checks accepts its findings; a person's own entry starts as proposed unless they may judge the field), superseded_by, preferred (one per subject, metric and year), preferred_reason, batch, recorded_by, actor_kind: `person` / `agent` / `import`, confidence (computed, never typed: see below) |
 | **ResearchTask** | A question with a scope, given to a research agent or a person | question, scope (node and/or profession), status: `open` / `running` / `returned` / `closed`, assigned to (`agent` or a person), opened_at, due |
 | **ResearchBatch** | What a task returned: a file of sourced findings, checked before it lands (automatically, with a second reading; a person only when it fails, spec 3.3) | task, file, status: `received` / `checked` / `failed` / `landed` / `undone`, counts (findings, new sources), check results, second-reading pass rate, reviewed_by (when a person did), landed_at, landed_by. Undoing a landing reverses exactly the rows it wrote (ChangeLog keeps the batch id) |
 
@@ -160,7 +164,7 @@ mass transit > metro program > Red Line extension > tunnelling phase.
 
 | Model | What it is | Main fields |
 | --- | --- | --- |
-| **DemandModel** | One way of computing the workforce a node needs | node, name, method: `bottom_up` / `top_down` / `ratio` / `plan` / `published`, role: `primary` / `alternative` / `check`, horizon from and to, status: `draft` / `active` / `retired`, description, owner |
+| **DemandModel** | One way of computing the workforce a node needs | node, name, method: `bottom_up` / `top_down` / `ratio` / `plan` / `published`, role: `primary` / `alternative` / `check`, horizon from and to, status: `draft` / `active` / `retired` (the machine activates a model when its checks pass, spec 3.3; a draft computes but is not added up; a person can retire or override), drafted_by, activated_by (the machine or a person), checks passed, description, owner |
 | **DriverSeries** | What drives the demand: kilometres under construction, stations open, billion ₪ invested, residents, pupils | model, key, name, unit |
 | **DriverValue** | The driver's value in a period | series, year, month (optional, for schedules like NTA's), value, finding (or judgement: who and why) |
 | **StaffingRule** | How many people a unit of driver needs, per profession and level | model, driver: a driver series *or* another profession (span of control: one supervisor per eight workers), profession (empty means "all", then split by `MixShare`), level, people per unit, shift factor, cover factor (holidays, sickness, training), finding (or judgement) |
@@ -257,9 +261,9 @@ serves them read-only.
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **ComputeRun** | One computation, reproducible | started_at, by (person or agent), scenarios, scope (nodes), inputs fingerprint (a hash of every input row it used), status, notes |
-| **DemandResult** | Demand per profession, level, node, year and scenario | run, model, node, region, profession, level, year, scenario, person-years before AI, AI effect, person-years, peak |
+| **DemandResult** | Demand per profession, level, node, year and scenario | run, model, node, region, profession, level, year, scenario, person-years before AI, AI effect, person-years (the one expected number), assumption (where inputs gave a range: the range and why this number), peak |
 | **SupplyResult** | Supply per profession, level, year and scenario | run, profession, level, node (empty: national), region, year, scenario, stock (heads and person-years), inflow by kind, outflow by kind |
-| **GapResult** | Demand minus supply, at a scope: national or one sector, the country or one region | run, profession (the level of the tree the gap was computed at, see below), level, node (empty: national), region, year, scenario, demand, supply, gap, with plan (the gap after the plan's actions, see 8), coverage (the share of the profession's employment that sits under a demand model) |
+| **GapResult** | Demand minus supply, at a scope: national or one sector, the country or one region | run, profession (the level of the tree the gap was computed at, see below), level, node (empty: national), region, year, scenario, demand, supply, gap (one expected number), assumption, with plan (the gap after managed programs and, later, a plan's actions), coverage (the share of the profession's employment that sits under a demand model) |
 | **Flag** | A weakness the computation found, shown next to every number it touches | run, kind (below), subject, message, status: `open` / `accepted_risk` / `resolved`, resolved_by, note |
 
 **Where a gap is computed.** Demand can be finer than supply: we can
@@ -291,6 +295,9 @@ Flag kinds, the checks that keep the analysis healthy:
 - `empty_coverage`: a node with no primary demand model;
 - `partial_coverage`: a national gap whose demand models cover only part
   of the profession's employment;
+- `market_contradicts`: a computed gap for the present that vacancies and
+  wage trends do not support, or a market shortage the computation does
+  not show;
 - `regional_mobility`: a regional gap for a profession people readily
   move or commute for (shown as indicative only).
 
@@ -361,10 +368,9 @@ Still open, none of them changes the structure:
 1. **Which regions.** I propose the statistics bureau's districts, because
    its figures come that way. A different cut (for example the periphery
    as the planning bodies define it) can be added as a second set later.
-2. **The first slice.** I propose that the first thing built is one chain
-   end to end on real data (the transport report: source, findings, model,
-   result, sector gap, flags), before any second sector. It tests the
-   whole structure on something we can check against a published answer.
+2. **The first slice** is settled in the spec (3.4): the whole economy
+   shallow first, then the transport report end to end, checked against
+   its published gap.
 3. **Graduates to professions** is answered in section 5: licences, then
    the field-to-occupation matrix, then program outcomes. The matrix is a
    special tabulation to request from the statistics bureau, or to build
@@ -383,8 +389,12 @@ Still open, none of them changes the structure:
 | **Wave** | One stage of the harvest plan (spec 3.4) | name, goal, order, cell definition (which subjects and metric kinds, which years), exit criterion, status: `planned` / `running` / `complete`, completed_at |
 | **Cell** | One thing the analysis needs. Generated from waves and from what demand models declare, never typed; its state is a cache only the computation writes | wave (or demand model), subject, metric kind, years, state: `empty` / `not_found` / `judgement` / `one_source` / `confirmed` / `disputed`, newest finding's age, best tier |
 | **Feed** | A structured source pulled again on a cadence | source, what it fills (metric kinds, subjects), cadence, last pulled, next due, last result |
-| **HarvestRun** | One day's run of the harvest machine | started, finished, where (PC job or production feed), tasks taken, batches submitted and landed, cost, stop reason if it stopped |
-| **ReviewItem** | Something the machine leaves for a person (spec 3.3): a failed batch, a dispute in a top profession, a judgement, a domain expert's mark | kind, subject, batch or finding, opened_at, assigned to (admin or a domain expert by scope), status, resolution |
+| **HarvestRun** | One run of the harvest machine on Avi's PC (spec 3.3, 3.5) | started, finished, window: `night` / `day`, tasks taken, batches submitted and landed, tokens used (by the harvester), tokens used by all Claude Code on the PC in the same time, stop reason if it stopped (cap, usage limit, time limit, paused, failure rate) |
+| **HarvestBudget** | The token supervisor's settings, changed by Avi from the board; the PC reads them before each task | window name, start and end time, cap per hour, cap per window, agents at once, weekly ceiling (share), quiet minutes to wait for Avi in the day, paused (yes / no) |
+| **Heartbeat** | The PC's sign of life, sent every few minutes and on every change of state; the latest one is the dashboard's "now" (spec 4.1) | at, state: `running` / `waiting_for_avi` / `waiting_for_window` / `paused` / `stopped`, reason, current task, current run, window |
+| **UsageSample** | Tokens measured on the PC over a short interval, sent with the heartbeat; the dashboard's token charts are sums of these | from, to, harvester tokens (input, output, cache), all Claude Code tokens on the PC, window |
+| **WaveSnapshot** | Once a day, each wave's cells counted by state, so progress is a line over time and the completion date can be forecast | wave, date, count per state, exit criterion met (yes / no) |
+| **ReviewItem** | Something the machine leaves for a person, as a last resort and at low priority (spec 3.3): `needs_human` for a contradiction it cannot settle or a real hole; the machine carries on with its best assumption meanwhile | kind, subject, batch or finding, opened_at, assigned to (admin or a domain expert by scope), status, resolution |
 | **Recommendation** | A training answer the analysis supports for a gap (IN-6) | gap (profession, level, region, scenario), kind of action, institution and field or Academia360 program, people per year, from year, reasoning (the chain), status |
 | **ManagedProgram** | A program taken up against a gap (IN-6); its yearly actuals come in as findings from the Academia360 pull. Absorbs `PlanAction` for real programs; `Plan` stays for the later plan builder | recommendation (optional), Academia360 institution and program id, target people per year, years, owner, status: `proposed` / `agreed` / `funded` / `running` / `done` / `dropped` |
 | **Edition** | A frozen set of results at a moment (IN-10) | date, note, compute run, made_by |
@@ -393,3 +403,41 @@ Still open, none of them changes the structure:
 
 `ResearchTask` gains: wave, channel (`feed` / `agent` / `expert`), the
 cells it targets, and `not_found` as an outcome.
+
+---
+
+## 14. Population groups and eligibility (Avi, 2026-12-10)
+
+| Model | What it is | Main fields |
+| --- | --- | --- |
+| **PopulationGroup** | A group that supply can be split by, and where untapped supply sits | key, name (Hebrew and English), definition as the statistics bureau uses it (for example Haredi men, Arab women, the periphery, discharged soldiers of technical units, new immigrants, career changers) |
+| **EligibilityLimit** | A condition of work in a part of the economy or a profession that not everyone meets | economy node and/or profession, kind: `security_clearance` / `army_service` / `sabbath_work` / `citizenship` / `language` / `other`, description, finding |
+| **GroupEligibility** | For one limit, the share of a group that can in practice meet it | limit, population group, share eligible (0 to 1), finding (or assumption) |
+
+`SupplyStock` and `FlowRate` gain an optional population group. The
+computation applies the limits when it computes supply for a node that
+has them: the effective supply of the defence industry is the stock of
+each group times its eligible share, not the whole country's stock. A
+group with low participation in a profession and a high eligible share
+is shown as untapped supply, a planning answer next to training.
+
+---
+
+## 15. Built in IN-1.9 (2026-12-10)
+
+- **Every input of the computation** (driver values, staffing rules, mix
+  shares, overrides, stocks, flows, program mappings, AI effects and skill
+  needs, eligibility limits and group shares) carries the same three
+  fields: the finding it rests on, or `judgement` with its `assumption`.
+  A judgement is allowed and always flagged.
+- **ComputeSettings**, one row the admin edits: tolerance (0.15), the age
+  that makes a source stale (5 years), the AI exposure counted as high
+  (0.5), the lag between graduation and work (1 year).
+- **DemandModel** keeps `checks_note`: what the machine found missing when
+  it left a model as a draft.
+- **SupplyResult** keeps its inflow and outflow by kind in `breakdown`, a
+  computed field written only by a run.
+- A gap is **demand minus supply** in person-years: positive is a shortage.
+- Section 8 (Plan) and the IN-6 models (Recommendation, ManagedProgram)
+  come with their epics.
+

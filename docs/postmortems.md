@@ -17,6 +17,27 @@ Newest first.
 
 ---
 
+## PM-132 · 2026-12-10 · industry IN-1.8 and IN-1.9: a parser trusted only against fakes
+
+**What happened.** The harvester's runner parses a headless Claude Code
+result (turn limit, usage limit, failure). Its tests used fakes written
+from memory of that format. Before committing, one tiny real call checked
+the fields; they matched, so nothing broke, but the check was luck of
+habit, not a step. In the same sprint the supervisor first counted the
+hourly cap as the room a task may use, which would have kept every day task
+waiting; reasoning caught it, not a test.
+
+**Why the process let it.** Nothing in the sprint flow asks to see a
+foreign program's real output before code depends on it.
+
+**Rule.** One cheap real call per outcome the code branches on, the fakes
+made to match, the prompt on stdin (methodology mistake 109). The hourly
+cap is now a gate and the room is the window and the week, with a test
+that a 200k task fits the day.
+
+Here: docs/building_an_app.md mistake 109; industry/harvester/runner.py
+BKM: FullStackBKM mistake 130
+
 ## PM-131 · 2026-12-09 · Academia360: the person search was live and the admin could not find it
 
 **What happened.** Avi opened the app's ניהול page to make two people

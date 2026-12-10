@@ -81,6 +81,9 @@ urlpatterns = [
     path("academia360/", include("academia360.urls", namespace="academia360")),
     # breakout (docs/breakout): paper escape rooms for teachers. Own frame; shares only the login.
     path("breakout/", include("breakout.urls", namespace="breakout")),
+    # industry (docs/industry): the economy's workforce needs against
+    # academia. Own frame, closed to all but approved people; shares only the login.
+    path("industry/", include("industry.urls", namespace="industry")),
     path("blackjack/", include("blackjack.urls", namespace="blackjack")),
     # improv is private (docs/improv/spec.md ch. 7): its gate is in the middleware.
     path("improv/", include("improv.urls", namespace="improv")),
