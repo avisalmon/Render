@@ -266,3 +266,18 @@ def professions(request, code=None):
                     "צבוע: מה שכבר ידוע."})
     prof = get_object_or_404(Profession, code=code)
     return render(request, "industry/profession.html", pages.profession_page(prof, request.user, _year(request)))
+
+
+@members_only
+def gaps(request):
+    from . import pages
+    from .models import EconomyNode
+    scope = None
+    if request.GET.get("scope"):
+        scope = EconomyNode.objects.filter(code=request.GET["scope"]).first()
+    scen = None
+    if request.GET.get("scenario", "").isdigit():
+        scen = pages.scenarios_for(request.user).filter(pk=int(request.GET["scenario"])).first()
+    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen)
+    data["chart"] = {"shortages": data["shortages"], "surpluses": data["surpluses"]}
+    return render(request, "industry/gaps.html", data)
