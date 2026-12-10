@@ -308,7 +308,9 @@ def gaps(request):
     scen = None
     if request.GET.get("scenario", "").isdigit():
         scen = pages.scenarios_for(request.user).filter(pk=int(request.GET["scenario"])).first()
-    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen,
+    from .models import Level
+    level = Level.objects.filter(key=request.GET.get("level") or "").first()
+    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen, level=level,
                          limit=10_000 if request.GET.get("format") == "csv" else 25)
     if request.GET.get("format") == "csv":
         from . import exports

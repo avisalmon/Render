@@ -40,7 +40,8 @@ def gaps(data):
                          g.get("with_plan")])
     scope = data["scope"]
     meta = _run_meta(data["run"], data["scenario"]) + [
-        ("שנה", data["year"]), ("היקף", f"{scope.code} {scope.name_he or scope.name_en}" if scope else "המשק כולו")]
+        ("שנה", data["year"]), ("היקף", f"{scope.code} {scope.name_he or scope.name_en}" if scope else "המשק כולו"),
+        ("רמה", data["level"].name_he if data.get("level") else "כל הרמות")]
     return csv_response(f"industry-gaps-{data['year']}.csv", "מפת הפערים", meta,
                         ["צד", "קוד", "מקצוע", "ביקוש", "היצע", "פער", "גידול בביקוש", "פרישה", "השפעת AI",
                          "כיסוי %", "דגלים", "תחומי לימוד", "פער עם התוכניות"], rows)

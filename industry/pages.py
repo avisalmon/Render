@@ -230,14 +230,26 @@ def gap_scopes(run):
     return list(EconomyNode.objects.filter(pk__in=ids).order_by("code"))
 
 
-def gap_map(user, year, scope=None, scenario=None, limit=25):
+def gap_levels(run):
+    """The levels the run computed a gap for (IN-4.3)."""
+    from .models import Level
+    if run is None:
+        return []
+    ids = GapResult.objects.filter(run=run).exclude(level=None).values_list("level", flat=True).distinct()
+    return list(Level.objects.filter(pk__in=ids).order_by("order"))
+
+
+def gap_map(user, year, scope=None, scenario=None, limit=25, level=None):
     run = latest_run()
     scen = scenario or baseline()
     out = {"run": run, "scenario": scen, "scenarios": list(scenarios_for(user)), "scopes": gap_scopes(run),
-           "scope": scope, "year": year, "years": YEARS, "shortages": [], "surpluses": [], "total": None}
+           "scope": scope, "year": year, "years": YEARS, "shortages": [], "surpluses": [], "total": None,
+           "levels": gap_levels(run), "level": level}
     if run is None or scen is None:
         return out
     base = GapResult.objects.filter(run=run, scenario=scen, region=None, node=scope)
+    if level is not None:
+        base = base.filter(level=level)
     by_year = defaultdict(lambda: defaultdict(float))
     for pid, y, g in base.values_list("profession_id", "year", "gap"):
         by_year[pid][y] += g
@@ -254,6 +266,8 @@ def gap_map(user, year, scope=None, scenario=None, limit=25):
             "profession_id", "coverage"):
         cov[pid].append(c)
     dem = DemandResult.objects.filter(run=run, scenario=scen, region=None, profession_id__in=pids)
+    if level is not None:
+        dem = dem.filter(level=level)
     if scope is not None:
         dem = dem.filter(node_id__in=Tree(EconomyNode).below(scope.pk))
     first = min(YEARS)
@@ -262,8 +276,11 @@ def gap_map(user, year, scope=None, scenario=None, limit=25):
     for pid, b, a in dem.filter(year=year).values_list("profession_id", "before_ai", "person_years"):
         ai[pid] += b - a
     retire = defaultdict(float)
-    for pid, y, bd in SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None,
-                                                  profession_id__in=pids, year__lte=year).values_list(
+    sup = SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None, profession_id__in=pids,
+                                      year__lte=year)
+    if level is not None:
+        sup = sup.filter(level=level)
+    for pid, y, bd in sup.values_list(
             "profession_id", "year", "breakdown"):
         retire[pid] += float((bd or {}).get("out:retirement", 0))
     fields = defaultdict(set)
@@ -273,7 +290,7 @@ def gap_map(user, year, scope=None, scenario=None, limit=25):
     flags = Counter(Flag.objects.filter(status="open", profession_id__in=pids).values_list("profession_id",
                                                                                            flat=True))
     from .programs import plan_by_profession
-    plan = plan_by_profession(year, pids)
+    plan = plan_by_profession(year, pids) if level is None else {}  # a program has no level yet
     items = []
     for pid, r in rows.items():
         c = cov.get(pid)
