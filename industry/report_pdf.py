@@ -280,6 +280,62 @@ def sector(data, gaps):
     return buf.getvalue()
 
 
+def institution(data):
+    """The PDF bytes of an institution report, from pages.institution_page (IN-5.2)."""
+    inst, year = data["inst"], data["year"]
+    buf, c = _open(f"{inst.name_en or inst.a360_id}")
+    s = _Sheet(c, inst.name_he)
+
+    s.text("דוח מוסד · המשק מנקודת המבט שלו", size=10, color=MUTE, after=0)
+    s.text(inst.name_he, size=22, bold=True, after=0, leading=30)
+    where = " · ".join(x for x in [inst.city, inst.region.name_he if inst.region else ""] if x)
+    s.text(where or " ", size=10, color=MUTE, after=0)
+    s.text(f"הופק {timezone.localtime().strftime('%d.%m.%Y')} · נקרא מ־Academia360 "
+           f"{inst.pulled_at.strftime('%d.%m.%Y')}", size=9, color=MUTE, after=6)
+
+    s.heading(f"בשנת {year}")
+    s.table(["תוכניות לימוד", "בוגרים בשנה", "מחסורים שהתחומים שלו מזינים"],
+            [[str(data["programs"]), _n(data["graduates"]) if data["graduates"] else "עוד לא נספרו",
+              str(len(data["shortages"]))]], [0.3, 0.3, 0.4])
+
+    s.heading("לאן הבוגרים הולכים")
+    if data["professions"]:
+        s.table(["מקצוע", "בוגרים בשנה", "הפער"],
+                [[p["name"], _n(p["people"]) if p["people"] else f"{p['share']:.0%} מהתחום",
+                  ("מחסור " + _n(p["gap"])) if (p["gap"] or 0) > 0 else ("עודף" if (p["gap"] or 0) < 0 else
+                                                                         ("לא מחושב" if p["gap"] is None else "איזון"))]
+                 for p in data["professions"][:20]], [0.56, 0.2, 0.24])
+    else:
+        s.text("עוד לא נחקר לאן בוגרי התחומים שלו הולכים.", color=MUTE)
+
+    if data["shortages"]:
+        s.heading("מחסורים שהוא יכול לתת להם מענה")
+        s.table(["מקצוע", "מחסור"], [[p["name"], _n(p["gap"])] for p in data["shortages"]], [0.7, 0.3])
+
+    if data["ai"]:
+        s.heading("רמות AI שהבוגרים יצטרכו")
+        names = {1: "אוריינות AI", 2: "AI במקצוע", 3: "בונים AI"}
+        s.table(["רמה", "בוגרים", "שיעור"], [[names.get(a["level"], str(a["level"])), _n(a["people"]),
+                                             f"{a['pct']}%" if a["pct"] is not None else ""] for a in data["ai"]],
+                [0.5, 0.25, 0.25])
+
+    if data["managed"]:
+        s.heading("תוכניות שנלקחו כאן מול פערים")
+        s.table(["תוכנית", "מקצוע", "יעד בשנה", "מצב"],
+                [[m.name, m.profession.name_he or m.profession.name_en, _n(m.target_per_year), m.get_status_display()]
+                 for m in data["managed"]], [0.36, 0.3, 0.14, 0.2])
+
+    s.heading("התוכניות לפי תחום")
+    if data["fields"]:
+        s.table(["תחום", "תוכניות", "בוגרים"],
+                [[f["field"].name_he, str(len(f["programs"])), _n(f["graduates"]) if f["graduates"] else ""]
+                 for f in data["fields"]], [0.6, 0.15, 0.25])
+    else:
+        s.text("עוד לא נקראו תוכניות של המוסד הזה.", color=MUTE)
+    c.save()
+    return buf.getvalue()
+
+
 def _val(v):
     if isinstance(v, (int, float)) and abs(v) >= 100:
         return f"{v:,.0f}"

@@ -370,7 +370,15 @@ def institutions(request, a360_id=None):
     if a360_id is None:
         return render(request, "industry/institutions.html", {"groups": pages.institutions()})
     inst = get_object_or_404(A360Institution, a360_id=a360_id)
-    return render(request, "industry/institution.html", pages.institution_page(inst, request.user, _year(request)))
+    data = pages.institution_page(inst, request.user, _year(request))
+    if request.GET.get("format") == "pdf":
+        from django.http import HttpResponse
+
+        from . import report_pdf
+        resp = HttpResponse(report_pdf.institution(data), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="industry-institution-{inst.a360_id}-{data["year"]}.pdf"'
+        return resp
+    return render(request, "industry/institution.html", data)
 
 
 # ---------------------------------------------------------------- IN-6

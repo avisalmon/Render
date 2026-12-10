@@ -143,3 +143,17 @@ def test_the_harvester_pulls_once_a_day(tmp_path):
     assert c.posted == [("harvest/a360/", {"institutions": [{"id": 1}]})]
     assert loop.pull_a360({"base": "https://example.org"}, c, state, now + timedelta(hours=2), read=fake) is None
     assert loop.pull_a360({"base": "https://example.org"}, c, state, now + timedelta(hours=25), read=fake)
+
+
+def test_the_institution_report(client, w):
+    """IN-5.2: the institution on paper."""
+    import pymupdf
+    from bidi.algorithm import get_display
+    a360.land(PAYLOAD)
+    client.force_login(w["reader"])
+    resp = client.get("/industry/institutions/1/?year=2030&format=pdf")
+    assert resp["Content-Type"] == "application/pdf" and "institution-1-2030.pdf" in resp["Content-Disposition"]
+    t = " ".join(p.get_text() for p in pymupdf.open(stream=resp.content, filetype="pdf"))
+    for s in ["הטכניון", "מהנדסי", "בניין", "1,000", "הנדסה", "ואדריכלות", "200"]:
+        assert s in t or get_display(s, base_dir="R") in t, s
+    assert "format=pdf" in client.get("/industry/institutions/1/").content.decode()
