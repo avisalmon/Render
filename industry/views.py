@@ -322,7 +322,9 @@ def gaps(request):
 @members_only
 def ai(request):
     from . import pages
-    data = pages.ai_page(request.user, _year(request))
+    from .models import EconomyNode
+    scope = EconomyNode.objects.filter(code=request.GET.get("scope") or "").first()
+    data = pages.ai_page(request.user, _year(request), scope=scope)
     if request.GET.get("format") == "csv":
         from . import exports
         return exports.ai(data)

@@ -326,8 +326,23 @@ def _newest(metric_key):
     return {p: v for p, (_, v) in newest.items()}
 
 
-def ai_page(user, year):
-    from .models import AiSkillNeed, ComputeSettings
+def _ai_needs(year):
+    """{(profession, ai level): share}: per profession and level the need of
+    the latest year up to `year`, else the earliest after it (one per pair,
+    never summed over years)."""
+    from .models import AiSkillNeed
+    best = {}
+    for n in AiSkillNeed.objects.all():
+        k = (n.profession_id, n.ai_level)
+        cur = best.get(k)
+        rank = (n.year <= year, n.year if n.year <= year else -n.year)
+        if cur is None or rank > cur[0]:
+            best[k] = (rank, n.share)
+    return {k: v for k, (_, v) in best.items()}
+
+
+def ai_page(user, year, scope=None):
+    from .models import ComputeSettings
     bar = ComputeSettings.get().high_exposure
     exposure = _newest("ai_exposure")
     employed = _newest("employed_count")
@@ -335,6 +350,13 @@ def ai_page(user, year):
     for e in AiEffect.objects.filter(scenario=None, level=None).order_by("year"):
         if e.year <= year or e.profession_id not in effects:
             effects[e.profession_id] = e
+    run, scen = latest_run(), baseline()
+    in_scope = None
+    if scope is not None and run and scen:
+        in_scope = dict(DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year,
+                                                    node_id__in=Tree(EconomyNode).below(scope.pk))
+                        .values_list("profession_id").annotate(s=Sum("person_years")))
+        exposure = {p: x for p, x in exposure.items() if p in in_scope}
     names = {p.pk: p for p in Profession.objects.filter(pk__in=set(exposure) | set(effects))}
     points = []
     for pid, x in exposure.items():
@@ -345,11 +367,12 @@ def ai_page(user, year):
                        "mode": e.mode if e else "", "effect_year": e.year if e else None,
                        "high": x >= bar})
     points.sort(key=lambda r: (-r["exposure"], -r["people"]))
-    run, scen = latest_run(), baseline()
     movers = []
     if run and scen:
-        for r in (DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year)
-                  .values("profession__code", "profession__name_he", "profession__name_en")
+        dq = DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year)
+        if scope is not None:
+            dq = dq.filter(node_id__in=Tree(EconomyNode).below(scope.pk))
+        for r in (dq.values("profession__code", "profession__name_he", "profession__name_en")
                   .annotate(before=Sum("before_ai"), after=Sum("person_years"))):
             change = r["after"] - r["before"]
             if abs(change) >= 0.5:
@@ -357,19 +380,25 @@ def ai_page(user, year):
                                "name": r["profession__name_he"] or r["profession__name_en"],
                                "before": round(r["before"]), "after": round(r["after"]), "change": round(change)})
     movers.sort(key=lambda m: m["change"])
-    skills = defaultdict(float)
+    skills, entrants = defaultdict(float), defaultdict(float)
     if run and scen:
-        stock = dict(SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None, year=year)
-                     .values_list("profession_id").annotate(s=Sum("heads")))
-        for n in AiSkillNeed.objects.filter(year__lte=year):
-            skills[n.ai_level] += n.share * stock.get(n.profession_id, 0)
+        sq = SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None, year=year)
+        stock = dict(sq.values_list("profession_id").annotate(s=Sum("heads")))
+        inflow = dict(sq.values_list("profession_id").annotate(s=Sum("inflow")))
+        if in_scope is not None:
+            stock, inflow = in_scope, {}  # a sector has its demand, not its own supply flows
+        for (pid, lv), share in _ai_needs(year).items():
+            skills[lv] += share * stock.get(pid, 0)
+            entrants[lv] += share * inflow.get(pid, 0)
     missing = [p for p in points if p["high"] and p["effect"] is None]
     return {"year": year, "years": YEARS, "bar": bar, "points": points, "high": [p for p in points if p["high"]],
             "missing": missing, "shrink": [m for m in movers if m["change"] < 0][:15],
             "grow": [m for m in reversed(movers) if m["change"] > 0][:15],
-            "skills": [{"level": lv, "name": n, "people": round(skills.get(lv, 0))}
+            "skills": [{"level": lv, "name": n, "people": round(skills.get(lv, 0)),
+                        "entrants": round(entrants[lv]) if in_scope is None and lv in entrants else None,
+                        "retrain": round(skills.get(lv, 0) - entrants.get(lv, 0)) if in_scope is None else None}
                        for lv, n in [(1, "אוריינות AI"), (2, "AI בתוך המקצוע"), (3, "בניית AI")]],
-            "run": run}
+            "run": run, "scope": scope, "scopes": gap_scopes(run)}
 
 
 # ---------------------------------------------------------------- IN-5
