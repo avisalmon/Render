@@ -424,16 +424,21 @@ def programs(request):
     start, first_entry, cohorts = P.timing(P.TARGET_YEAR)
     show_all = request.GET.get("all") == "1"
     return render(request, "industry/programs.html", {
-        "rows": rows if show_all else rows[:25], "total": len(rows), "show_all": show_all, "target": P.TARGET_YEAR, "start": start, "first_entry": first_entry, "cohorts": cohorts,
+        "rows": rows if show_all else rows[:25], "total": len(rows), "show_all": show_all,
+        "can_propose": access.can_propose(request.user), "target": P.TARGET_YEAR, "start": start, "first_entry": first_entry, "cohorts": cohorts,
         "degree_years": P.DEGREE_YEARS, "run": run, "is_admin": access.is_admin(request.user),
         "nobody": sum(1 for r in rows if r["state"] == "nobody"),
         "managed": [(m, P.standing(m)) for m in
                     ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")]})
 
 
-@admin_only
+@members_only
 def program_new(request):
     from .models import ManagedProgram, Profession, Recommendation
+    if not access.can_propose(request.user):
+        return render(request, "industry/error.html", {"status": 403, "title": "אין הרשאה",
+                                                        "text": "מומחה תחום או מנהל יכולים להציע תוכנית."}, status=403)
+    admin = access.is_admin(request.user)
     rec = Recommendation.objects.filter(pk=request.GET.get("rec") or request.POST.get("rec") or 0).first()
     prof = rec.profession if rec else Profession.objects.filter(code=request.GET.get("profession", "")).first()
     if prof is None:
@@ -444,17 +449,35 @@ def program_new(request):
     error = None
     if request.method == "POST":
         error = _program_from_post(request, mp)
+        if not admin:
+            mp.status = "proposed"  # an expert proposes; the admin decides
         if not error:
             mp.save()
             changelog.record(mp, "create", request.user)
-            if rec and rec.status == Recommendation.OPEN:
+            if not admin:
+                _tell_admins(request, mp)
+            if admin and rec and rec.status == Recommendation.OPEN:
                 rec.status = Recommendation.TAKEN
                 rec.save(update_fields=["status"])
             return redirect("industry:program", pk=mp.pk)
     from .models import A360Institution
     return render(request, "industry/program.html", {"mp": mp, "rec": rec, "new": True, "error": error,
-                                                     "is_admin": True, "statuses": ManagedProgram.STATUSES,
+                                                     "is_admin": True, "proposer": not admin,
+                                                     "statuses": ManagedProgram.STATUSES,
                                                      "institutions": A360Institution.objects.all()})
+
+
+def _tell_admins(request, mp):
+    """A program proposed by a domain expert waits for the admin: one mail."""
+    from django.contrib.auth import get_user_model
+
+    from .models import Member
+    emails = set(get_user_model().objects.filter(is_superuser=True).values_list("email", flat=True))
+    emails |= set(Member.objects.filter(level=Member.ADMIN, active=True).values_list("user__email", flat=True))
+    link = request.build_absolute_uri(reverse("industry:program", args=[mp.pk]))
+    send_mail("מפת הצרכים של המשק: הוצעה תוכנית", f"{request.user.email} הציע/ה: {mp.name} "
+              f"({mp.profession.name_he or mp.profession.name_en}, {round(mp.target_per_year)} בשנה).\n\n{link}",
+              settings.DEFAULT_FROM_EMAIL, sorted(e for e in emails if e), fail_silently=True)
 
 
 @members_only

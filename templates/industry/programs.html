@@ -22,9 +22,9 @@
       · {% if r.state == "nobody" %}<span style="color:var(--mag)">אף אחד לא עובד עליו</span>{% elif r.state == "partial" %}<span style="color:var(--brown)">חלקי: {{ r.committed|num }} בשנה ({{ r.pct }}%)</span>{% else %}<span style="color:var(--known)">מכוסה: {{ r.committed|num }} בשנה</span>{% endif %}</b>
     <small>{% if r.rec.study_field %}דרך {{ r.rec.study_field.name_he }}.{% else %}עוד לא נחקר מאיזה תחום מגיעים אליו.{% endif %}{% if r.rec.candidates %} מלמדים את התחום: {% for c in r.rec.candidates %}<a href="/industry/institutions/{{ c.a360_id }}/">{{ c.name }}</a>{% if c.graduates %} ({{ c.graduates|num }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</small>
     <details style="font-size:13px;color:var(--mute)"><summary style="cursor:pointer">החשבון</summary>{{ r.rec.reasoning }}</details>
-    {% if is_admin %}<div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
-      <a class="ind-btn" style="font-size:13px;padding:3px 10px" href="/industry/programs/new/?rec={{ r.rec.pk }}">לקחת לתוכנית</a>
-      <form method="post" action="/industry/recommendations/{{ r.rec.pk }}/status/">{% csrf_token %}<input type="hidden" name="status" value="dismissed"><button class="ind-btn ind-btn-quiet" style="font-size:13px;padding:3px 10px" type="submit">לא רלוונטי</button></form>
+    {% if can_propose %}<div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
+      <a class="ind-btn" style="font-size:13px;padding:3px 10px" href="/industry/programs/new/?rec={{ r.rec.pk }}">{% if is_admin %}לקחת לתוכנית{% else %}להציע תוכנית{% endif %}</a>
+      {% if is_admin %}<form method="post" action="/industry/recommendations/{{ r.rec.pk }}/status/">{% csrf_token %}<input type="hidden" name="status" value="dismissed"><button class="ind-btn ind-btn-quiet" style="font-size:13px;padding:3px 10px" type="submit">לא רלוונטי</button></form>{% endif %}
     </div>{% endif %}
   </div>
   {% if forloop.last and not show_all and total > rows|length %}<p style="margin:10px 0 0"><a href="?all=1">כל {{ total }} ההמלצות</a></p>{% endif %}
