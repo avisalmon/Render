@@ -22,6 +22,7 @@
     {% if levels|length > 1 %}<label>רמה<select name="level" onchange="this.form.submit()"><option value="">כל הרמות</option>{% for lv in levels %}<option value="{{ lv.key }}" {% if level and lv.pk == level.pk %}selected{% endif %}>{{ lv.name_he }}</option>{% endfor %}</select></label>{% endif %}
     {% if scenarios|length > 1 %}<label>תרחיש<select name="scenario" onchange="this.form.submit()">{% for s in scenarios %}<option value="{{ s.pk }}" {% if scenario and s.pk == scenario.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>{% endif %}
     <noscript><button class="ind-btn ind-btn-quiet" type="submit">הצגה</button></noscript>
+    <a href="/industry/scenarios/?year={{ year }}" style="font-size:14px">תרחישים זה לצד זה</a>
     {% if total %}<a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=csv" download>הורדה לאקסל</a>{% endif %}
   </form>
   {% if total %}

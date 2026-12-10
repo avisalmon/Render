@@ -587,3 +587,32 @@ def chain(prof, user, year):
                              "years": f"{f.year_from}–{f.year_to}" if f.year_to else f"מ־{f.year_from}",
                              "from": _source_line(f, user)})
     return out
+
+
+# ---------------------------------------------------------------- IN-12.1
+
+def scenarios_side_by_side(user, year, limit=30):
+    """The national gap of each profession under every scenario the member
+    may see, in one table, largest spread first (spec 5.13)."""
+    run = latest_run()
+    scens = list(scenarios_for(user))
+    out = {"run": run, "scenarios": scens, "year": year, "years": YEARS, "rows": []}
+    if run is None or not scens:
+        return out
+    gaps = defaultdict(dict)
+    for pid, sid, g in (GapResult.objects.filter(run=run, year=year, node=None, region=None,
+                                                 scenario__in=scens)
+                        .values_list("profession", "scenario").annotate(g=Sum("gap"))):
+        gaps[pid][sid] = g
+    names = {p.pk: p for p in Profession.objects.filter(pk__in=list(gaps))}
+    rows = []
+    for pid, by in gaps.items():
+        vals = [by.get(s.pk) for s in scens]
+        known = [v for v in vals if v is not None]
+        rows.append({"code": names[pid].code, "name": names[pid].name_he or names[pid].name_en,
+                     "gaps": [round(v) if v is not None else None for v in vals],
+                     "spread": round(max(known) - min(known)) if len(known) > 1 else 0,
+                     "base": round(by[scens[0].pk]) if scens[0].pk in by else None})
+    rows.sort(key=lambda r: (-r["spread"], -abs(r["base"] or 0)))
+    out["rows"] = rows[:limit]
+    return out
