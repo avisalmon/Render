@@ -7,11 +7,12 @@ from rest_framework import authentication, permissions, routers, serializers, vi
 from rest_framework.decorators import action, api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 
-from . import access, changelog, landing
+from . import access, changelog, harvest, landing
 from .agent_auth import AgentTokenAuthentication
 from .models import (AccessRequest, ChangeLog, DomainScope, EconomyNode, Finding, Level, Member, MetricKind,
                      PopulationGroup, Profession, ProfessionSkill, Region, ResearchBatch, ResearchTask, Skill,
-                     Source, StudyField)
+                     Source, StudyField, Cell, Feed, HarvestBudget, HarvestRun, Heartbeat, ReviewItem,
+                     UsageSample, Wave, WaveSnapshot)
 
 AUTH = [AgentTokenAuthentication, authentication.SessionAuthentication]
 
@@ -285,6 +286,54 @@ def land(request):
     return Response(result, status=201)
 
 
+def _readonly(model_cls, order="-pk"):
+    meta = type("Meta", (), {"model": model_cls, "fields": "__all__"})
+    ser = type(f"{model_cls.__name__}Serializer", (serializers.ModelSerializer,), {"Meta": meta})
+    return type(f"{model_cls.__name__}ReadViewSet", (viewsets.ReadOnlyModelViewSet,), {
+        "authentication_classes": AUTH, "permission_classes": [MembersRead],
+        "queryset": model_cls.objects.all().order_by(order), "serializer_class": ser})
+
+
+class WaveViewSet(_simple(Wave)):
+    @action(detail=True, methods=["post"], permission_classes=[AdminOnly])
+    def generate(self, request, pk=None):
+        return Response({"new_cells": harvest.generate_cells(self.get_object())})
+
+
+@api_view(["GET"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def harvest_next(request):
+    """The weakest cells of the running waves, for the PC to turn into tasks."""
+    limit = max(1, min(int(request.query_params.get("limit", 20)), 200))
+    return Response([harvest.describe(c) for c in harvest.next_cells(limit)])
+
+
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def harvest_heartbeat(request):
+    return Response(harvest.heartbeat(request.data), status=201)
+
+
+@api_view(["GET"])
+@authentication_classes(AUTH)
+@permission_classes([MembersRead])
+def harvest_budget(request):
+    rows = harvest.budgets()
+    return Response([{k: getattr(b, k) for k in ["id", "window", "start_hour", "end_hour", "cap_per_hour",
+                                                 "cap_per_window", "agents_at_once", "weekly_share",
+                                                 "quiet_minutes", "paused"]} for b in rows])
+
+
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def harvest_refresh(request):
+    harvest.refresh()
+    return Response({"ok": True})
+
+
 router = routers.DefaultRouter()
 router.register("members", MemberViewSet)
 router.register("requests", AccessRequestViewSet)
@@ -294,9 +343,15 @@ router.register("professions", ProfessionViewSet)
 router.register("nodes", EconomyNodeViewSet)
 router.register("findings", FindingViewSet)
 router.register("batches", BatchViewSet)
+router.register("waves", WaveViewSet, basename="waves")
+router.register("cells", _readonly(Cell, "pk"), basename="cells")
+router.register("heartbeats", _readonly(Heartbeat), basename="heartbeats")
+router.register("usage", _readonly(UsageSample, "start"), basename="usage")
+router.register("wave-snapshots", _readonly(WaveSnapshot), basename="wave-snapshots")
 for _m, _name in [(Level, "levels"), (Region, "regions"), (StudyField, "study-fields"), (Skill, "skills"),
                   (PopulationGroup, "population-groups"), (Source, "sources"), (MetricKind, "metric-kinds"),
-                  (ResearchTask, "tasks"), (ProfessionSkill, "profession-skills")]:
+                  (ResearchTask, "tasks"), (ProfessionSkill, "profession-skills"),
+                  (Feed, "feeds"), (HarvestBudget, "budgets"), (HarvestRun, "runs"), (ReviewItem, "review")]:
     router.register(_name, _simple(_m), basename=_name)
 
 

@@ -248,6 +248,8 @@ class ResearchTask(models.Model):
     opened_at = models.DateTimeField(auto_now_add=True)
     due = models.DateTimeField(null=True, blank=True)
     note = models.TextField(blank=True)  # what was looked for, not found, where to look next
+    wave = models.ForeignKey("Wave", null=True, blank=True, on_delete=models.SET_NULL, related_name="tasks")
+    cells = models.ManyToManyField("Cell", blank=True, related_name="tasks")
 
 
 class ResearchBatch(models.Model):
@@ -323,3 +325,153 @@ class ProfessionSkill(models.Model):
     importance = models.CharField(max_length=8, choices=[("core", "ליבה"), ("useful", "מועיל")], default="core")
     from_year = models.PositiveSmallIntegerField(null=True, blank=True)
     finding = models.ForeignKey(Finding, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+
+# ------------------------------------------------------------ harvest (s. 13)
+
+class Wave(models.Model):
+    """One stage of the harvest plan (spec 3.4). Its cells are every subject of
+    the given kind times every metric listed, for the given years."""
+
+    PLANNED, RUNNING, COMPLETE = "planned", "running", "complete"
+    SUBJECT_KINDS = [("profession", "מקצוע"), ("node", "ענף"), ("study_field", "תחום לימוד")]
+    name = models.CharField(max_length=200)
+    goal = models.TextField(blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
+    subject_kind = models.CharField(max_length=12, choices=SUBJECT_KINDS, default="profession")
+    subject_depth = models.PositiveSmallIntegerField(null=True, blank=True)  # tree depth, e.g. 3 = ISCO unit groups
+    subject_root = models.CharField(max_length=40, blank=True)  # only under this code (a deep wave)
+    metrics = models.ManyToManyField(MetricKind, related_name="waves")
+    year_from = models.PositiveSmallIntegerField(null=True, blank=True)
+    year_to = models.PositiveSmallIntegerField(null=True, blank=True)
+    exit_share = models.FloatField(default=0.9)  # share of cells at one source or better
+    status = models.CharField(max_length=10, choices=[(s, s) for s in [PLANNED, RUNNING, COMPLETE]], default=PLANNED)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["order"]
+
+    def __str__(self):
+        return self.name
+
+
+class Cell(models.Model):
+    """One thing the analysis needs. Generated, never typed; its state is a
+    cache only the computation writes (spec 4)."""
+
+    EMPTY, NOT_FOUND, JUDGEMENT, ONE_SOURCE, CONFIRMED, DISPUTED = (
+        "empty", "not_found", "judgement", "one_source", "confirmed", "disputed")
+    STATES = [(s, s) for s in [EMPTY, NOT_FOUND, JUDGEMENT, ONE_SOURCE, CONFIRMED, DISPUTED]]
+    FILLED = (ONE_SOURCE, CONFIRMED)
+    wave = models.ForeignKey(Wave, null=True, blank=True, on_delete=models.CASCADE, related_name="cells")
+    metric = models.ForeignKey(MetricKind, on_delete=models.CASCADE, related_name="cells")
+    profession = models.ForeignKey(Profession, null=True, blank=True, on_delete=models.CASCADE, related_name="cells")
+    node = models.ForeignKey(EconomyNode, null=True, blank=True, on_delete=models.CASCADE, related_name="cells")
+    study_field = models.ForeignKey(StudyField, null=True, blank=True, on_delete=models.CASCADE, related_name="cells")
+    year_from = models.PositiveSmallIntegerField(null=True, blank=True)
+    year_to = models.PositiveSmallIntegerField(null=True, blank=True)
+    state = models.CharField(max_length=10, choices=STATES, default=EMPTY)
+    newest_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    best_tier = models.CharField(max_length=1, blank=True)
+    refreshed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["wave", "state"])]
+        constraints = [models.UniqueConstraint(fields=["wave", "metric", "profession", "node", "study_field"],
+                                               name="industry_cell_unique")]
+
+
+class Feed(models.Model):
+    source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="feeds")
+    script = models.CharField(max_length=200)  # the PC script that pulls it
+    fills = models.ManyToManyField(MetricKind, related_name="feeds", blank=True)
+    cadence_days = models.PositiveSmallIntegerField(default=365)
+    last_pulled = models.DateTimeField(null=True, blank=True)
+    next_due = models.DateTimeField(null=True, blank=True)
+    last_result = models.TextField(blank=True)
+
+
+class HarvestBudget(models.Model):
+    """The token supervisor's settings, one row per window (spec 3.5). The PC
+    reads them before every task; Avi changes them from the dashboard."""
+
+    window = models.CharField(max_length=10, unique=True)  # night / day
+    start_hour = models.PositiveSmallIntegerField()
+    end_hour = models.PositiveSmallIntegerField()
+    cap_per_hour = models.PositiveIntegerField()        # weighted tokens
+    cap_per_window = models.PositiveIntegerField()
+    agents_at_once = models.PositiveSmallIntegerField(default=1)
+    weekly_share = models.FloatField(default=0.35)      # the harvester's share of the week
+    quiet_minutes = models.PositiveSmallIntegerField(default=20)  # wait after Avi's own use (day)
+    paused = models.BooleanField(default=False)
+
+
+class HarvestRun(models.Model):
+    started = models.DateTimeField()
+    finished = models.DateTimeField(null=True, blank=True)
+    window = models.CharField(max_length=10)
+    task = models.ForeignKey(ResearchTask, null=True, blank=True, on_delete=models.SET_NULL, related_name="runs")
+    batches = models.PositiveSmallIntegerField(default=0)
+    landed = models.PositiveIntegerField(default=0)
+    tokens_harvester = models.PositiveBigIntegerField(default=0)
+    tokens_all = models.PositiveBigIntegerField(default=0)
+    stop_reason = models.CharField(max_length=40, blank=True)  # cap / usage_limit / time_limit / paused / failure_rate / done
+    note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-started"]
+
+
+class Heartbeat(models.Model):
+    STATES = [(s, s) for s in ["running", "waiting_for_avi", "waiting_for_window", "paused", "stopped"]]
+    at = models.DateTimeField(auto_now_add=True)
+    state = models.CharField(max_length=20, choices=STATES)
+    reason = models.CharField(max_length=300, blank=True)
+    task = models.ForeignKey(ResearchTask, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    run = models.ForeignKey(HarvestRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    window = models.CharField(max_length=10, blank=True)
+
+    class Meta:
+        ordering = ["-at"]
+
+
+class UsageSample(models.Model):
+    start = models.DateTimeField()
+    end = models.DateTimeField()
+    window = models.CharField(max_length=10)
+    harvester = models.PositiveBigIntegerField(default=0)
+    all_tokens = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        ordering = ["start"]
+        constraints = [models.UniqueConstraint(fields=["start"], name="industry_usage_start")]
+
+
+class WaveSnapshot(models.Model):
+    wave = models.ForeignKey(Wave, on_delete=models.CASCADE, related_name="snapshots")
+    date = models.DateField()
+    empty = models.PositiveIntegerField(default=0)
+    not_found = models.PositiveIntegerField(default=0)
+    judgement = models.PositiveIntegerField(default=0)
+    one_source = models.PositiveIntegerField(default=0)
+    confirmed = models.PositiveIntegerField(default=0)
+    disputed = models.PositiveIntegerField(default=0)
+    exit_met = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["wave", "date"], name="industry_wave_snapshot_day")]
+
+
+class ReviewItem(models.Model):
+    """A last resort, at low priority (spec 3.3): the machine carries on with
+    its best assumption meanwhile."""
+
+    KINDS = [(k, k) for k in ["contradiction", "hole", "failed_batch", "expert_mark"]]
+    kind = models.CharField(max_length=20, choices=KINDS)
+    subject = models.CharField(max_length=300)
+    finding = models.ForeignKey(Finding, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    batch = models.ForeignKey(ResearchBatch, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    note = models.TextField(blank=True)  # what the machine assumed meanwhile
+    opened_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=[("open", "open"), ("answered", "answered"), ("dropped", "dropped")], default="open")
+    resolution = models.TextField(blank=True)

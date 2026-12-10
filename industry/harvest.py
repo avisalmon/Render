@@ -1,0 +1,169 @@
+"""The website's side of the harvest (spec chapter 4): cells generated from
+the waves, their states computed from the findings, progress snapshots,
+the next cells for the PC to work on, and the PC's heartbeat and token
+samples. Nothing here costs tokens."""
+
+from datetime import datetime
+
+from django.db import transaction
+from django.utils import timezone
+
+from .models import (Cell, EconomyNode, Finding, HarvestBudget, Heartbeat, Profession, ResearchTask, StudyField,
+                     UsageSample, Wave, WaveSnapshot)
+
+TOLERANCE = 0.15  # data model section 12: sources agree within 15 percent
+
+# Starting values, to be replaced by what the first nights measure (spec 3.5).
+DEFAULT_BUDGETS = [
+    dict(window="night", start_hour=23, end_hour=9, cap_per_hour=800_000, cap_per_window=6_000_000,
+         agents_at_once=2, weekly_share=0.35, quiet_minutes=0),
+    dict(window="day", start_hour=9, end_hour=23, cap_per_hour=150_000, cap_per_window=1_000_000,
+         agents_at_once=1, weekly_share=0.35, quiet_minutes=20),
+]
+
+
+def budgets():
+    for b in DEFAULT_BUDGETS:
+        HarvestBudget.objects.get_or_create(window=b["window"], defaults=b)
+    return list(HarvestBudget.objects.order_by("-start_hour"))
+
+
+def _subjects(wave):
+    if wave.subject_kind == "study_field":
+        return [("study_field", s) for s in StudyField.objects.all()]
+    model = Profession if wave.subject_kind == "profession" else EconomyNode
+    qs = model.objects.all()
+    if wave.subject_depth is not None:
+        qs = qs.filter(depth=wave.subject_depth)
+    nodes = list(qs)
+    if wave.subject_root:
+        root = model.objects.filter(code=wave.subject_root).first()
+        nodes = [n for n in nodes if root and n.is_within(root)]
+    key = "profession" if model is Profession else "node"
+    return [(key, n) for n in nodes]
+
+
+@transaction.atomic
+def generate_cells(wave):
+    have = set(Cell.objects.filter(wave=wave).values_list("metric_id", "profession_id", "node_id", "study_field_id"))
+    new = []
+    for metric in wave.metrics.all():
+        for key, subj in _subjects(wave):
+            ident = (metric.pk, subj.pk if key == "profession" else None, subj.pk if key == "node" else None,
+                     subj.pk if key == "study_field" else None)
+            if ident in have:
+                continue
+            new.append(Cell(wave=wave, metric=metric, year_from=wave.year_from, year_to=wave.year_to, **{key: subj}))
+    Cell.objects.bulk_create(new, batch_size=500)
+    return len(new)
+
+
+def _findings_for(cell):
+    q = Finding.objects.filter(metric=cell.metric, status=Finding.ACCEPTED,
+                               profession=cell.profession, node=cell.node, study_field=cell.study_field)
+    if cell.year_from:
+        q = q.filter(year_from__gte=cell.year_from)
+    if cell.year_to:
+        q = q.filter(year_from__lte=cell.year_to)
+    return list(q.select_related("source"))
+
+
+def state_of(cell):
+    fs = _findings_for(cell)
+    if not fs:
+        nf = cell.tasks.filter(status=ResearchTask.NOT_FOUND).exists() if cell.pk else False
+        return (Cell.NOT_FOUND if nf else Cell.EMPTY), None, ""
+    newest = max((f.year_from or 0) for f in fs) or None
+    sourced = [f for f in fs if not f.judgement and f.source_id]
+    tiers = sorted({f.source.tier for f in sourced})
+    best = tiers[0] if tiers else ""
+    if not sourced:
+        return Cell.JUDGEMENT, newest, best
+    latest = [f for f in sourced if (f.year_from or 0) == newest] or sourced
+    values = [f.value for f in latest]
+    lo, hi = min(values), max(values)
+    agree = hi == 0 or (hi - lo) / max(abs(hi), 1e-9) <= TOLERANCE
+    if not agree and not any(f.preferred for f in latest):
+        return Cell.DISPUTED, newest, best
+    if best == "A" or len({f.source_id for f in latest}) >= 2 and agree:
+        return Cell.CONFIRMED, newest, best
+    return Cell.ONE_SOURCE, newest, best
+
+
+def refresh(waves=None, today=None):
+    """Recompute every cell's state, snapshot each wave for today, close a
+    wave whose exit criterion is met and start the next planned one."""
+    now = timezone.now()
+    today = today or timezone.localdate()
+    waves = list(waves or Wave.objects.exclude(status=Wave.PLANNED))
+    for wave in waves:
+        generate_cells(wave)
+        counts = {s: 0 for s, _ in Cell.STATES}
+        changed = []
+        for cell in wave.cells.all():
+            st, newest, best = state_of(cell)
+            counts[st] += 1
+            if (cell.state, cell.newest_year, cell.best_tier) != (st, newest, best):
+                cell.state, cell.newest_year, cell.best_tier, cell.refreshed_at = st, newest, best, now
+                changed.append(cell)
+        Cell.objects.bulk_update(changed, ["state", "newest_year", "best_tier", "refreshed_at"], batch_size=500)
+        total = sum(counts.values()) or 1
+        met = (counts[Cell.ONE_SOURCE] + counts[Cell.CONFIRMED]) / total >= wave.exit_share
+        WaveSnapshot.objects.update_or_create(wave=wave, date=today, defaults={**counts, "exit_met": met})
+        if met and wave.status == Wave.RUNNING:
+            wave.status, wave.completed_at = Wave.COMPLETE, now
+            wave.save(update_fields=["status", "completed_at"])
+            nxt = Wave.objects.filter(status=Wave.PLANNED, order__gt=wave.order).order_by("order").first()
+            if nxt:
+                nxt.status = Wave.RUNNING
+                nxt.save(update_fields=["status"])
+                generate_cells(nxt)
+
+
+ORDER = [Cell.EMPTY, Cell.JUDGEMENT, Cell.DISPUTED]
+
+
+def next_cells(limit=20):
+    """The weakest cells of the running waves, first wave first; a cell a task
+    is already working on is left alone (spec 3.3)."""
+    busy = ResearchTask.objects.filter(status__in=[ResearchTask.OPEN, ResearchTask.RUNNING]).values("cells")
+    out = []
+    for wave in Wave.objects.filter(status=Wave.RUNNING).order_by("order"):
+        for st in ORDER:
+            qs = (wave.cells.filter(state=st).exclude(pk__in=busy)
+                  .select_related("metric", "profession", "node", "study_field").order_by("pk"))
+            out.extend(qs[: limit - len(out)])
+            if len(out) >= limit:
+                return out
+    return out
+
+
+def describe(cell):
+    subj = cell.profession or cell.node or cell.study_field
+    return {"id": cell.pk, "wave": cell.wave_id, "state": cell.state, "metric": cell.metric.key,
+            "unit": cell.metric.unit,
+            "subject": {"profession": cell.profession.code if cell.profession else None,
+                        "node": cell.node.code if cell.node else None,
+                        "study_field": cell.study_field.code if cell.study_field else None},
+            "name": getattr(subj, "name_he", "") or getattr(subj, "name_en", ""),
+            "years": [cell.year_from, cell.year_to]}
+
+
+def _dt(s):
+    d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    return d if timezone.is_aware(d) else timezone.make_aware(d)
+
+
+@transaction.atomic
+def heartbeat(payload):
+    task = ResearchTask.objects.filter(pk=payload.get("task")).first() if payload.get("task") else None
+    hb = Heartbeat.objects.create(state=payload.get("state") or "running", reason=(payload.get("reason") or "")[:300],
+                                  task=task, window=payload.get("window") or "")
+    n = 0
+    for u in payload.get("usage") or []:
+        UsageSample.objects.update_or_create(start=_dt(u["start"]), defaults={
+            "end": _dt(u["end"]), "window": u.get("window", ""),
+            "harvester": int(u.get("harvester") or 0), "all_tokens": int(u.get("all") or 0)})
+        n += 1
+    paused = HarvestBudget.objects.filter(paused=True).exists()
+    return {"heartbeat": hb.pk, "samples": n, "paused": paused}

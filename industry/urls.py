@@ -13,5 +13,9 @@ urlpatterns = [
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("api/ping/", api.ping, name="api-ping"),
     path("api/land/", api.land, name="api-land"),
+    path("api/harvest/next/", api.harvest_next, name="api-harvest-next"),
+    path("api/harvest/heartbeat/", api.harvest_heartbeat, name="api-harvest-heartbeat"),
+    path("api/harvest/budget/", api.harvest_budget, name="api-harvest-budget"),
+    path("api/harvest/refresh/", api.harvest_refresh, name="api-harvest-refresh"),
     path("api/", include(api.router.urls)),
 ]
