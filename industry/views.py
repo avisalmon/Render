@@ -285,6 +285,7 @@ def professions(request, code=None):
                     "צבוע: מה שכבר ידוע."})
     prof = get_object_or_404(Profession, code=code)
     data = pages.profession_page(prof, request.user, _year(request))
+    data["chain"] = pages.chain(prof, request.user, data["year"])
     if request.GET.get("format") == "csv":
         from . import exports
         return exports.profession(data)
@@ -560,3 +561,10 @@ def follow(request):
     if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}) or not nxt.startswith("/industry/"):
         nxt = reverse("industry:home")
     return redirect(nxt)
+
+
+@members_only
+def scenarios(request):
+    """IN-12.1: the same gaps under every scenario, side by side."""
+    from . import pages
+    return render(request, "industry/scenarios.html", pages.scenarios_side_by_side(request.user, _year(request)))

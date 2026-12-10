@@ -33,6 +33,7 @@ urlpatterns = [
     path("api/harvest/question/next/", api.question_next, name="api-question-next"),
     path("api/harvest/question/<int:pk>/answer/", api.question_answer, name="api-question-answer"),
     path("api/harvest/a360/", api.a360_pull, name="api-a360-pull"),
+    path("scenarios/", views.scenarios, name="scenarios"),
     path("editions/", views.editions, name="editions"),
     path("editions/freeze/", views.edition_freeze, name="edition-freeze"),
     path("editions/<int:pk>/", views.edition_page, name="edition"),

@@ -25,8 +25,16 @@ def csv_response(filename, title, meta, header, rows):
     return resp
 
 
+def edition_of(run):
+    """The edition a run was frozen as, if any (IN-10.1)."""
+    from .models import Edition
+    return Edition.objects.filter(run=run).first() if run else None
+
+
 def _run_meta(run, scenario):
+    ed = edition_of(run)
     return [("חישוב", run.started_at.strftime("%d.%m.%Y") if run else "אין"),
+            ("מהדורה", ed.name if ed else "לא הוקפא כמהדורה"),
             ("תרחיש", scenario.name if scenario else ""),
             ("מקור המספרים", "מודלי הביקוש וההיצע של החישוב; לכל מספר המקור שלו בדף המקצוע באתר")]
 

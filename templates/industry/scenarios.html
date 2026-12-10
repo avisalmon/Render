@@ -1,0 +1,22 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}תרחישים זה לצד זה{% endblock %}
+{% block content %}
+<section class="sheet">
+  <div class="crumbs"><a href="/industry/gaps/">הפערים</a></div>
+  <h1>תרחישים זה לצד זה</h1>
+  <p class="mute" style="margin:0 0 10px">הפער הלאומי של כל מקצוע בכל תרחיש, בשנות אדם. למעלה: המקצועות שהתרחישים חלוקים עליהם יותר מכול.</p>
+  {% include "industry/_years.html" %}
+</section>
+<section class="sheet">
+  {% if rows %}
+  <div style="overflow-x:auto"><table class="ind-table">
+    <thead><tr><th>מקצוע</th>{% for s in scenarios %}<th>{{ s.name }}</th>{% endfor %}<th>הפער בין התרחישים</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td><a href="/industry/professions/{{ r.code }}/?year={{ year }}">{{ r.name }}</a></td>
+      {% for g in r.gaps %}<td style="font-variant-numeric:tabular-nums;color:{% if g > 0 %}var(--mag){% elif g < 0 %}var(--known){% else %}inherit{% endif %}">{% if g is None %}<span class="mute">לא חושב</span>{% else %}{{ g|num }}{% endif %}</td>{% endfor %}
+      <td><b>{{ r.spread|num }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">{% if run %}אין פער מחושב ב־{{ year }}.{% else %}התרחישים יופיעו אחרי החישוב הראשון.{% endif %}</p>{% endif %}
+  {% if scenarios|length < 2 %}<p class="mute" style="margin:10px 0 0">כרגע יש תרחיש אחד. תרחיש חדש משנה רק את המספרים שלו (דרך ה־API, scenario-overrides), והחישוב הבא מריץ את כולם.</p>{% endif %}
+</section>
+{% endblock %}
