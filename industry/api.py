@@ -4,10 +4,10 @@ Members may read; the admin (and the PC's agent, acting as the admin)
 writes. Every write goes to the ChangeLog with who did it."""
 
 from rest_framework import authentication, permissions, routers, serializers, viewsets
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import action, api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 
-from . import access, changelog
+from . import access, changelog, landing
 from .agent_auth import AgentTokenAuthentication
 from .models import (AccessRequest, ChangeLog, DomainScope, EconomyNode, Finding, Level, Member, MetricKind,
                      PopulationGroup, Profession, ProfessionSkill, Region, ResearchBatch, ResearchTask, Skill,
@@ -252,6 +252,39 @@ class FindingViewSet(LoggedViewSet):
         super().perform_destroy(instance)
 
 
+class AdminOnly(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return access.is_admin(request.user)
+
+
+class BatchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ResearchBatch
+        fields = "__all__"
+
+
+class BatchViewSet(LoggedViewSet):
+    queryset = ResearchBatch.objects.all().order_by("-pk")
+    serializer_class = BatchSerializer
+
+    @action(detail=True, methods=["post"], permission_classes=[AdminOnly])
+    def undo(self, request, pk=None):
+        batch = self.get_object()
+        n = landing.undo(batch, request.user, changelog.actor_kind(request))
+        return Response({"undone": n, "status": batch.status})
+
+
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def land(request):
+    """The one door for a batch of findings (spec 3.2)."""
+    if not isinstance(request.data, dict):
+        return Response({"error": "a batch is a JSON object"}, status=400)
+    result = landing.land(request.data, request.user, changelog.actor_kind(request))
+    return Response(result, status=201)
+
+
 router = routers.DefaultRouter()
 router.register("members", MemberViewSet)
 router.register("requests", AccessRequestViewSet)
@@ -260,9 +293,10 @@ router.register("changes", ChangeLogViewSet)
 router.register("professions", ProfessionViewSet)
 router.register("nodes", EconomyNodeViewSet)
 router.register("findings", FindingViewSet)
+router.register("batches", BatchViewSet)
 for _m, _name in [(Level, "levels"), (Region, "regions"), (StudyField, "study-fields"), (Skill, "skills"),
                   (PopulationGroup, "population-groups"), (Source, "sources"), (MetricKind, "metric-kinds"),
-                  (ResearchTask, "tasks"), (ResearchBatch, "batches"), (ProfessionSkill, "profession-skills")]:
+                  (ResearchTask, "tasks"), (ProfessionSkill, "profession-skills")]:
     router.register(_name, _simple(_m), basename=_name)
 
 

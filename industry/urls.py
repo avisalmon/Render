@@ -12,5 +12,6 @@ urlpatterns = [
     path("login/", views.LoginView.as_view(), name="login"),
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("api/ping/", api.ping, name="api-ping"),
+    path("api/land/", api.land, name="api-land"),
     path("api/", include(api.router.urls)),
 ]
