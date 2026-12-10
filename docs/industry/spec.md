@@ -265,12 +265,13 @@ checks, a second reading, then landing, logged and reversible.
   professions of a sector, findings resting on judgement, and anything a
   domain expert marked. These collect in a review queue; the machine does
   not stop for them, it works elsewhere.
-- **Where it runs.** The research agents run on Avi's PC as a scheduled
-  job (the way the mail bot does), writing to the production app through
-  its API with an agent token; the feeds run in production on their
-  cadence. Inside the app a model only classifies findings and drafts AI
-  effects, under a daily cost cap.
-- **Limits.** A daily budget of agent work; a stop when the second
+- **Where it runs: on Avi's PC, all of it.** The research agents, the
+  feeds and the checks run as Claude Code from this project, as a
+  scheduled job (the way the mail bots do), and write to the production
+  app through its API with an agent token. The website does no harvesting;
+  it receives, computes the results and shows them. Inside the app a model
+  only classifies findings and drafts AI effects, under a daily cost cap.
+- **Limits.** The token supervisor of 3.5; a stop when the second
   reading's failure rate rises above a threshold; a stop at every review
   point of chapter 6.
 
@@ -294,6 +295,48 @@ checks, a second reading, then landing, logged and reversible.
   the coverage suggest.
 
 Waves overlap; the order says what is finished first.
+
+### 3.5 The token supervisor
+
+> **Avi, 2026-12-10:** the harvest runs on his PC with his Claude Code
+> tokens; it must never use them all up or get stuck burning them. Loose
+> at night, moderate in the day, so he can keep working.
+
+The harvester does not decide for itself how much to spend. A small
+supervisor on the PC decides, before every task, whether the task may
+start.
+
+- **It measures real use.** Claude Code records the tokens of every
+  session on this PC. The supervisor reads them and counts two things:
+  what the harvester used, and what all of Claude Code on the PC used
+  (Avi's own chats included), per hour, per window and per week.
+- **Two windows, by the clock:**
+  - **Night, 23:00 to 09:00: loose.** The harvester runs as much as it
+    can, several agents at once, the large tasks (deep sector research)
+    saved for the night. One ceiling still holds: by 09:00 it must leave
+    enough of the plan's limits for Avi's day.
+  - **Day, 09:00 to 23:00: moderate.** One agent at a time, small tasks
+    only, under an hourly cap. **Avi comes first:** when his own sessions
+    are busy, the harvester waits until they have been quiet for a while.
+- **A weekly ceiling:** the harvester's share of the week is capped, so a
+  heavy night never leaves Avi short at the end of the week.
+- **Before a task, not after:** each task carries an estimate of its
+  tokens (learned from earlier tasks of its kind). A task that does not
+  fit what is left of the window waits for a window where it does, at
+  night if it is big.
+- **Never stuck:** every agent run has a time and turn limit and is
+  stopped when it passes it. A task that fails three times is parked in
+  the review queue, not retried. When Claude Code reports a usage limit,
+  the harvester stops until the limit resets; it never retries in a loop.
+  A heartbeat shows it is alive; a silent harvester shows as stopped on
+  the board and in the mail.
+- **Avi stays in control:** one command (and a button on the board)
+  pauses or resumes the harvest; the windows and caps are settings he can
+  change from the board, also from the phone. The first nights are
+  measured, and the caps are set from what was measured, not guessed.
+- **Visible:** every run records its tokens and its window; the board
+  shows use by day and by night against the caps; the weekly mail says
+  how much the harvest used and how much it left.
 
 ---
 
@@ -356,8 +399,10 @@ data structure is in place, and a machine fills it by itself.
 - the app's skeleton: its own base and design, the approval door,
   members and domain experts, the full REST API;
 - the data structure of chapter 2, and the catalogues of wave 0;
-- the harvest machine of chapter 3: tasks, batches, checks, the second
-  reading, landing and undo, feeds, the daily loop, its limits;
+- the harvest machine of chapter 3, running on Avi's PC: tasks,
+  batches, checks, the second reading, landing and undo, feeds, the daily
+  loop, and the token supervisor (loose at night, moderate in the day,
+  never stuck);
 - the tracking of chapter 4: cells, waves, the board, the weekly mail;
 - the computation: demand, supply and gap results, and the flags;
 - done when waves 0 and 1 are complete and wave 2 is running without a
