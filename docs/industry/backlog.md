@@ -56,7 +56,7 @@
 | IN-5 | Institution view | first |
 | IN-6 | Training program management | first |
 | IN-7 | AI dashboard | IN-7.1 done 2026-12-10: `/industry/ai/` for members: every profession by exposure and size, coloured by its AI effect (hollow where none yet), the high-exposure threshold, who shrinks and grows because of AI in the latest computation, people per AI skill level, and the highly exposed professions with no effect yet (the standing wave fills them); next IN-7.2: by level and sector, skill gaps as training numbers |
-| IN-8 | Asking the data | first |
+| IN-8 | Asking the data | IN-8.1 done 2026-12-10: `/industry/questions/`: a member asks; the question waits (Question model); the PC's harvester takes it first, with a context the site builds without a model (the question's words matched to both trees, Hebrew prefixes too, and what the app knows about each match as that member may see it); Claude Code answers from that context only, with sources, sureness and refs; the asker gets a mail; an uncovered question becomes a research task; three failed tries close it |
 | IN-9 | Publishable outputs | first |
 | IN-10 | Changes over time | second |
 | IN-11 | The link with Academia360 | second |

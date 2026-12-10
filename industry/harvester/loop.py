@@ -156,6 +156,9 @@ def tick(cfg, client, state: State, clock=_utcnow, records_fn=read_records, run_
         if not d.go:
             state.log(f"{d.state}: {d.reason}", now)
             return {"state": d.state, "reason": d.reason}
+        question = client.get("harvest/question/next/")
+        if question:
+            return answer_question(cfg, client, state, question, now, clock, records_fn, run_agent)
         cells = client.get(f"harvest/next/?limit={d.cells * 4}") or []
         ids = pick(cells, d.cells)
         if not ids:
@@ -206,6 +209,36 @@ def tick(cfg, client, state: State, clock=_utcnow, records_fn=read_records, run_
                   + (", parked" if fin.get("parked") else ""), now)
         return {"state": "ran", "task": task["task"], "stop_reason": reason, "landed": landed,
                 "parked": bool(fin.get("parked"))}
+    finally:
+        hold.unlink(missing_ok=True)
+
+
+QUESTION_TIME_S = 600   # a question is answered from the context the site sent; no long research
+QUESTION_TURNS = 12
+
+
+def answer_question(cfg, client, state, question, now, clock, records_fn, run_agent):
+    """IN-8: a member's question first, since someone is waiting for it. The
+    agent answers only from the context in task.json (CLAUDE.md, "kind:
+    question"); the answer and its tokens go back to the site."""
+    hold = state.hold(question["task"], now)
+    started = now
+    try:
+        res = run_agent(question, cfg["harvest_folder"], time_limit=QUESTION_TIME_S, max_turns=QUESTION_TURNS)
+        if res.stop_reason == "usage_limit" and res.blocked_until:
+            state.block(res.blocked_until)
+        recs = records_fn(since=started - timedelta(minutes=1))
+        mine = run_tokens(recs, res.folder or runner_mod.task_folder(cfg["harvest_folder"], question["task"]),
+                          started)
+        body = dict(res.batch or {}) if res.stop_reason == "done" else {"note": f"{res.stop_reason}: {res.note}"}
+        body.update({"tokens": mine, "window": window_of(started)})
+        pk = str(question["task"]).lstrip("q")
+        try:
+            out = client.post(f"harvest/question/{pk}/answer/", body) or {}
+        except Offline as exc:
+            out = {"error": str(exc)}
+        state.log(f"question {pk}: {res.stop_reason}, {out.get('status', out.get('error', ''))}, {mine:,} tokens", now)
+        return {"state": "answered", "question": pk, "stop_reason": res.stop_reason, "status": out.get("status")}
     finally:
         hold.unlink(missing_ok=True)
 

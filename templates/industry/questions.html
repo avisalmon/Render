@@ -1,0 +1,18 @@
+{% extends "industry/base.html" %}
+{% block title %}לשאול את הנתונים · מפת הצרכים של המשק{% endblock %}
+{% block content %}
+<section class="sheet">
+  <h1>לשאול את הנתונים</h1>
+  <p class="mute" style="margin:0 0 12px">שאלה בעברית או באנגלית. התשובה נבנית רק ממה שיש במערכת, עם המקור לכל מספר, ואומרת כמה היא בטוחה ומה הנתונים עוד לא מכסים. היא נכתבת על המחשב של המערכת ולוקחת כמה דקות; כשהיא מוכנה תגיע אליך הודעה במייל.</p>
+  <form method="post">{% csrf_token %}
+    <textarea class="ind-field" name="text" rows="3" maxlength="2000" placeholder="למשל: כמה מהנדסי בניין יחסרו ב־2035, ובאילו ענפים?" required></textarea>
+    {% if error %}<p style="color:var(--mag);margin:0 0 10px">{{ error }}</p>{% endif %}
+    <button class="ind-btn" type="submit">לשאול</button>
+  </form>
+</section>
+<section class="sheet">
+  <h2>{% if is_admin %}כל השאלות{% else %}השאלות שלך{% endif %}</h2>
+  {% for q in rows %}<div class="row"><span><a href="/industry/questions/{{ q.pk }}/">{{ q.text|truncatechars:120 }}</a>{% if is_admin %} <span class="mute">· {{ q.asker.email }}</span>{% endif %}</span><b data-status="{{ q.status }}">{{ q.get_status_display }}</b></div>
+  {% empty %}<p class="empty">עוד לא נשאלה שאלה.</p>{% endfor %}
+</section>
+{% endblock %}

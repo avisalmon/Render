@@ -449,3 +449,12 @@ newest accepted AI exposure is at or above `ComputeSettings.high_exposure`.
 The one standing wave today asks metric `ai_effect` (percent of demand, with
 a mode) for 2030 and 2035; landing turns each accepted `ai_effect` finding into
 an `AiEffect` that rests on it. The site calls no model (spec 3.3).
+
+## 17. Questions (IN-8)
+
+`Question`: asker, text, status (queued, answering, answered, failed), when
+asked, taken and answered, the answer, its refs (the professions, sectors
+or sources it rests on), sureness (high, medium, low), uncovered (the data
+does not cover it; then `task` points to the research task it became), the
+page link for the mail, and tries. The site never answers: the PC takes the
+question with a context and lands the answer (spec 3.3, 5.9).
