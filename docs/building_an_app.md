@@ -2006,3 +2006,11 @@ had already set their tokens through the Render API from the PC. *Rule:*
 before asking about a setup step (token, env var, scheduled task, deploy),
 look for an app in the repo that did it, and do it the same way; ask only
 for a decision that is really his.
+
+### 111. New data is done only when its consumer uses it
+
+industry's Academia360 pull mapped programs to study fields, a shape the
+computation skipped; it would have landed hundreds of rows and moved no
+number. *Rule:* when an import feeds an existing calculation, read the
+consuming code and add one test where the import's own output changes the
+calculation's result.

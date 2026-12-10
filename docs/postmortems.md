@@ -17,6 +17,28 @@ Newest first.
 
 ---
 
+## PM-134 · 2026-12-10 · industry IN-11.1: an import whose data the computation skipped
+
+**What happened.** The Academia360 pull maps each study program to its
+study field, with no profession. The computation read only mappings that
+name a profession, so the pull would have landed hundreds of rows and
+changed no supply number. Caught while writing the institution page,
+before shipping; the computation now spreads a field-level mapping over
+the field-to-occupation matrix, and a test drives it from the pull's own
+output. The same sprint: a PDF test failed on mixed Hebrew and numbers
+because the text reader orders them its own way (now checked per word),
+and a fixture's source was private by the model's default.
+
+**Why the process let it.** The sprint's tests checked the import's rows,
+not whether the consumer of those rows moved.
+
+**Rule.** Data added for an existing calculation is done only when a test
+shows the import's own output changing the calculation's result (mistake
+111).
+
+Here: docs/building_an_app.md mistake 111; tests/test_industry_in5_1.py
+BKM: FullStackBKM mistake 132 (7e51dbb)
+
 ## PM-133 · 2026-12-10 · industry milestone 1: asked Avi for what the other apps already showed
 
 **What happened.** To switch on the harvest I asked Avi to generate an
