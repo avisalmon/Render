@@ -475,3 +475,289 @@ class ReviewItem(models.Model):
     opened_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=10, choices=[("open", "open"), ("answered", "answered"), ("dropped", "dropped")], default="open")
     resolution = models.TextField(blank=True)
+
+
+# --- Sections 4 to 7 and 14: demand, supply, AI, eligibility, results (IN-1.9) ------------------------------
+
+class Evidenced(models.Model):
+    """An input of the computation: it rests on an accepted finding, or it is
+    a judgement with its assumption (spec 2: one expected number, and where
+    the inputs gave a range, the assumption that chose it)."""
+
+    finding = models.ForeignKey(Finding, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    judgement = models.BooleanField(default=False)
+    assumption = models.TextField(blank=True)
+
+    class Meta:
+        abstract = True
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.finding_id is None and not (self.judgement and self.assumption.strip()):
+            raise ValidationError("an input rests on a finding, or is a judgement with its assumption")
+
+
+class DemandModel(models.Model):
+    METHODS = [(m, m) for m in ["bottom_up", "top_down", "ratio", "plan", "published"]]
+    PRIMARY, ALTERNATIVE, CHECK = "primary", "alternative", "check"
+    ROLES = [(r, r) for r in [PRIMARY, ALTERNATIVE, CHECK]]
+    DRAFT, ACTIVE, RETIRED = "draft", "active", "retired"
+    STATUSES = [(s, s) for s in [DRAFT, ACTIVE, RETIRED]]
+    node = models.ForeignKey(EconomyNode, on_delete=models.PROTECT, related_name="demand_models")
+    name = models.CharField(max_length=200)
+    method = models.CharField(max_length=10, choices=METHODS)
+    role = models.CharField(max_length=12, choices=ROLES, default=PRIMARY)
+    year_from = models.PositiveSmallIntegerField()
+    year_to = models.PositiveSmallIntegerField()
+    status = models.CharField(max_length=8, choices=STATUSES, default=DRAFT)
+    drafted_by = models.CharField(max_length=10, choices=ChangeLog.KINDS, default=ChangeLog.MACHINE)
+    activated_by = models.CharField(max_length=10, choices=ChangeLog.KINDS, blank=True)
+    checks_passed = models.BooleanField(default=False)
+    checks_note = models.TextField(blank=True)
+    description = models.TextField(blank=True)
+    owner = models.ForeignKey(Member, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+class DriverSeries(models.Model):
+    model = models.ForeignKey(DemandModel, on_delete=models.CASCADE, related_name="drivers")
+    key = models.SlugField(max_length=60)
+    name = models.CharField(max_length=200)
+    unit = models.CharField(max_length=60)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["model", "key"], name="industry_driver_key")]
+
+
+class DriverValue(Evidenced):
+    series = models.ForeignKey(DriverSeries, on_delete=models.CASCADE, related_name="values")
+    year = models.PositiveSmallIntegerField()
+    month = models.PositiveSmallIntegerField(null=True, blank=True)
+    value = models.FloatField()
+
+
+class StaffingRule(Evidenced):
+    """People needed per unit of a driver, or per worker of another
+    profession (span of control)."""
+
+    model = models.ForeignKey(DemandModel, on_delete=models.CASCADE, related_name="rules")
+    driver = models.ForeignKey(DriverSeries, null=True, blank=True, on_delete=models.CASCADE, related_name="rules")
+    driver_profession = models.ForeignKey(Profession, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    profession = models.ForeignKey(Profession, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    people_per_unit = models.FloatField()
+    shift_factor = models.FloatField(default=1.0)
+    cover_factor = models.FloatField(default=1.0)
+
+
+class MixShare(Evidenced):
+    model = models.ForeignKey(DemandModel, on_delete=models.CASCADE, related_name="mix")
+    profession = models.ForeignKey(Profession, on_delete=models.PROTECT, related_name="+")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    share = models.FloatField()
+
+
+class DemandModelSource(models.Model):
+    """For `plan` and `published` models: accepted findings taken as they are."""
+
+    model = models.ForeignKey(DemandModel, on_delete=models.CASCADE, related_name="taken")
+    finding = models.ForeignKey(Finding, on_delete=models.PROTECT, related_name="+")
+
+
+class Scenario(models.Model):
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    baseline = models.BooleanField(default=False)
+    visibility = models.CharField(max_length=8, choices=Source.VIS, default="members")
+
+    def __str__(self):
+        return self.name
+
+
+class ScenarioOverride(Evidenced):
+    TARGETS = [(t, t) for t in ["driver_value", "staffing_rule", "mix_share", "ai_effect", "flow_rate"]]
+    scenario = models.ForeignKey(Scenario, on_delete=models.CASCADE, related_name="overrides")
+    target_kind = models.CharField(max_length=14, choices=TARGETS)
+    target_id = models.PositiveIntegerField()
+    mode = models.CharField(max_length=8, choices=[("replace", "replace"), ("multiply", "multiply")])
+    value = models.FloatField()
+    reason = models.TextField(blank=True)
+
+
+class SupplyStock(Evidenced):
+    profession = models.ForeignKey(Profession, on_delete=models.PROTECT, related_name="stocks")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    node = models.ForeignKey(EconomyNode, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    region = models.ForeignKey(Region, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    population_group = models.ForeignKey(PopulationGroup, null=True, blank=True, on_delete=models.PROTECT,
+                                         related_name="+")
+    year = models.PositiveSmallIntegerField()
+    heads = models.FloatField()
+    person_years = models.FloatField(null=True, blank=True)  # empty: heads times the profession's ratio
+
+
+class FlowRate(Evidenced):
+    KINDS = [(k, k) for k in ["graduates", "licences", "conversion", "immigration", "returners", "retirement",
+                              "leaving_profession", "emigration"]]
+    UNITS = [(u, u) for u in ["people_per_year", "share_of_stock", "share_from_other_sectors"]]
+    profession = models.ForeignKey(Profession, on_delete=models.PROTECT, related_name="flows")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    node = models.ForeignKey(EconomyNode, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    region = models.ForeignKey(Region, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    population_group = models.ForeignKey(PopulationGroup, null=True, blank=True, on_delete=models.PROTECT,
+                                         related_name="+")
+    direction = models.CharField(max_length=3, choices=[("in", "in"), ("out", "out")])
+    kind = models.CharField(max_length=20, choices=KINDS)
+    value = models.FloatField()
+    unit = models.CharField(max_length=26, choices=UNITS, default="people_per_year")
+    year_from = models.PositiveSmallIntegerField()
+    year_to = models.PositiveSmallIntegerField(null=True, blank=True)
+
+
+class ProgramMapping(Evidenced):
+    BASES = [(b, b) for b in ["field_matrix", "program_outcome", "judgement"]]
+    a360_program = models.CharField(max_length=40)
+    a360_institution = models.CharField(max_length=40, blank=True)
+    program_name = models.CharField(max_length=300, blank=True)  # as read, for display only
+    study_field = models.ForeignKey(StudyField, on_delete=models.PROTECT, related_name="+")
+    profession = models.ForeignKey(Profession, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    share_entering = models.FloatField(null=True, blank=True)
+    basis = models.CharField(max_length=16, choices=BASES, default="field_matrix")
+    note = models.TextField(blank=True)
+
+
+class AiEffect(Evidenced):
+    MODES = [(m, m) for m in ["augments", "automates", "mixed"]]
+    profession = models.ForeignKey(Profession, on_delete=models.PROTECT, related_name="ai_effects")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    scenario = models.ForeignKey(Scenario, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    year = models.PositiveSmallIntegerField()
+    effect = models.FloatField()  # percent change of demand: -12 means twelve percent fewer
+    mode = models.CharField(max_length=10, choices=MODES, default="mixed")
+
+
+class AiSkillNeed(Evidenced):
+    profession = models.ForeignKey(Profession, on_delete=models.PROTECT, related_name="ai_skill_needs")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    ai_level = models.PositiveSmallIntegerField(choices=[(1, "literacy"), (2, "AI in the profession"),
+                                                         (3, "building AI")])
+    year = models.PositiveSmallIntegerField()
+    share = models.FloatField()
+
+
+class EligibilityLimit(Evidenced):
+    KINDS = [(k, k) for k in ["security_clearance", "army_service", "sabbath_work", "citizenship", "language",
+                              "other"]]
+    node = models.ForeignKey(EconomyNode, null=True, blank=True, on_delete=models.PROTECT, related_name="limits")
+    profession = models.ForeignKey(Profession, null=True, blank=True, on_delete=models.PROTECT, related_name="limits")
+    kind = models.CharField(max_length=20, choices=KINDS)
+    description = models.TextField(blank=True)
+
+
+class GroupEligibility(Evidenced):
+    limit = models.ForeignKey(EligibilityLimit, on_delete=models.CASCADE, related_name="groups")
+    population_group = models.ForeignKey(PopulationGroup, on_delete=models.PROTECT, related_name="+")
+    share = models.FloatField()  # 0 to 1: the share of the group that can in practice meet the limit
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["limit", "population_group"], name="industry_group_limit")]
+
+
+class ComputeSettings(models.Model):
+    """The admin's settings for the computation (data model section 7). One row."""
+
+    tolerance = models.FloatField(default=0.15)
+    stale_years = models.PositiveSmallIntegerField(default=5)
+    high_exposure = models.FloatField(default=0.5)   # an ai_exposure at or above this is high
+    graduate_lag_years = models.PositiveSmallIntegerField(default=1)
+
+    @classmethod
+    def get(cls):
+        return cls.objects.order_by("pk").first() or cls.objects.create()
+
+
+class ComputeRun(models.Model):
+    RUNNING, DONE, FAILED = "running", "done", "failed"
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    actor_kind = models.CharField(max_length=10, choices=ChangeLog.KINDS, default=ChangeLog.MACHINE)
+    scenarios = models.ManyToManyField(Scenario, blank=True, related_name="+")
+    year_from = models.PositiveSmallIntegerField()
+    year_to = models.PositiveSmallIntegerField()
+    fingerprint = models.CharField(max_length=64, blank=True)
+    status = models.CharField(max_length=8, choices=[(s, s) for s in [RUNNING, DONE, FAILED]], default=RUNNING)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+
+class DemandResult(models.Model):
+    run = models.ForeignKey(ComputeRun, on_delete=models.CASCADE, related_name="demand")
+    model = models.ForeignKey(DemandModel, null=True, on_delete=models.SET_NULL, related_name="+")
+    node = models.ForeignKey(EconomyNode, on_delete=models.CASCADE, related_name="+")
+    region = models.ForeignKey(Region, null=True, on_delete=models.CASCADE, related_name="+")
+    profession = models.ForeignKey(Profession, on_delete=models.CASCADE, related_name="+")
+    level = models.ForeignKey(Level, null=True, on_delete=models.CASCADE, related_name="+")
+    scenario = models.ForeignKey(Scenario, on_delete=models.CASCADE, related_name="+")
+    year = models.PositiveSmallIntegerField()
+    before_ai = models.FloatField()
+    ai_effect = models.FloatField(default=0)
+    person_years = models.FloatField()
+    assumption = models.TextField(blank=True)
+    peak = models.FloatField(null=True)
+
+
+class SupplyResult(models.Model):
+    run = models.ForeignKey(ComputeRun, on_delete=models.CASCADE, related_name="supply")
+    profession = models.ForeignKey(Profession, on_delete=models.CASCADE, related_name="+")
+    level = models.ForeignKey(Level, null=True, on_delete=models.CASCADE, related_name="+")
+    node = models.ForeignKey(EconomyNode, null=True, on_delete=models.CASCADE, related_name="+")
+    region = models.ForeignKey(Region, null=True, on_delete=models.CASCADE, related_name="+")
+    scenario = models.ForeignKey(Scenario, on_delete=models.CASCADE, related_name="+")
+    year = models.PositiveSmallIntegerField()
+    heads = models.FloatField()
+    person_years = models.FloatField()
+    inflow = models.FloatField(default=0)
+    outflow = models.FloatField(default=0)
+    breakdown = models.JSONField(default=dict, blank=True)  # inflow and outflow by kind, computed
+    assumption = models.TextField(blank=True)
+
+
+class GapResult(models.Model):
+    run = models.ForeignKey(ComputeRun, on_delete=models.CASCADE, related_name="gaps")
+    profession = models.ForeignKey(Profession, on_delete=models.CASCADE, related_name="+")
+    level = models.ForeignKey(Level, null=True, on_delete=models.CASCADE, related_name="+")
+    node = models.ForeignKey(EconomyNode, null=True, on_delete=models.CASCADE, related_name="+")
+    region = models.ForeignKey(Region, null=True, on_delete=models.CASCADE, related_name="+")
+    scenario = models.ForeignKey(Scenario, on_delete=models.CASCADE, related_name="+")
+    year = models.PositiveSmallIntegerField()
+    demand = models.FloatField()
+    supply = models.FloatField()
+    gap = models.FloatField()  # demand minus supply, person-years: positive is a shortage
+    assumption = models.TextField(blank=True)
+    with_plan = models.FloatField(null=True)
+    coverage = models.FloatField(null=True)
+
+
+class Flag(models.Model):
+    KINDS = [(k, k) for k in ["high_exposure_no_ai_effect", "judgement_without_source", "stale_source",
+                              "sources_disagree", "double_count", "check_disagrees", "shares_exceed_one",
+                              "double_inflow", "unmapped_supply", "empty_coverage", "partial_coverage",
+                              "market_contradicts", "regional_mobility"]]
+    run = models.ForeignKey(ComputeRun, on_delete=models.CASCADE, related_name="flags")
+    kind = models.CharField(max_length=30, choices=KINDS)
+    subject = models.CharField(max_length=300)
+    profession = models.ForeignKey(Profession, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    node = models.ForeignKey(EconomyNode, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    message = models.TextField()
+    status = models.CharField(max_length=14, choices=[(s, s) for s in ["open", "accepted_risk", "resolved"]],
+                              default="open")
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+")
+    note = models.TextField(blank=True)

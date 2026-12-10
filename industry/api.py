@@ -7,7 +7,7 @@ from rest_framework import authentication, permissions, routers, serializers, vi
 from rest_framework.decorators import action, api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 
-from . import access, changelog, harvest, landing
+from . import access, changelog, harvest, landing, models
 from .agent_auth import AgentTokenAuthentication
 from .models import (AccessRequest, ChangeLog, DomainScope, EconomyNode, Finding, Level, Member, MetricKind,
                      PopulationGroup, Profession, ProfessionSkill, Region, ResearchBatch, ResearchTask, Skill,
@@ -343,6 +343,26 @@ def harvest_finish(request):
     return Response(harvest.finish(request.data), status=201)
 
 
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def compute_now(request):
+    """One computation run (data model section 7): years and, optionally, scenario ids."""
+    from . import compute as compute_mod
+    data = request.data if isinstance(request.data, dict) else {}
+    try:
+        y0, y1 = int(data.get("year_from") or 2025), int(data.get("year_to") or 2040)
+    except (TypeError, ValueError):
+        return Response({"error": "years are numbers"}, status=400)
+    if not (2000 <= y0 <= y1 <= 2100):
+        return Response({"error": "year_from <= year_to, between 2000 and 2100"}, status=400)
+    scenarios = list(models.Scenario.objects.filter(pk__in=data.get("scenarios") or []))
+    run = compute_mod.compute(y0, y1, scenarios or None, by=request.user if request.user.is_authenticated else None,
+                              actor_kind=changelog.actor_kind(request))
+    return Response({"run": run.pk, "status": run.status, "notes": run.notes, "fingerprint": run.fingerprint},
+                    status=201)
+
+
 @api_view(["GET"])
 @authentication_classes(AUTH)
 @permission_classes([MembersRead])
@@ -375,6 +395,20 @@ router.register("cells", _readonly(Cell, "pk"), basename="cells")
 router.register("heartbeats", _readonly(Heartbeat), basename="heartbeats")
 router.register("usage", _readonly(UsageSample, "start"), basename="usage")
 router.register("wave-snapshots", _readonly(WaveSnapshot), basename="wave-snapshots")
+# IN-1.9: the computation's inputs (full CRUD, the admin writes) and its results (read only: only a run writes them)
+for _m, _name in [(models.DemandModel, "demand-models"), (models.DriverSeries, "drivers"),
+                  (models.DriverValue, "driver-values"), (models.StaffingRule, "staffing-rules"),
+                  (models.MixShare, "mix-shares"), (models.DemandModelSource, "demand-model-sources"),
+                  (models.Scenario, "scenarios"), (models.ScenarioOverride, "scenario-overrides"),
+                  (models.SupplyStock, "supply-stocks"), (models.FlowRate, "flows"),
+                  (models.ProgramMapping, "program-mappings"), (models.AiEffect, "ai-effects"),
+                  (models.AiSkillNeed, "ai-skill-needs"), (models.EligibilityLimit, "eligibility-limits"),
+                  (models.GroupEligibility, "group-eligibility"), (models.ComputeSettings, "compute-settings"),
+                  (models.Flag, "flags")]:
+    router.register(_name, _simple(_m), basename=_name)
+for _m, _name in [(models.ComputeRun, "compute-runs"), (models.DemandResult, "demand-results"),
+                  (models.SupplyResult, "supply-results"), (models.GapResult, "gap-results")]:
+    router.register(_name, _readonly(_m, "pk"), basename=_name)
 for _m, _name in [(Level, "levels"), (Region, "regions"), (StudyField, "study-fields"), (Skill, "skills"),
                   (PopulationGroup, "population-groups"), (Source, "sources"), (MetricKind, "metric-kinds"),
                   (ResearchTask, "tasks"), (ProfessionSkill, "profession-skills"),

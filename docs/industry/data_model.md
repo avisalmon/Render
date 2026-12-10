@@ -420,3 +420,24 @@ has them: the effective supply of the defence industry is the stock of
 each group times its eligible share, not the whole country's stock. A
 group with low participation in a profession and a high eligible share
 is shown as untapped supply, a planning answer next to training.
+
+---
+
+## 15. Built in IN-1.9 (2026-12-10)
+
+- **Every input of the computation** (driver values, staffing rules, mix
+  shares, overrides, stocks, flows, program mappings, AI effects and skill
+  needs, eligibility limits and group shares) carries the same three
+  fields: the finding it rests on, or `judgement` with its `assumption`.
+  A judgement is allowed and always flagged.
+- **ComputeSettings**, one row the admin edits: tolerance (0.15), the age
+  that makes a source stale (5 years), the AI exposure counted as high
+  (0.5), the lag between graduation and work (1 year).
+- **DemandModel** keeps `checks_note`: what the machine found missing when
+  it left a model as a draft.
+- **SupplyResult** keeps its inflow and outflow by kind in `breakdown`, a
+  computed field written only by a run.
+- A gap is **demand minus supply** in person-years: positive is a shortage.
+- Section 8 (Plan) and the IN-6 models (Recommendation, ManagedProgram)
+  come with their epics.
+

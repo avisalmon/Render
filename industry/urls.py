@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/harvest/heartbeat/", api.harvest_heartbeat, name="api-harvest-heartbeat"),
     path("api/harvest/claim/", api.harvest_claim, name="api-harvest-claim"),
     path("api/harvest/finish/", api.harvest_finish, name="api-harvest-finish"),
+    path("api/compute/", api.compute_now, name="api-compute"),
     path("api/harvest/budget/", api.harvest_budget, name="api-harvest-budget"),
     path("api/harvest/refresh/", api.harvest_refresh, name="api-harvest-refresh"),
     path("api/", include(api.router.urls)),
