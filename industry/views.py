@@ -60,8 +60,18 @@ def admin_only(view):
 def home(request):
     if not access.is_member(request.user):
         return door(request)
+    from . import board, pages
+    from .models import Question
     pending = AccessRequest.objects.filter(status=AccessRequest.PENDING).count() if access.is_admin(request.user) else 0
-    return render(request, "industry/home.html", {"pending": pending, "is_admin": access.is_admin(request.user)})
+    waves = board.waves()
+    gaps = pages.gap_map(request.user, 2030, limit=3)
+    ai = pages.ai_page(request.user, 2030)
+    return render(request, "industry/home.html", {
+        "pending": pending, "is_admin": access.is_admin(request.user), "headline": board.headline(waves),
+        "waves": waves, "parcels": pages.parcels("profession"), "gaps": gaps,
+        "ai_points": len(ai["points"]), "ai_high": len(ai["high"]), "ai_missing": len(ai["missing"]),
+        "questions": Question.objects.filter(asker=request.user).count(),
+        "now": board.now_state() if access.is_admin(request.user) else None})
 
 
 def _admin_emails():
@@ -252,7 +262,16 @@ def economy(request, code=None):
             "kind": "node", "title": "מפת המשק", "parcels": pages.parcels("node"),
             "lead": "המשק כעץ. כל חלקה היא ענף, בגודל מספר העובדים בו כשהוא ידוע. צבוע: מה שכבר ידוע עליו."})
     node = get_object_or_404(EconomyNode, code=code)
-    return render(request, "industry/node.html", pages.node_page(node, request.user, _year(request)))
+    data = pages.node_page(node, request.user, _year(request))
+    if request.GET.get("format") == "pdf":
+        from django.http import HttpResponse
+
+        from . import report_pdf
+        gaps = pages.gap_map(request.user, data["year"], scope=node, limit=12)
+        resp = HttpResponse(report_pdf.sector(data, gaps), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="industry-{node.code}-{data["year"]}.pdf"'
+        return resp
+    return render(request, "industry/node.html", data)
 
 
 @members_only
@@ -265,7 +284,18 @@ def professions(request, code=None):
             "lead": "כל המקצועות לפי הסיווג הבינלאומי (ISCO-08). כל חלקה בגודל מספר העובדים בה כשהוא ידוע. "
                     "צבוע: מה שכבר ידוע."})
     prof = get_object_or_404(Profession, code=code)
-    return render(request, "industry/profession.html", pages.profession_page(prof, request.user, _year(request)))
+    data = pages.profession_page(prof, request.user, _year(request))
+    if request.GET.get("format") == "csv":
+        from . import exports
+        return exports.profession(data)
+    if request.GET.get("format") == "pdf":
+        from django.http import HttpResponse
+
+        from . import report_pdf
+        resp = HttpResponse(report_pdf.profession(data), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="industry-{prof.code}-{data["year"]}.pdf"'
+        return resp
+    return render(request, "industry/profession.html", data)
 
 
 @members_only
@@ -278,8 +308,12 @@ def gaps(request):
     scen = None
     if request.GET.get("scenario", "").isdigit():
         scen = pages.scenarios_for(request.user).filter(pk=int(request.GET["scenario"])).first()
-    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen)
-    data["chart"] = {"shortages": data["shortages"], "surpluses": data["surpluses"]}
+    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen,
+                         limit=10_000 if request.GET.get("format") == "csv" else 25)
+    if request.GET.get("format") == "csv":
+        from . import exports
+        return exports.gaps(data)
+    data["chart"] = {"shortages": data["shortages"][:25], "surpluses": data["surpluses"][:25]}
     return render(request, "industry/gaps.html", data)
 
 
@@ -287,6 +321,9 @@ def gaps(request):
 def ai(request):
     from . import pages
     data = pages.ai_page(request.user, _year(request))
+    if request.GET.get("format") == "csv":
+        from . import exports
+        return exports.ai(data)
     data["chart"] = {"points": data["points"], "bar": data["bar"]}
     return render(request, "industry/ai.html", data)
 

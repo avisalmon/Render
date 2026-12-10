@@ -41,7 +41,10 @@ const draw = () => {
     if (r.w > 80 && r.h > 40) {
       const cut = Math.floor(r.w / 8), name = r.name.length > cut ? r.name.slice(0, cut) + "…" : r.name;
       g += `<text x="${r.x + r.w - 8}" y="${r.y + 20}" text-anchor="start" style="font-weight:700">${esc(name)}</text>`;
-      g += `<text x="${r.x + r.w - 8}" y="${r.y + 38}" text-anchor="start" style="fill:var(--mute)">${esc(r.code)} · ${r.people ? fmt(r.people) + " עובדים · " : ""}${r.cells ? Math.round(r.known * 100) + "% ידוע" : "לא נסקר"}</text>`;
+      let sub = `${r.code} · ${r.people ? fmt(r.people) + " עובדים · " : ""}${r.cells ? Math.round(r.known * 100) + "% ידוע" : "לא נסקר"}`;
+      const room = Math.floor((r.w - 12) / 6.6);
+      if (sub.length > room) sub = r.cells ? Math.round(r.known * 100) + "% ידוע" : "לא נסקר";
+      if (sub.length <= room) g += `<text x="${r.x + r.w - 8}" y="${r.y + 38}" text-anchor="start" style="fill:var(--mute)">${esc(sub)}</text>`;
     } else if (r.w > 26 && r.h > 18) g += `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + 4}" text-anchor="middle">${esc(r.code)}</text>`;
     g += `</a>`;
   });

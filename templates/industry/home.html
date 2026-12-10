@@ -1,11 +1,34 @@
 {% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block head %}<style>
+.cover{display:grid;grid-template-columns:minmax(0,22em) minmax(0,1fr);gap:20px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{display:block;background:var(--land);border:1px solid var(--brown);padding:16px;text-decoration:none;color:var(--ink)}
+.card:hover{border-color:var(--mag)}
+.card h2{font-size:19px}.card strong{display:block;font-size:30px;line-height:1.1;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.card small{color:var(--mute);font-size:14px}
+@media(max-width:900px){.cover{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}}
+</style>{% endblock %}
 {% block content %}
-<section class="ind-card" data-home="industry">
-  <h1>מפת הצרכים של המשק</h1>
-  <p>המכונה סוקרת את המשק: מקצוע אחר מקצוע, ענף אחר ענף. כשהמפה תתמלא, יופיעו כאן הביקוש, ההיצע והפער.</p>
-  {% if is_admin %}
-  <p><a class="ind-btn" href="/industry/harvest/">ללוח הקציר</a></p>
-  <p><a href="/industry/requests/">בקשות גישה</a>{% if pending %} ({{ pending }} ממתינות){% endif %}</p>
-  {% endif %}
+<section class="sheet" data-home="industry">
+  <div class="cover">
+    <div>
+      <div class="mute" style="font-size:14px">מפת הצרכים של המשק · אטלס</div>
+      <h1>{{ headline }}</h1>
+      <p class="mute" style="margin:0 0 10px">ניתוח של הביקוש לכוח אדם מיומן בכל המשק, מול מה שהאקדמיה והמכללות מכשירות. המכונה סוקרת מקצוע אחר מקצוע; כל מספר כאן נשען על מקור.</p>
+      {% for w in waves %}<div class="row"><span>{{ w.name }}</span><b>{{ w.filled_pct }}%</b></div>{% endfor %}
+      {% if now %}<div class="row"><span>המכונה</span><b>{{ now.state_he }}</b></div>{% endif %}
+    </div>
+    <div>{% include "industry/_parcels.html" with kind="profession" tall="360px" %}</div>
+  </div>
+</section>
+<section class="cards">
+  <a class="card" href="/industry/gaps/"><h2>הפערים</h2>{% if gaps.total %}<strong style="color:var(--mag)">{{ gaps.total.shortage|num }}</strong><small>שנות אדם חסרות ב־2030, ב־{{ gaps.total.professions }} מקצועות</small>{% else %}<strong class="mute">טרם</strong><small>מחושבים כשיש ביקוש והיצע לאותם מקצועות</small>{% endif %}</a>
+  <a class="card" href="/industry/ai/"><h2>בינה מלאכותית</h2><strong>{{ ai_high }}</strong><small>מקצועות בחשיפה גבוהה מתוך {{ ai_points }} שנמדדו{% if ai_missing %}; {{ ai_missing }} עוד בלי הערכת השפעה{% endif %}</small></a>
+  <a class="card" href="/industry/professions/"><h2>מקצועות</h2><strong>{{ parcels|length }}</strong><small>קבוצות ראשיות; דף לכל מקצוע עם הביקוש, ההיצע וה־AI</small></a>
+  <a class="card" href="/industry/economy/"><h2>מפת המשק</h2><strong>ענף אחר ענף</strong><small>מהענף ועד הפרויקט, עם המקצועות שכל אחד צריך</small></a>
+  <a class="card" href="/industry/questions/"><h2>לשאול את הנתונים</h2><strong>{{ questions }}</strong><small>שאלות ששאלת; התשובה עם מקור לכל מספר</small></a>
+  {% if is_admin %}<a class="card" href="/industry/harvest/"><h2>לוח הקציר</h2><strong>{{ now.state_he }}</strong><small>{% if pending %}{{ pending }} בקשות גישה ממתינות · {% endif %}הטוקנים, הגלים והריצות</small></a>{% endif %}
 </section>
 {% endblock %}

@@ -6,6 +6,7 @@
   <h1>המשק מול הבינה המלאכותית</h1>
   <p class="mute" style="margin:0 0 10px">כל נקודה היא מקצוע: ימינה, חשוף יותר; למעלה, יותר עובדים. מגנטה: הבינה המלאכותית מקטינה את הביקוש לו; ירוק: מגדילה; עיגול ריק: עוד אין הערכה של ההשפעה. הקו המקווקו: סף החשיפה הגבוהה ({{ bar|num }}).</p>
   {% include "industry/_years.html" %}
+  <p style="margin:8px 0 0"><a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=csv" download>הורדה לאקסל</a></p>
   <div class="cells">
     <div class="cell"><small>מקצועות עם מדד חשיפה</small><strong>{{ points|length }}</strong></div>
     <div class="cell"><small>בחשיפה גבוהה</small><strong>{{ high|length }}</strong></div>
