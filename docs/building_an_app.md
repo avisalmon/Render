@@ -1986,3 +1986,14 @@ Academia360's person search (C.7) was live, one click inside ניהול; Avi
 opened ניהול, saw no search and asked if it was in production. *Rule:* the
 first control of each admin task (a search box, the main button) sits on
 the landing page, above the summaries, and a test says so.
+
+### 109. See another program's real output once before code depends on it
+
+industry's harvester parses the result of a headless Claude Code run (turn
+limit, usage limit, error) and was first tested only against fakes written
+from memory. One tiny real call (haiku, one turn, about half a cent)
+confirmed the fields (`subtype: error_max_turns`, `is_error`, exit code 1)
+before the loop was trusted. *Rule:* before parsing code is trusted, make
+one cheap real call for each outcome it branches on that can be produced
+cheaply, and make the fakes match it; the prompt goes on stdin (the mail
+bots hung for an hour when claude waited for input).
