@@ -12,8 +12,17 @@ from django.db import transaction
 
 from industry import catalogues as C
 from industry import harvest
-from industry.models import (ChangeLog, EconomyNode, Level, MetricKind, PopulationGroup, Profession, Region,
-                             StudyField, Wave)
+from industry.models import (
+    ChangeLog,
+    EconomyNode,
+    Level,
+    MetricKind,
+    PopulationGroup,
+    Profession,
+    Region,
+    StudyField,
+    Wave,
+)
 
 DATA = Path(__file__).resolve().parents[2] / "seed_data"
 
@@ -67,14 +76,16 @@ class Command(BaseCommand):
         made again); the first wave starts running only when no wave has
         started yet, and nothing existing is touched."""
         have = set(Wave.objects.values_list("order", flat=True))
-        first = not Wave.objects.exclude(status=Wave.PLANNED).exists()
+        first = not Wave.objects.exclude(status=Wave.PLANNED).filter(standing=False).exists()
+        plan_start = min(w["order"] for w in C.WAVES if not w.get("standing"))
         n = 0
         for spec in C.WAVES:
             if spec["order"] in have:
                 continue
             spec = dict(spec)
             metrics = MetricKind.objects.filter(key__in=spec.pop("metrics"))
-            status = Wave.RUNNING if first and spec["order"] == min(w["order"] for w in C.WAVES) else Wave.PLANNED
+            status = (Wave.RUNNING if spec.get("standing") or (first and spec["order"] == plan_start)
+                      else Wave.PLANNED)
             w = Wave.objects.create(status=status, **spec)
             w.metrics.set(metrics)
             n += 1

@@ -17,6 +17,29 @@ Newest first.
 
 ---
 
+## PM-133 · 2026-12-10 · industry milestone 1: asked Avi for what the other apps already showed
+
+**What happened.** To switch on the harvest I asked Avi to generate an
+agent token, set it on Render and approve the PC install. Avi: "I don't
+understand what token you need. Just do it like you do it in every other
+app." academia360 and breakout had already set their agent tokens through
+the Render API from this PC. In the same turn the spec still planned a
+model call inside the site, against his rule that every agent runs as
+Claude Code on his PC.
+
+**Why the process let it.** The kickoff and milestone steps say what to
+build, not to look first at how a sibling app already did the same setup
+step; an unfamiliar step became a question to Avi.
+
+**Rule.** Before asking Avi about a setup step (a token, an env var, a
+scheduled task, a deploy), find a sibling app that did it and do it the
+same way; ask only for a real decision (methodology mistake 110). The
+spec now says the site calls no model; classifying, AI-effect drafts and
+answers are tasks for the PC.
+
+Here: docs/building_an_app.md mistake 110; docs/industry/spec.md 3.3
+BKM: FullStackBKM mistake 131 (8b75c39)
+
 ## PM-132 · 2026-12-10 · industry IN-1.8 and IN-1.9: a parser trusted only against fakes
 
 **What happened.** The harvester's runner parses a headless Claude Code

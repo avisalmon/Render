@@ -8,8 +8,21 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from .models import (Cell, EconomyNode, Finding, HarvestBudget, HarvestRun, Heartbeat, Profession, ResearchTask,
-                     ReviewItem, StudyField, UsageSample, Wave, WaveSnapshot)
+from .models import (
+    Cell,
+    EconomyNode,
+    Finding,
+    HarvestBudget,
+    HarvestRun,
+    Heartbeat,
+    Profession,
+    ResearchTask,
+    ReviewItem,
+    StudyField,
+    UsageSample,
+    Wave,
+    WaveSnapshot,
+)
 
 TOLERANCE = 0.15  # data model section 12: sources agree within 15 percent
 
@@ -28,7 +41,23 @@ def budgets():
     return list(HarvestBudget.objects.order_by("-start_hour"))
 
 
+def _high_exposure():
+    """Professions whose newest accepted AI exposure is at or above the
+    threshold: the subjects of the standing AI wave (IN-1.14)."""
+    from .models import ComputeSettings
+    bar = ComputeSettings.get().high_exposure
+    newest = {}
+    for pid, year, value in (Finding.objects.filter(metric__key="ai_exposure", status=Finding.ACCEPTED,
+                                                    profession__isnull=False)
+                             .values_list("profession_id", "year_from", "value")):
+        if pid not in newest or (year or 0) >= newest[pid][0]:
+            newest[pid] = (year or 0, value)
+    return Profession.objects.filter(pk__in=[p for p, (_, v) in newest.items() if v >= bar])
+
+
 def _subjects(wave):
+    if wave.subject_filter == "high_ai_exposure":
+        return [("profession", p) for p in _high_exposure()]
     if wave.subject_kind == "study_field":
         return [("study_field", s) for s in StudyField.objects.all()]
     model = Profession if wave.subject_kind == "profession" else EconomyNode
@@ -110,7 +139,7 @@ def refresh(waves=None, today=None):
         total = sum(counts.values()) or 1
         met = (counts[Cell.ONE_SOURCE] + counts[Cell.CONFIRMED]) / total >= wave.exit_share
         WaveSnapshot.objects.update_or_create(wave=wave, date=today, defaults={**counts, "exit_met": met})
-        if met and wave.status == Wave.RUNNING:
+        if met and wave.status == Wave.RUNNING and not wave.standing:
             wave.status, wave.completed_at = Wave.COMPLETE, now
             wave.save(update_fields=["status", "completed_at"])
             nxt = Wave.objects.filter(status=Wave.PLANNED, order__gt=wave.order).order_by("order").first()
@@ -144,7 +173,7 @@ def next_cells(limit=20):
     is already working on is left alone (spec 3.3)."""
     busy = _busy_tasks().values("cells")
     out = []
-    for wave in Wave.objects.filter(status=Wave.RUNNING).order_by("order"):
+    for wave in Wave.objects.filter(status=Wave.RUNNING).order_by("-standing", "order"):
         for st in ORDER:
             qs = (wave.cells.filter(state=st).exclude(pk__in=busy)
                   .select_related("metric", "profession", "node", "study_field").order_by("pk"))

@@ -34,7 +34,28 @@ a{color:var(--ink)}
 .ind-table td,.ind-table th{border-top:1px dotted var(--brown);padding:8px 6px;text-align:start;vertical-align:top}
 .ind-table th{font-weight:500;color:var(--mute);font-size:14px;border-top:0}
 .ind-field{display:block;width:100%;padding:8px;margin:4px 0 12px;font:inherit;background:var(--land);color:var(--ink);border:1px solid var(--brown)}
-@media (max-width:600px){.ind-main{padding:0 12px 28px}.ind-table{font-size:14px}}
+.fig{position:relative;min-height:420px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "IBM Plex Sans Hebrew",sans-serif;fill:var(--ink)}
+svg a:hover rect.parcel{stroke:var(--mag);stroke-width:2.5}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dotted var(--brown);font-size:15px}
+.row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.crumbs{font-size:14px;color:var(--mute);margin:0 0 4px}.crumbs a{color:var(--mute)}
+.years{display:flex;gap:6px;flex-wrap:wrap}
+.years a{font-size:14px;padding:3px 10px;border:1px solid var(--brown);text-decoration:none;background:var(--land)}
+.years a[aria-current=true]{background:var(--ink);color:var(--land);border-color:var(--ink)}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.cell{border:1px solid var(--line);padding:12px}
+.cell small{display:block;color:var(--mute);font-size:14px}
+.cell strong{font-size:28px;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cell.gap{border-color:var(--mag)}.cell.gap strong{color:var(--mag)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
+.ev{padding:10px 0;border-top:1px dotted var(--brown)}
+.ev b{font-variant-numeric:tabular-nums}.ev small{display:block;color:var(--mute);font-size:13px}
+.empty{padding:14px;border:1px dashed var(--brown);color:var(--mute)}
+@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.cells{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.ind-main{padding:0 12px 28px}.ind-table{font-size:14px}.fig{min-height:460px}}
 </style>
 {% block head %}{% endblock %}
 </head>
@@ -43,6 +64,8 @@ a{color:var(--ink)}
   <a class="ind-brand" href="/industry/">מפת הצרכים של המשק</a>
   <nav class="ind-nav">
     {% if user.is_authenticated %}
+      <a href="/industry/economy/" {% if "/industry/economy/" in request.path %}aria-current="page"{% endif %}>מפת המשק</a>
+      <a href="/industry/professions/" {% if "/industry/professions/" in request.path %}aria-current="page"{% endif %}>מקצועות</a>
       {% if user.is_superuser or user.industry_member.level == "admin" %}
         <a href="/industry/harvest/" {% if request.path == "/industry/harvest/" %}aria-current="page"{% endif %}>לוח הקציר</a>
         <a href="/industry/requests/" {% if request.path == "/industry/requests/" %}aria-current="page"{% endif %}>בקשות גישה</a>

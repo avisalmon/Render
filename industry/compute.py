@@ -30,9 +30,31 @@ from collections import defaultdict
 from django.db import transaction
 from django.utils import timezone
 
-from .models import (AiEffect, Cell, ChangeLog, ComputeRun, ComputeSettings, DemandModel, DemandResult, DriverValue,
-                     EconomyNode, EligibilityLimit, Finding, Flag, FlowRate, GapResult, GroupEligibility, MixShare,
-                     Profession, ProgramMapping, Scenario, ScenarioOverride, StaffingRule, SupplyResult, SupplyStock)
+from .models import (
+    AiEffect,
+    Cell,
+    ChangeLog,
+    ComputeRun,
+    ComputeSettings,
+    DemandModel,
+    DemandResult,
+    DriverValue,
+    EconomyNode,
+    EligibilityLimit,
+    Finding,
+    Flag,
+    FlowRate,
+    GapResult,
+    GroupEligibility,
+    MixShare,
+    Profession,
+    ProgramMapping,
+    Scenario,
+    ScenarioOverride,
+    StaffingRule,
+    SupplyResult,
+    SupplyStock,
+)
 
 BASELINE_NAME = "בסיס"
 
@@ -380,10 +402,10 @@ def compute(year_from, year_to, scenarios=None, by=None, actor_kind=ChangeLog.MA
                                                 inflow=inflow, outflow=outflow, breakdown=breakdown, assumption=note))
 
         # the gap: sectors with demand, then the country
-        sup = {(p, l, n, y): v[1] for (p, l, n, r), ys in series.items() if r is None for y, v in ys.items()}
+        sup = {(p, lv, n, y): v[1] for (p, lv, n, r), ys in series.items() if r is None for y, v in ys.items()}
         sup_profs_by_scope = defaultdict(set)
-        for (p, l, n, y) in sup:
-            sup_profs_by_scope[n].add((p, l))
+        for (p, lv, n, y) in sup:
+            sup_profs_by_scope[n].add((p, lv))
 
         def gap_at(prof, lvl, scope_nodes):
             """The nearest profession up the tree where supply has a number in this scope."""

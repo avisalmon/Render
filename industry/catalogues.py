@@ -48,6 +48,7 @@ METRIC_KINDS = [
     ("field_to_occupation_share", "שיעור בוגרי תחום במקצוע", "Graduates of a field in an occupation", "share", "profession"),
     ("heads_per_person_year", "ראשים לשנת אדם", "Heads per person-year", "ratio", "profession"),
     ("eligible_share", "שיעור הזכאים", "Eligible share", "share", "profession"),
+    ("ai_effect", "השפעת AI על הביקוש", "AI effect on demand", "percent", "profession"),
 ]
 
 # Population groups: data model section 14, as the statistics bureau names them.
@@ -79,4 +80,12 @@ WAVES = [
          metrics=["graduates"], year_from=2020, year_to=2025, exit_share=0.8,
          goal="graduates by field from Academia360 and the colleges outside it, so the national gap can be "
               "computed; licences and the field-to-occupation matrix follow per profession"),
+    # Standing (IN-1.14): runs beside the plan from the start. Its cells appear as wave 1 finds a profession
+    # highly exposed to AI; the agent on the PC drafts the effect (the site calls no model, spec 3.3).
+    dict(order=90, name="השפעת AI על מקצועות חשופים", subject_kind="profession", subject_depth=None,
+         subject_root="", subject_filter="high_ai_exposure", standing=True,
+         metrics=["ai_effect"], year_from=2030, year_to=2035, exit_share=0.9,
+         goal="for every profession highly exposed to AI: by how many percent AI changes the demand for it "
+              "by 2030 and 2035, and whether it augments or automates, from published research or as a "
+              "judgement that says its assumption"),
 ]

@@ -1,0 +1,9 @@
+{% load industry_tags %}
+{% for e in evidence %}
+<div class="ev" data-metric="{{ e.key }}">
+  <div class="row" style="border:0;padding:0"><span>{{ e.metric }}{% if e.year %}, {{ e.year }}{% endif %}</span>
+    <b>{{ e.value|num }}{% if e.low is not None and e.high is not None %} <span class="mute" style="font-weight:400">({{ e.low|num }} עד {{ e.high|num }})</span>{% endif %}</b></div>
+  <small>{% if e.judgement %}הערכה: {{ e.assumption }}{% else %}{% if e.source.url %}<a href="{{ e.source.url }}" rel="noopener" target="_blank">{{ e.source.title }}</a>{% else %}{{ e.source.title }}{% endif %}{% if e.source.tier %} · דרגה {{ e.source.tier }}{% endif %}{% if e.locator %} · {{ e.locator }}{% endif %}{% endif %}{% if e.others %} · ועוד {{ e.others }} מקורות{% endif %}</small>
+  {% if e.quote %}<small>“{{ e.quote }}”</small>{% endif %}
+</div>
+{% empty %}<p class="empty">עוד אין ממצאים מאושרים כאן. המכונה תגיע לכאן לפי סדר הגלים.</p>{% endfor %}

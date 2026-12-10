@@ -13,8 +13,21 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import changelog
-from .models import (ChangeLog, EconomyNode, Finding, Level, MetricKind, PopulationGroup, Profession, Region,
-                     ResearchBatch, ResearchTask, Source, StudyField)
+from .models import (
+    AiEffect,
+    ChangeLog,
+    EconomyNode,
+    Finding,
+    Level,
+    MetricKind,
+    PopulationGroup,
+    Profession,
+    Region,
+    ResearchBatch,
+    ResearchTask,
+    Source,
+    StudyField,
+)
 
 SECOND_READING_BAR = 0.9   # spec 3.3: a batch whose sample fails goes back whole
 OUTLIER_FACTOR = 3.0       # a value 3 times above or below what is known is a wild outlier
@@ -114,6 +127,17 @@ def _is_outlier(metric, value, subj, row):
     return ratio > OUTLIER_FACTOR or ratio < 1 / OUTLIER_FACTOR
 
 
+def _check_ai(value, subj, row):
+    """An AI effect (IN-1.14) becomes an input of the computation, so it is
+    checked as one: about a profession, a percent of demand, a known mode."""
+    if "profession" not in subj:
+        raise Rejected("ai_effect: is about a profession")
+    if not -100 <= value <= 200:
+        raise Rejected("ai_effect: a percent change of demand, between -100 and 200")
+    if (row.get("mode") or "mixed") not in {"augments", "automates", "mixed"}:
+        raise Rejected("ai_effect: mode is augments, automates or mixed")
+
+
 @transaction.atomic
 def land(payload, by, kind=ChangeLog.AGENT):
     task = ResearchTask.objects.filter(pk=payload.get("task")).first() if payload.get("task") else None
@@ -156,6 +180,8 @@ def land(payload, by, kind=ChangeLog.AGENT):
                 continue
             if _is_outlier(metric, value, subj, row):
                 raise Rejected("outlier: far from what accepted sources say; check it")
+            if metric.key == "ai_effect":
+                _check_ai(value, subj, row)
         except Rejected as exc:
             result["rejected"].append({"index": i, "reason": str(exc)})
             continue
@@ -166,6 +192,12 @@ def land(payload, by, kind=ChangeLog.AGENT):
             quote=row.get("quote") or "", judgement=judgement, assumption=row.get("assumption") or "",
             status=Finding.ACCEPTED, batch=batch, recorded_by=by, actor_kind=kind, **subj)
         changelog.record(f, "create", by, kind, batch=str(batch.pk))
+        if metric.key == "ai_effect":
+            eff = AiEffect.objects.create(profession=subj["profession"], level=subj.get("level"), finding=f,
+                                          year=row.get("year_to") or row["year_from"], effect=value,
+                                          mode=row.get("mode") or "mixed", judgement=judgement,
+                                          assumption=row.get("assumption") or "")
+            changelog.record(eff, "create", by, kind, batch=str(batch.pk))
         result["landed"] += 1
 
     batch.findings_count, batch.sources_count = result["landed"], len(created)
@@ -185,6 +217,9 @@ def undo(batch, by, kind=ChangeLog.AGENT):
     """Reverse exactly what the batch wrote: its findings, and the sources it
     made that nothing else now cites."""
     n = 0
+    for eff in AiEffect.objects.filter(finding__batch=batch):
+        changelog.record(eff, "delete", by, kind, before=changelog.snapshot(eff), batch=str(batch.pk), reason="undo")
+        eff.delete()
     for f in list(batch.findings.all()):
         before = changelog.snapshot(f)
         changelog.record(f, "delete", by, kind, before=before, batch=str(batch.pk), reason="undo")

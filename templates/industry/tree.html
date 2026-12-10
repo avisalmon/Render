@@ -1,0 +1,17 @@
+{% extends "industry/base.html" %}
+{% block title %}{{ title }} · מפת הצרכים של המשק{% endblock %}
+{% block content %}
+<section class="sheet" data-tree="{{ kind }}">
+  <h1>{{ title }}</h1>
+  <p class="mute" style="margin:0 0 14px">{{ lead }} לחיצה על חלקה יורדת פנימה.</p>
+  {% include "industry/_parcels.html" with tall="520px" %}
+  <table class="ind-table" style="margin-top:18px">
+    <thead><tr><th>קוד</th><th>שם</th><th>עובדים</th><th>תאים</th><th>ידוע</th></tr></thead>
+    <tbody>{% for p in parcels %}<tr>
+      <td>{{ p.code }}</td><td><a href="{% if kind == 'node' %}/industry/economy/{% else %}/industry/professions/{% endif %}{{ p.code }}/">{{ p.name }}</a></td>
+      <td>{% if p.people %}{{ p.people }}{% else %}<span class="mute">לא ידוע</span>{% endif %}</td>
+      <td>{{ p.cells }}</td><td>{% if p.cells %}{% widthratio p.known 1 100 %}%{% else %}<span class="mute">לא נסקר</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="mute">העץ עוד לא נטען.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% comment %}The atlas map: one parcel per child, sized by its people (or its nodes), green for what is known.
+Include with: parcels (list), kind ("node" or "profession"), tall (css height).{% endcomment %}
+{{ parcels|json_script:"parcels-data" }}
+<div class="fig" id="parcels" style="min-height:{{ tall|default:'420px' }}"></div>
+<div class="ticks" style="margin-top:6px"><span>מקווקו: עוד לא נסקר</span><span>ירוק: ידוע</span></div>
+<script>
+{
+const P = JSON.parse(document.getElementById("parcels-data").textContent), base = "{% if kind == 'node' %}/industry/economy/{% else %}/industry/professions/{% endif %}";
+const tint = f => `color-mix(in srgb,var(--known) ${Math.round(f * 100)}%,var(--land))`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
+function squarify(items, x, y, w, h) {
+  const out = [], total = items.reduce((a, b) => a + b.v, 0);
+  let rest = items.slice(), rx = x, ry = y, rw = w, rh = h, rt = total;
+  while (rest.length) {
+    const short = Math.min(rw, rh), row = [];
+    let best = Infinity;
+    for (const it of rest) {
+      const trial = row.concat(it), s = trial.reduce((a, b) => a + b.v, 0), area = s / rt * rw * rh, side = area / short;
+      const worst = Math.max(...trial.map(t => { const l = (t.v / s) * short; return Math.max(side / l, l / side); }));
+      if (worst > best) break;
+      best = worst; row.push(it);
+    }
+    const s = row.reduce((a, b) => a + b.v, 0), area = s / rt * rw * rh;
+    if (rw >= rh) { const cw = area / rh; let cy = ry; row.forEach(t => { const ch = rh * t.v / s; out.push({...t, x: rx, y: cy, w: cw, h: ch}); cy += ch; }); rx += cw; rw -= cw; }
+    else { const ch = area / rw; let cx = rx; row.forEach(t => { const cw = rw * t.v / s; out.push({...t, x: cx, y: ry, w: cw, h: ch}); cx += cw; }); ry += ch; rh -= ch; }
+    rt -= s; rest = rest.slice(row.length);
+  }
+  return out;
+}
+const el = document.getElementById("parcels");
+const draw = () => {
+  const W = el.clientWidth, H = el.clientHeight, items = P.filter(p => p.size > 0).map(p => ({...p, v: p.size}));
+  if (!items.length || !W) { el.innerHTML = `<p class="mute" style="padding:20px">אין כאן ענפים מתחת.</p>`; return; }
+  let g = `<defs><pattern id="hatch-p" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--line)" stroke-width="2"/></pattern></defs>`;
+  squarify(items, 0, 0, W, H).forEach(r => {
+    g += `<a href="${base}${encodeURIComponent(r.code)}/"><title>${esc(r.code)} ${esc(r.name)}${r.people ? " · " + fmt(r.people) + " עובדים" : ""} · ${r.cells ? Math.round(r.known * 100) + "% ידוע" : "לא נסקר"}</title>`;
+    g += `<rect class="parcel" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="url(#hatch-p)" stroke="var(--brown)" stroke-width="1.2"/>`;
+    const kh = r.h * r.known;
+    if (kh > 1) g += `<rect x="${r.x + 1}" y="${r.y + r.h - kh}" width="${Math.max(r.w - 2, 0)}" height="${Math.max(kh - 1, 0)}" fill="${tint(.35 + r.known * .65)}" pointer-events="none"/>`;
+    if (r.w > 80 && r.h > 40) {
+      const cut = Math.floor(r.w / 8), name = r.name.length > cut ? r.name.slice(0, cut) + "…" : r.name;
+      g += `<text x="${r.x + r.w - 8}" y="${r.y + 20}" text-anchor="start" style="font-weight:700">${esc(name)}</text>`;
+      g += `<text x="${r.x + r.w - 8}" y="${r.y + 38}" text-anchor="start" style="fill:var(--mute)">${esc(r.code)} · ${r.people ? fmt(r.people) + " עובדים · " : ""}${r.cells ? Math.round(r.known * 100) + "% ידוע" : "לא נסקר"}</text>`;
+    } else if (r.w > 26 && r.h > 18) g += `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + 4}" text-anchor="middle">${esc(r.code)}</text>`;
+    g += `</a>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="מפה">${g}</svg>`;
+};
+new ResizeObserver(draw).observe(el);
+}
+</script>

@@ -1,0 +1,83 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}{{ prof.name_he|default:prof.name_en }} · מקצועות{% endblock %}
+{% block content %}
+<section class="sheet" data-profession="{{ prof.code }}">
+  <div class="crumbs"><a href="/industry/professions/">מקצועות</a>{% for a in trail %} · <a href="/industry/professions/{{ a.code }}/">{{ a.name_he|default:a.name_en }}</a>{% endfor %}</div>
+  <div class="split">
+    <div>
+      <h1>{{ prof.name_he|default:prof.name_en }}</h1>
+      <p class="mute" style="margin:0 0 10px">ISCO-08 {{ prof.code }}{% if prof.licensed %} · מקצוע ברישוי{% if prof.regulator %} ({{ prof.regulator }}){% endif %}{% endif %}</p>
+      {% include "industry/_years.html" %}
+      <div class="cells" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="cell"><small>ביקוש ב־{{ year }}</small><strong>{% if at %}{{ at.demand|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>
+        <div class="cell"><small>היצע ב־{{ year }}</small><strong>{% if at %}{{ at.supply|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>
+        <div class="cell gap" style="grid-column:1/-1"><small>הפער (ביקוש פחות היצע, שנות אדם)</small><strong>{% if at and at.gap is not None %}{{ at.gap|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>
+      </div>
+      {% if exposure or ai_effects %}
+      <p style="margin:0"><b>בינה מלאכותית:</b>
+        {% if exposure %}חשיפה {{ exposure.value|num }} ({{ exposure.source.title }}{% if exposure.year %}, {{ exposure.year }}{% endif %}).{% endif %}
+        {% for e in ai_effects %} השפעה על הביקוש עד {{ e.year }}: {{ e.effect|num }}% ({{ e.get_mode_display }}){% if e.judgement %}, הערכה: {{ e.assumption }}{% endif %}.{% endfor %}
+      </p>{% endif %}
+    </div>
+    <div>
+      {{ series|json_script:"series-data" }}
+      <div class="fig" id="series" style="min-height:320px"></div>
+      <div class="ticks" style="margin-top:4px"><span style="color:var(--mag);font-weight:700">ביקוש</span><span style="color:var(--known);font-weight:700">היצע</span></div>
+    </div>
+  </div>
+</section>
+
+{% if children %}
+<section class="sheet">
+  <h2>המקצועות שבתוכו</h2>
+  {% include "industry/_parcels.html" with parcels=children kind="profession" tall="320px" %}
+</section>
+{% endif %}
+
+<section class="split">
+  <div class="sheet">
+    <h2>מה ידוע עליו</h2>
+    <p class="mute" style="margin:0 0 6px">הממצא המאושר האחרון לכל מדד, עם המקור שלו.</p>
+    {% include "industry/_evidence.html" %}
+  </div>
+  <div class="sheet">
+    <h2>מי צריך אותו, {{ year }}</h2>
+    {% for s in sectors %}<div class="row"><span><a href="/industry/economy/{{ s.node__code }}/">{{ s.node__name_he|default:s.node__name_en }}</a></span><b>{{ s.py|num }}</b></div>
+    {% empty %}<p class="empty">עוד אין מודל ביקוש שמחשב אותו.</p>{% endfor %}
+    <h2 style="margin-top:18px">מה מכשיר אליו</h2>
+    {% for m in programs %}<div class="row"><span>{{ m.program_name|default:m.a360_program }}</span><b>{{ m.study_field.name_he }}</b></div>
+    {% empty %}<p class="empty">עוד לא מופה תחום לימוד למקצוע הזה (גל 3).</p>{% endfor %}
+    {% if skills %}<h2 style="margin-top:18px">מיומנויות</h2>
+    {% for s in skills %}<div class="row"><span>{{ s.skill.name_he }}</span><b>{{ s.get_importance_display }}</b></div>{% endfor %}{% endif %}
+    {% if flags %}<h2 style="margin-top:18px">דגלים פתוחים</h2>
+    {% for f in flags %}<div class="ev"><b>{{ f.kind }}</b><small>{{ f.message }}</small></div>{% endfor %}{% endif %}
+  </div>
+</section>
+
+<script>
+{
+const S = JSON.parse(document.getElementById("series-data").textContent), el = document.getElementById("series");
+const draw = () => {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!S.length || !W) { el.innerHTML = `<p class="empty" style="margin:0">הביקוש וההיצע יופיעו כאן אחרי שהקציר יביא את הנתונים והחישוב ירוץ.</p>`; return; }
+  const m = {l: 54, r: 20, t: 14, b: 26}, vals = S.flatMap(s => [s.demand, s.supply]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo) * .12 || hi * .1 || 1; lo = Math.max(0, lo - pad); hi = hi + pad;
+  const x = i => m.l + (S.length === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (S.length - 1));
+  const y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+  const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "k" : String(Math.round(n));
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${k % 2 ? 'stroke-dasharray="2 4"' : ""}/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" style="fill:var(--mute)">${fmt(v)}</text>`; }
+  const step = Math.ceil(S.length / (W > 520 ? 8 : 4));
+  S.forEach((s, i) => { if (i % step === 0 || i === S.length - 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" style="fill:var(--mute)">${s.year}</text>`; });
+  const pts = k => S.map((s, i) => `${x(i)},${y(s[k])}`).join(" ");
+  g += `<polygon points="${pts("demand")} ${S.map((s, i) => `${x(i)},${y(s.supply)}`).reverse().join(" ")}" fill="color-mix(in srgb,var(--mag) 16%,transparent)"/>`;
+  g += `<polyline points="${pts("demand")}" fill="none" stroke="var(--mag)" stroke-width="3"/><polyline points="${pts("supply")}" fill="none" stroke="var(--known)" stroke-width="3"/>`;
+  S.forEach((s, i) => { g += `<circle cx="${x(i)}" cy="${y(s.demand)}" r="9" fill="transparent"><title>${s.year} · ביקוש ${s.demand.toLocaleString("he-IL")} · היצע ${s.supply.toLocaleString("he-IL")}${s.gap !== null ? " · פער " + s.gap.toLocaleString("he-IL") : ""}</title></circle>`; });
+  el.innerHTML = `<svg dir="ltr" viewBox="0 0 ${W} ${H}" role="img" aria-label="ביקוש והיצע לאורך השנים">${g}</svg>`;
+};
+new ResizeObserver(draw).observe(el);
+}
+</script>
+{% endblock %}
