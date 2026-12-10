@@ -481,3 +481,22 @@ How a pull lands (`industry/a360.py`):
 - The computation now spreads a field-level mapping's graduates over the
   field-to-occupation matrix (at the program's level, or a matrix row with
   no level); a profession the program is mapped to itself wins.
+
+## 19. From the gap to the program (IN-6.1)
+
+`Recommendation` and `ManagedProgram` of section 13 are built, with these
+choices:
+
+- **Recommendation** is one per scenario, profession and target year (2035
+  by default), computed by `industry/programs.py` from the latest run when
+  the programs page first sees that run. A rerun updates gap, people a year,
+  field and candidates, and keeps the status (`open` / `taken` /
+  `dismissed`) and note a person gave it; an open one whose shortage is gone
+  is removed. Instead of one institution it keeps `candidates`: up to five
+  institutions teaching the field, by graduates. The arithmetic (first
+  intake next year, a three-year degree, the graduate lag, cohorts in time,
+  no attrition) is written into `reasoning`.
+- **ManagedProgram** has profession, name, Academia360 institution and
+  program ids, target per year, years, owner, status, note and created_by.
+  Only `agreed`, `funded` and `running` count toward a gap. Actuals are the
+  `graduates` findings of its Academia360 program from its first year.

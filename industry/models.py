@@ -820,3 +820,60 @@ class A360Institution(models.Model):
     @property
     def name(self):
         return self.short_name_he or self.name_he
+
+
+class Recommendation(models.Model):
+    """IN-6.1: a training answer the analysis supports for a shortage,
+    computed from the latest run without a model (industry/programs.py).
+    A rerun updates the numbers and keeps the status a person gave it."""
+
+    OPEN, TAKEN, DISMISSED = "open", "taken", "dismissed"
+    STATUSES = [(OPEN, "פתוחה"), (TAKEN, "נלקחה"), (DISMISSED, "נדחתה")]
+    run = models.ForeignKey(ComputeRun, null=True, on_delete=models.SET_NULL, related_name="+")
+    scenario = models.ForeignKey(Scenario, on_delete=models.CASCADE, related_name="+")
+    profession = models.ForeignKey(Profession, on_delete=models.CASCADE, related_name="recommendations")
+    year = models.PositiveSmallIntegerField()          # the year the gap should close by
+    gap = models.FloatField()                           # person-years short in that year
+    people_per_year = models.FloatField()               # graduates a year that would close it
+    start_year = models.PositiveSmallIntegerField()     # the first intake that can still help
+    study_field = models.ForeignKey(StudyField, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    candidates = models.JSONField(default=list, blank=True)  # [{a360_id, name, graduates}] teaching the field
+    reasoning = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=STATUSES, default=OPEN)
+    note = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-gap"]
+        constraints = [models.UniqueConstraint(fields=["scenario", "profession", "year"], name="one_rec_per_gap")]
+
+
+class ManagedProgram(models.Model):
+    """IN-6.1: a real program taken up against a gap, with its target, owner
+    and status; its actual graduates come from the Academia360 pull."""
+
+    STATUSES = [(s, h) for s, h in [("proposed", "הוצעה"), ("agreed", "סוכמה"), ("funded", "מומנה"),
+                                    ("running", "פועלת"), ("done", "הסתיימה"), ("dropped", "בוטלה")]]
+    ACTIVE = ("agreed", "funded", "running")
+    recommendation = models.ForeignKey(Recommendation, null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="programs")
+    profession = models.ForeignKey(Profession, on_delete=models.PROTECT, related_name="managed_programs")
+    name = models.CharField(max_length=300)
+    a360_institution = models.CharField(max_length=40, blank=True)
+    a360_program = models.CharField(max_length=40, blank=True)
+    target_per_year = models.FloatField()
+    year_from = models.PositiveSmallIntegerField()
+    year_to = models.PositiveSmallIntegerField(null=True, blank=True)
+    owner = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=10, choices=STATUSES, default="proposed")
+    note = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return self.name

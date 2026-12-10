@@ -1,0 +1,38 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}תוכניות{% endblock %}
+{% block content %}
+<section class="sheet">
+  <h1>מהפער לתוכנית</h1>
+  <p class="mute" style="margin:0 0 10px">לכל מחסור ב־{{ target }}: כמה בוגרים בשנה יסגרו אותו, ומי כבר עובד עליו.
+    החשבון: מחזור ראשון ב־{{ start }}, תואר בן {{ degree_years }} שנים, כניסה לעבודה ב־{{ first_entry }}, ולכן {{ cohorts }} מחזורים עד {{ target }}, בלי נשירה.</p>
+  <div class="cells">
+    <div class="cell"><small>מחסורים עם המלצה</small><strong>{{ rows|length }}</strong></div>
+    <div class="cell gap"><small>שאף אחד לא עובד עליהם</small><strong>{{ nobody }}</strong></div>
+    <div class="cell"><small>תוכניות שנלקחו</small><strong>{{ managed|length }}</strong></div>
+  </div>
+</section>
+
+<section class="sheet">
+  <h2>המלצות</h2>
+  {% for r in rows %}
+  <div class="ev" data-rec="{{ r.rec.pk }}">
+    <b><a href="/industry/professions/{{ r.rec.profession.code }}/?year=2035">{{ r.rec.profession.name_he|default:r.rec.profession.name_en }}</a>
+      · מחסור {{ r.rec.gap|num }} · {{ r.rec.people_per_year|num }} בוגרים בשנה
+      · {% if r.state == "nobody" %}<span style="color:var(--mag)">אף אחד לא עובד עליו</span>{% elif r.state == "partial" %}<span style="color:var(--brown)">חלקי: {{ r.committed|num }} בשנה ({{ r.pct }}%)</span>{% else %}<span style="color:var(--known)">מכוסה: {{ r.committed|num }} בשנה</span>{% endif %}</b>
+    <small>{{ r.rec.reasoning }}{% if r.rec.candidates %} מלמדים את התחום: {% for c in r.rec.candidates %}<a href="/industry/institutions/{{ c.a360_id }}/">{{ c.name }}</a>{% if c.graduates %} ({{ c.graduates|num }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</small>
+    {% if is_admin %}<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+      <a class="ind-btn" style="font-size:14px;padding:5px 12px" href="/industry/programs/new/?rec={{ r.rec.pk }}">לקחת לתוכנית</a>
+      <form method="post" action="/industry/recommendations/{{ r.rec.pk }}/status/">{% csrf_token %}<input type="hidden" name="status" value="dismissed"><button class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" type="submit">לא רלוונטי</button></form>
+    </div>{% endif %}
+  </div>
+  {% empty %}<p class="empty">{% if run %}אין מחסור מחושב ב־{{ target }}.{% else %}ההמלצות יופיעו אחרי החישוב הראשון.{% endif %}</p>{% endfor %}
+</section>
+
+<section class="sheet">
+  <h2>תוכניות שנלקחו</h2>
+  {% for m in managed %}<div class="row"><span><a href="/industry/programs/{{ m.pk }}/">{{ m.name }}</a> <small class="mute">· {{ m.profession.name_he|default:m.profession.name_en }}{% if m.owner %} · {{ m.owner }}{% endif %}</small></span>
+    <b>{{ m.target_per_year|num }} בשנה מ־{{ m.year_from }} · {{ m.get_status_display }}</b></div>
+  {% empty %}<p class="empty">עוד לא נלקחה תוכנית.</p>{% endfor %}
+</section>
+{% endblock %}
