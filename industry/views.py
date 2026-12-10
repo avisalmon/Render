@@ -60,8 +60,18 @@ def admin_only(view):
 def home(request):
     if not access.is_member(request.user):
         return door(request)
+    from . import board, pages
+    from .models import Question
     pending = AccessRequest.objects.filter(status=AccessRequest.PENDING).count() if access.is_admin(request.user) else 0
-    return render(request, "industry/home.html", {"pending": pending, "is_admin": access.is_admin(request.user)})
+    waves = board.waves()
+    gaps = pages.gap_map(request.user, 2030, limit=3)
+    ai = pages.ai_page(request.user, 2030)
+    return render(request, "industry/home.html", {
+        "pending": pending, "is_admin": access.is_admin(request.user), "headline": board.headline(waves),
+        "waves": waves, "parcels": pages.parcels("profession"), "gaps": gaps,
+        "ai_points": len(ai["points"]), "ai_high": len(ai["high"]), "ai_missing": len(ai["missing"]),
+        "questions": Question.objects.filter(asker=request.user).count(),
+        "now": board.now_state() if access.is_admin(request.user) else None})
 
 
 def _admin_emails():
