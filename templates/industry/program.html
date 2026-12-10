@@ -1,0 +1,41 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}{% if new %}תוכנית חדשה{% else %}{{ mp.name }}{% endif %} · תוכניות{% endblock %}
+{% block content %}
+<section class="sheet">
+  <div class="crumbs"><a href="/industry/programs/">תוכניות</a></div>
+  <h1>{% if new %}תוכנית חדשה{% else %}{{ mp.name }}{% endif %}</h1>
+  <p class="mute" style="margin:0 0 10px">מול המחסור ב<a href="/industry/professions/{{ mp.profession.code }}/">{{ mp.profession.name_he|default:mp.profession.name_en }}</a>{% if inst %} · <a href="/industry/institutions/{{ inst.a360_id }}/">{{ inst.name }}</a>{% endif %}{% if not new %} · {{ mp.get_status_display }}{% endif %}</p>
+  {% if rec %}<p style="margin:0 0 10px"><b>ההמלצה:</b> {{ rec.reasoning }}</p>{% endif %}
+  {% if not new %}
+  <div class="cells">
+    <div class="cell"><small>יעד בוגרים בשנה</small><strong>{{ mp.target_per_year|num }}</strong></div>
+    <div class="cell"><small>שנים</small><strong>{{ mp.year_from }}{% if mp.year_to %}–{{ mp.year_to }}{% endif %}</strong></div>
+    <div class="cell"><small>אחראי</small><strong style="font-size:18px">{{ mp.owner|default:"לא נקבע" }}</strong></div>
+  </div>
+  <h2>בפועל מול היעד</h2>
+  {% for a in actuals %}<div class="row"><span>{{ a.year }}</span><b>{{ a.graduates|num }} בוגרים · {{ a.pct }}% מהיעד</b></div>
+  {% empty %}<p class="empty">{% if mp.a360_program %}עוד אין ספירת בוגרים לתוכנית הזו ב־Academia360.{% else %}התוכנית עוד לא קושרה לתוכנית ב־Academia360, ולכן אין ספירת בוגרים.{% endif %}</p>{% endfor %}
+  {% endif %}
+</section>
+
+{% if is_admin %}
+<section class="sheet">
+  <h2>{% if new %}פרטי התוכנית{% else %}עדכון{% endif %}</h2>
+  {% if error %}<p style="color:var(--mag);font-weight:700">{{ error }}</p>{% endif %}
+  <form class="budget" method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px">{% csrf_token %}
+    {% if rec %}<input type="hidden" name="rec" value="{{ rec.pk }}">{% endif %}
+    <label>שם התוכנית<input name="name" value="{{ mp.name }}" required></label>
+    <label>אחראי<input name="owner" value="{{ mp.owner }}"></label>
+    <label>יעד בוגרים בשנה<input name="target_per_year" type="number" min="1" step="1" value="{{ mp.target_per_year|floatformat:0 }}" required></label>
+    <label>שנת מחזור ראשון<input name="year_from" type="number" min="2000" max="2100" value="{{ mp.year_from }}" required></label>
+    <label>עד שנה<input name="year_to" type="number" min="2000" max="2100" value="{{ mp.year_to|default_if_none:'' }}"></label>
+    <label>מצב<select name="status" style="width:100%;font:inherit;padding:5px;border:1px solid var(--brown);background:var(--land)">{% for k, v in statuses %}<option value="{{ k }}"{% if k == mp.status %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>מוסד<select name="a360_institution" style="width:100%;font:inherit;padding:5px;border:1px solid var(--brown);background:var(--land)"><option value="">לא נקבע</option>{% for i in institutions %}<option value="{{ i.a360_id }}"{% if i.a360_id == mp.a360_institution %} selected{% endif %}>{{ i.name }}</option>{% endfor %}</select></label>
+    <label>תוכנית (מזהה Academia360)<input name="a360_program" value="{{ mp.a360_program }}"></label>
+    <label style="grid-column:1/-1">הערה<input name="note" value="{{ mp.note }}"></label>
+    <div><button class="ind-btn" type="submit">{% if new %}לקחת לתוכנית{% else %}לשמור{% endif %}</button></div>
+  </form>
+</section>
+{% elif mp.note %}<section class="sheet"><p style="margin:0">{{ mp.note }}</p></section>{% endif %}
+{% endblock %}

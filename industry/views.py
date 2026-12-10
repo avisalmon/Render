@@ -371,3 +371,109 @@ def institutions(request, a360_id=None):
         return render(request, "industry/institutions.html", {"groups": pages.institutions()})
     inst = get_object_or_404(A360Institution, a360_id=a360_id)
     return render(request, "industry/institution.html", pages.institution_page(inst, request.user, _year(request)))
+
+
+# ---------------------------------------------------------------- IN-6
+
+PROGRAM_FIELDS = ("name", "owner", "note", "a360_institution", "a360_program")
+
+
+def _program_from_post(request, mp):
+    """Fill a managed program from a form; returns an error or None."""
+    for f in PROGRAM_FIELDS:
+        setattr(mp, f, (request.POST.get(f) or "").strip()[:300])
+    try:
+        mp.target_per_year = float(request.POST.get("target_per_year", ""))
+        mp.year_from = int(request.POST.get("year_from", ""))
+        mp.year_to = int(request.POST["year_to"]) if request.POST.get("year_to") else None
+    except ValueError:
+        return "יעד לשנה ושנת התחלה הם מספרים."
+    if mp.target_per_year <= 0 or not 2000 <= mp.year_from <= 2100 or (mp.year_to and mp.year_to < mp.year_from):
+        return "יעד חיובי, ושנות התוכנית בסדר הנכון."
+    if request.POST.get("status") in dict(mp.STATUSES):
+        mp.status = request.POST["status"]
+    if not mp.name:
+        return "לתוכנית צריך שם."
+    return None
+
+
+@members_only
+def programs(request):
+    """IN-6.1: recommendations against the national gaps, and the programs
+    taken up (spec 5.7)."""
+    from . import pages
+    from . import programs as P
+    from .models import ManagedProgram, Recommendation
+    run, scen = pages.latest_run(), pages.baseline()
+    if run and scen and not Recommendation.objects.filter(run=run, scenario=scen, year=P.TARGET_YEAR).exists():
+        P.refresh(run, scen)
+    rows = P.national(scen) if scen else []
+    start, first_entry, cohorts = P.timing(P.TARGET_YEAR)
+    show_all = request.GET.get("all") == "1"
+    return render(request, "industry/programs.html", {
+        "rows": rows if show_all else rows[:25], "total": len(rows), "show_all": show_all, "target": P.TARGET_YEAR, "start": start, "first_entry": first_entry, "cohorts": cohorts,
+        "degree_years": P.DEGREE_YEARS, "run": run, "is_admin": access.is_admin(request.user),
+        "nobody": sum(1 for r in rows if r["state"] == "nobody"),
+        "managed": ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")})
+
+
+@admin_only
+def program_new(request):
+    from .models import ManagedProgram, Profession, Recommendation
+    rec = Recommendation.objects.filter(pk=request.GET.get("rec") or request.POST.get("rec") or 0).first()
+    prof = rec.profession if rec else Profession.objects.filter(code=request.GET.get("profession", "")).first()
+    if prof is None:
+        return redirect("industry:programs")
+    mp = ManagedProgram(profession=prof, recommendation=rec, created_by=request.user,
+                        target_per_year=round(rec.people_per_year) if rec else 0,
+                        year_from=rec.start_year if rec else timezone.localdate().year + 1)
+    error = None
+    if request.method == "POST":
+        error = _program_from_post(request, mp)
+        if not error:
+            mp.save()
+            changelog.record(mp, "create", request.user)
+            if rec and rec.status == Recommendation.OPEN:
+                rec.status = Recommendation.TAKEN
+                rec.save(update_fields=["status"])
+            return redirect("industry:program", pk=mp.pk)
+    from .models import A360Institution
+    return render(request, "industry/program.html", {"mp": mp, "rec": rec, "new": True, "error": error,
+                                                     "is_admin": True, "statuses": ManagedProgram.STATUSES,
+                                                     "institutions": A360Institution.objects.all()})
+
+
+@members_only
+def program_page(request, pk):
+    from . import programs as P
+    from .models import A360Institution, ManagedProgram
+    mp = get_object_or_404(ManagedProgram.objects.select_related("profession", "recommendation"), pk=pk)
+    error = None
+    if request.method == "POST":
+        if not access.is_admin(request.user):
+            return render(request, "industry/error.html", {"status": 403, "title": "אין הרשאה",
+                                                            "text": "רק מנהל המערכת יכול לעשות את זה."}, status=403)
+        before = changelog.snapshot(mp)
+        error = _program_from_post(request, mp)
+        if not error:
+            mp.save()
+            changelog.record(mp, "update", request.user, before=before)
+            return redirect("industry:program", pk=mp.pk)
+    acts = [{"year": y, "graduates": round(v), "pct": round(100 * v / mp.target_per_year)}
+            for y, v in P.actuals(mp)]
+    return render(request, "industry/program.html", {
+        "mp": mp, "rec": mp.recommendation, "actuals": acts, "error": error, "statuses": ManagedProgram.STATUSES,
+        "is_admin": access.is_admin(request.user), "institutions": A360Institution.objects.all(),
+        "inst": A360Institution.objects.filter(a360_id=mp.a360_institution).first() if mp.a360_institution else None})
+
+
+@admin_only
+@require_POST
+def recommendation_status(request, pk):
+    from .models import Recommendation
+    rec = get_object_or_404(Recommendation, pk=pk)
+    if request.POST.get("status") in (Recommendation.OPEN, Recommendation.DISMISSED):
+        rec.status = request.POST["status"]
+        rec.note = (request.POST.get("note") or rec.note)[:1000]
+        rec.save(update_fields=["status", "note"])
+    return redirect("industry:programs")
