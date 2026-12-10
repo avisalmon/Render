@@ -2,7 +2,10 @@
 {% block content %}
 <section class="ind-card" data-home="industry">
   <h1>מפת הצרכים של המשק</h1>
-  <p>המערכת בבנייה. המכונה שאוספת את הנתונים והלוח שעוקב אחריה מגיעים בקרוב.</p>
-  {% if is_admin %}<p><a href="/industry/requests/">בקשות גישה</a>{% if pending %} ({{ pending }} ממתינות){% endif %}</p>{% endif %}
+  <p>המכונה סוקרת את המשק: מקצוע אחר מקצוע, ענף אחר ענף. כשהמפה תתמלא, יופיעו כאן הביקוש, ההיצע והפער.</p>
+  {% if is_admin %}
+  <p><a class="ind-btn" href="/industry/harvest/">ללוח הקציר</a></p>
+  <p><a href="/industry/requests/">בקשות גישה</a>{% if pending %} ({{ pending }} ממתינות){% endif %}</p>
+  {% endif %}
 </section>
 {% endblock %}

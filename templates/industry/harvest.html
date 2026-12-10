@@ -1,0 +1,269 @@
+{% extends "industry/base.html" %}
+{% block title %}לוח הקציר · מפת הצרכים של המשק{% endblock %}
+{% block head %}
+<style>
+.first{display:grid;grid-template-columns:minmax(0,20em) minmax(0,1fr);gap:20px}
+.legend{border:1px solid var(--line);padding:16px;align-self:start}
+.state{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:14px 0;padding:10px 12px;background:color-mix(in srgb,var(--mag) 10%,var(--land));border-inline-start:4px solid var(--mag)}
+.state b{font-size:20px;color:var(--mag)}
+.state[data-state=silent],.state[data-state=stopped]{border-color:var(--brown);background:color-mix(in srgb,var(--brown) 10%,var(--land))}
+.state[data-state=silent] b,.state[data-state=stopped] b{color:var(--brown)}
+.state small{flex-basis:100%;color:var(--mute);font-size:13px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dotted var(--brown);font-size:15px}
+.row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.scale{display:flex;height:12px;margin:12px 0 4px}.scale span{flex:1;border:1px solid var(--line)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:460px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "IBM Plex Sans Hebrew",sans-serif;fill:var(--ink)}
+svg a:hover rect.parcel{stroke:var(--mag);stroke-width:2.5}
+.toggle{display:flex;gap:6px;margin:0 0 10px}
+.toggle button{font:inherit;font-size:14px;padding:4px 12px;border:1px solid var(--brown);background:var(--land);color:var(--ink);cursor:pointer}
+.toggle button[aria-pressed=true]{background:var(--ink);color:var(--land);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px}
+.two>.sheet{margin:0}
+.dial{min-height:340px}.route{min-height:200px}
+.fig.days{min-height:120px;margin-top:8px}
+.w{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;padding:8px 0;border-top:1px dotted var(--brown)}
+.w small{display:block;color:var(--mute);font-size:13px}
+.strata{position:relative;display:flex;height:16px;border:1px solid var(--brown)}
+.strata span{height:100%}
+.strata i{position:absolute;top:-4px;bottom:-4px;width:0;border-inline-start:2px dashed var(--ink)}
+.pc{font-weight:700;font-size:20px;text-align:start;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-inline-end:5px;background:var(--c);border:1px solid var(--line)}
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.three>.sheet{margin:0}
+.budget{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:10px 0;border-top:1px dotted var(--brown)}
+.budget label{font-size:13px;color:var(--mute)}
+.budget input{width:100%;font:inherit;padding:5px;border:1px solid var(--brown);background:var(--land);color:var(--ink);font-variant-numeric:tabular-nums}
+.budget b{grid-column:1/-1}
+.runs-wrap{overflow-x:auto}
+@media(max-width:900px){.first,.two,.three{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}.budget{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.w{grid-template-columns:minmax(0,1fr) 3em}.w .strata{grid-column:1/-1;grid-row:2}#map{min-height:520px}.route{min-height:300px}.dial{min-height:300px}}
+</style>
+{% endblock %}
+{% block content %}
+{{ chart|json_script:"board-data" }}
+<section class="sheet">
+  <div class="first">
+    <aside class="legend">
+      <div class="mute" style="font-size:14px">מפת הצרכים של המשק · גיליון הקציר</div>
+      <h1>{{ headline }}</h1>
+      <p class="mute" style="margin:0">כל חלקה היא ענף ראשי של העץ, בגודל מספר הצמתים שבו. צבוע: מה שכבר ידוע. מקווקו: מה שעוד לא נסקר. לחיצה פותחת את התאים.</p>
+      <div class="state" data-state="{{ now.state }}"><b>{{ now.state_he }}</b><span>{{ now.reason }}</span>
+        {% if now.last %}<small>דופק אחרון {{ now.last }}{% if now.task %} · {{ now.task }}{% endif %}</small>{% endif %}</div>
+      <div class="row"><span>{{ window.name_he }}</span><b>עד {{ window.until }}</b></div>
+      <div class="row"><span>טוקנים בחלון</span><b>{{ window_used_fmt }} מתוך {{ window_cap_fmt }}</b></div>
+      <div class="row"><span>בשבוע, חלק המכונה</span><b{% if week.share_pct > week.limit_pct %} style="color:var(--mag)" title="מעל החלק שלה"{% endif %}>{{ week.share_pct }}% מתוך {{ week.limit_pct }}%</b></div>
+      <div class="row"><span>ממצאים נקלטו השבוע</span><b>{{ pipeline.landed_findings }}</b></div>
+      <div class="row"><span>מחכים לאדם</span><b>{{ pipeline.review }}</b></div>
+      <div class="scale" id="scale"></div>
+      <div class="ticks"><span>לא ידוע</span><span>ממופה במלואו</span></div>
+      <form method="post" action="/industry/harvest/pause/" style="margin-top:14px">{% csrf_token %}
+        {% if now.paused %}<input type="hidden" name="paused" value="0"><button class="ind-btn ind-btn-mag" type="submit">להמשיך את הקציר</button>
+        {% else %}<input type="hidden" name="paused" value="1"><button class="ind-btn ind-btn-quiet" type="submit">להשהות את הקציר</button>{% endif %}
+      </form>
+    </aside>
+    <div>
+      <div class="toggle" role="group" aria-label="איזה עץ">
+        <button type="button" data-kind="profession" aria-pressed="true">מקצועות</button>
+        <button type="button" data-kind="node" aria-pressed="false">ענפי המשק</button>
+      </div>
+      <div class="fig" id="map"></div>
+    </div>
+  </div>
+</section>
+
+<section class="two">
+  <div class="sheet">
+    <h2>היממה של הטוקנים</h2>
+    <p class="mute" style="margin:0">שעון של 24 שעות. הקשת הכהה היא הלילה, שבו המכונה חופשית. מגנטה: המכונה; חום: כל השאר ב־Claude Code.</p>
+    <div class="fig dial" id="dial"></div>
+    <h2 style="font-size:17px;margin-top:10px">ארבעה שבועות, יום אחר יום</h2>
+    <div class="fig days" id="days"></div>
+  </div>
+  <div class="sheet">
+    <h2>מסלול הסקר</h2>
+    <p class="mute" style="margin:0">כל משימה עוברת את אותן תחנות. המספרים: מה עומד בכל תחנה עכשיו, ומה נקלט השבוע.</p>
+    <div class="fig route" id="route"></div>
+    <h2 style="font-size:17px;margin-top:6px">הגלים</h2>
+    <div id="waves">{% for w in waves %}<div class="w"><div><b>{{ w.name }}</b><small>{{ w.cells }} תאים · יעד {{ w.exit_pct }}%</small></div><div></div><div class="pc">{{ w.filled_pct }}%</div></div>{% endfor %}</div>
+    <div class="key" id="wave-key"></div>
+  </div>
+</section>
+
+<section class="three">
+  <div class="sheet">
+    <h2>איכות</h2>
+    <p class="mute" style="margin:0 0 6px">על מה נשענים המספרים.</p>
+    <div class="row"><span>ממצאים מאושרים</span><b>{{ quality.findings }}</b></div>
+    <div class="row"><span>מתוכם הערכה בלי מקור</span><b>{{ quality.judgement_pct }}%</b></div>
+    <div class="row"><span>לפי דרגת מקור</span><b>{% for t, n in quality.tiers.items %}{{ t }}: {{ n }}{% if not forloop.last %} · {% endif %}{% empty %}אין עדיין{% endfor %}</b></div>
+    <div class="row"><span>קריאה שנייה עברה</span><b>{% if quality.second_pct is not None %}{{ quality.second_pct }}%{% else %}אין עדיין{% endif %}</b></div>
+    <div class="row"><span>שנות הנתונים</span><b>{% if quality.newest_year %}{{ quality.oldest_year }} עד {{ quality.newest_year }}{% else %}אין עדיין{% endif %}</b></div>
+    <div class="row"><span>משימות שחנו אחרי 3 כישלונות</span><b>{{ pipeline.parked }}</b></div>
+    {% for kind, n in quality.flags.items %}<div class="row"><span>דגל: {{ kind }}</span><b>{{ n }}</b></div>{% endfor %}
+  </div>
+  <div class="sheet">
+    <h2>התקציב</h2>
+    <p class="mute" style="margin:0">המחשב קורא את ההגדרות האלה לפני כל משימה. טוקנים משוקללים.</p>
+    {% for b in budgets %}
+    <form class="budget" method="post" action="/industry/harvest/budget/">{% csrf_token %}
+      <b>{% if b.window == "night" %}לילה{% else %}יום{% endif %}, {{ b.start_hour }}:00 עד {{ b.end_hour }}:00</b>
+      <input type="hidden" name="window" value="{{ b.window }}">
+      <label>לשעה<input name="cap_per_hour" inputmode="numeric" value="{{ b.cap_per_hour }}"></label>
+      <label>לחלון<input name="cap_per_window" inputmode="numeric" value="{{ b.cap_per_window }}"></label>
+      <label>סוכנים יחד<input name="agents_at_once" inputmode="numeric" value="{{ b.agents_at_once }}"></label>
+      <label>% מהשבוע<input name="weekly_share" inputmode="numeric" value="{% widthratio b.weekly_share 1 100 %}"></label>
+      <label>דקות שקט<input name="quiet_minutes" inputmode="numeric" value="{{ b.quiet_minutes }}"></label>
+      <button class="ind-btn ind-btn-quiet" type="submit">שמירה</button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="sheet" style="margin-top:20px">
+  <h2>יומן הריצות</h2>
+  <p class="mute" style="margin:0 0 6px">כל ריצה של סוכן על המחשב: מתי, באיזה חלון, מה לקחה, מה נקלט, כמה עלתה ולמה נגמרה.</p>
+  <div class="runs-wrap"><table class="ind-table" id="runs">
+    <thead><tr><th>מתי</th><th>חלון</th><th>משימה</th><th>נקלטו</th><th>טוקנים (אלפים)</th><th>דקות</th><th>סיום</th></tr></thead>
+    <tbody>
+    {% for r in runs %}<tr><td>{{ r.at }}</td><td>{{ r.window }}</td><td>{{ r.task }}</td><td>{{ r.landed }}</td><td>{{ r.k }}</td><td>{{ r.minutes|default_if_none:"" }}</td><td>{{ r.stop }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="mute">עוד לא הייתה ריצה. המחשב מתחיל בחלון הבא שיש בו מקום.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<script>
+{
+const D = JSON.parse(document.getElementById("board-data").textContent);
+const tint = f => `color-mix(in srgb,var(--known) ${Math.round(f * 100)}%,var(--land))`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
+document.getElementById("scale").innerHTML = [0, .2, .4, .6, .8, 1].map(f => `<span style="background:${tint(f)}"></span>`).join("");
+
+function squarify(items, x, y, w, h) {
+  const out = [], total = items.reduce((a, b) => a + b.v, 0);
+  let rest = items.slice(), rx = x, ry = y, rw = w, rh = h, rt = total;
+  while (rest.length) {
+    const short = Math.min(rw, rh), row = [];
+    let best = Infinity;
+    for (const it of rest) {
+      const trial = row.concat(it), s = trial.reduce((a, b) => a + b.v, 0), area = s / rt * rw * rh, side = area / short;
+      const worst = Math.max(...trial.map(t => { const l = (t.v / s) * short; return Math.max(side / l, l / side); }));
+      if (worst > best) break;
+      best = worst; row.push(it);
+    }
+    const s = row.reduce((a, b) => a + b.v, 0), area = s / rt * rw * rh;
+    if (rw >= rh) { const cw = area / rh; let cy = ry; row.forEach(t => { const ch = rh * t.v / s; out.push({...t, x: rx, y: cy, w: cw, h: ch}); cy += ch; }); rx += cw; rw -= cw; }
+    else { const ch = area / rw; let cx = rx; row.forEach(t => { const cw = rw * t.v / s; out.push({...t, x: cx, y: ry, w: cw, h: ch}); cx += cw; }); ry += ch; rh -= ch; }
+    rt -= s; rest = rest.slice(row.length);
+  }
+  return out;
+}
+
+let kind = "profession";
+const map = document.getElementById("map");
+const drawMap = () => {
+  const W = map.clientWidth, H = map.clientHeight, items = D.coverage[kind].filter(p => p.size > 0).map(p => ({...p, v: p.size}));
+  if (!items.length || !W) { map.innerHTML = `<p class="mute" style="padding:20px">העץ עוד לא נטען.</p>`; return; }
+  const rects = squarify(items, 0, 0, W, H);
+  let g = `<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--line)" stroke-width="2"/></pattern></defs>`;
+  rects.forEach(r => {
+    const href = `/industry/harvest/branch/${kind}/${encodeURIComponent(r.code)}/`;
+    g += `<a href="${href}"><title>${esc(r.name)}: ${Math.round(r.known * 100)}% ידוע מתוך ${r.cells} תאים</title>`;
+    g += `<rect class="parcel" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="url(#hatch)" stroke="var(--brown)" stroke-width="1.2"/>`;
+    const kh = r.h * r.known;
+    if (kh > 1) g += `<rect x="${r.x + 1}" y="${r.y + r.h - kh}" width="${Math.max(r.w - 2, 0)}" height="${Math.max(kh - 1, 0)}" fill="${tint(.35 + r.known * .65)}" pointer-events="none"/>`;
+    if (r.w > 80 && r.h > 40) {
+      g += `<text x="${r.x + r.w - 8}" y="${r.y + 20}" text-anchor="start" style="font-weight:700">${esc(r.name.length > r.w / 8 ? r.name.slice(0, Math.floor(r.w / 8)) + "…" : r.name)}</text>`;
+      g += `<text x="${r.x + r.w - 8}" y="${r.y + 38}" text-anchor="start" style="fill:var(--mute)">${r.cells ? Math.round(r.known * 100) + "% ידוע" : "לא נסקר"}</text>`;
+    } else if (r.w > 26 && r.h > 18) g += `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + 4}" text-anchor="middle">${esc(r.code)}</text>`;
+    g += `</a>`;
+  });
+  map.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="מפת הכיסוי">${g}</svg>`;
+};
+document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => {
+  kind = b.dataset.kind;
+  document.querySelectorAll(".toggle button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  drawMap();
+}));
+new ResizeObserver(drawMap).observe(map);
+
+const dial = document.getElementById("dial");
+const drawDial = () => {
+  const W = dial.clientWidth, H = dial.clientHeight, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 26, r0 = R * .42;
+  if (R <= 0) return;
+  const ang = h => (h / 24) * 2 * Math.PI - Math.PI / 2, pt = (a, rad) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  const arc = (a1, a2, rad) => { const [x1, y1] = pt(a1, rad), [x2, y2] = pt(a2, rad); return `M${x1},${y1} A${rad},${rad} 0 ${a2 - a1 > Math.PI ? 1 : 0} 1 ${x2},${y2}`; };
+  const top = Math.max(1, ...D.hours.map(h => h.machine + h.other));
+  let g = `<path d="${arc(ang(23), ang(33), R + 10)}" stroke="var(--ink)" stroke-width="6" fill="none" opacity=".75"/>`;
+  g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--line)"/><circle cx="${cx}" cy="${cy}" r="${r0}" fill="none" stroke="var(--line)"/>`;
+  const sc = v => (R - r0) * v / top, sw = Math.max(2 * Math.PI * R / 24 * .55, 3);
+  let machine = 0;
+  D.hours.forEach(d => {
+    machine += d.machine;
+    const a = ang(d.h + .5);
+    const seg = (from, len, col) => { if (len <= 0) return ""; const [x1, y1] = pt(a, r0 + from), [x2, y2] = pt(a, r0 + from + len); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}"><title>${String(d.h).padStart(2, "0")}:00 · המכונה ${fmt(d.machine)} · השאר ${fmt(d.other)}</title></line>`; };
+    g += seg(0, sc(d.other), "var(--brown)") + seg(sc(d.other), sc(d.machine), "var(--mag)");
+  });
+  [0, 6, 9, 12, 18, 23].forEach(h => { const [x, y] = pt(ang(h), R + 20); g += `<text x="${x}" y="${y + 4}" text-anchor="middle" style="fill:var(--mute)">${String(h).padStart(2, "0")}</text>`; });
+  g += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" style="font-weight:700;font-size:20px">${fmt(machine)}</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" style="fill:var(--mute)">המכונה, 24 שעות</text>`;
+  dial.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="טוקנים לפי שעה">${g}</svg>`;
+};
+new ResizeObserver(drawDial).observe(dial);
+
+const days = document.getElementById("days");
+const drawDays = () => {
+  const W = days.clientWidth, H = days.clientHeight, n = D.days.length, bw = W / n, top = Math.max(1, ...D.days.map(d => d.machine + d.other));
+  let g = "";
+  D.days.forEach((d, i) => {
+    const x = W - (i + 1) * bw, ho = (H - 18) * d.other / top, hm = (H - 18) * d.machine / top;
+    g += `<g><title>${d.date} · המכונה ${fmt(d.machine)} · השאר ${fmt(d.other)}</title>`;
+    if (ho > 0) g += `<rect x="${x + 1}" y="${H - 18 - ho}" width="${bw - 2}" height="${ho}" fill="var(--brown)" opacity=".7"/>`;
+    if (hm > 0) g += `<rect x="${x + 1}" y="${H - 18 - ho - hm}" width="${bw - 2}" height="${hm}" fill="var(--mag)"/>`;
+    g += `</g>`;
+    if (i % 7 === 3) g += `<text x="${x + bw / 2}" y="${H - 3}" text-anchor="middle" style="fill:var(--mute);font-size:11px">${d.date.slice(8, 10)}.${d.date.slice(5, 7)}</text>`;
+  });
+  g += `<line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="var(--line)"/>`;
+  days.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="טוקנים לפי יום">${g}</svg>`;
+};
+new ResizeObserver(drawDays).observe(days);
+
+const P = D.pipeline, route = document.getElementById("route");
+const st = [["משימות פתוחות", P.open], ["אצל הסוכן", P.running], ["בבדיקה", P.checking], ["מנות שנקלטו", P.landed_batches], ["ממצאים נקלטו", P.landed_findings]];
+const drawRoute = () => {
+  const W = route.clientWidth, H = route.clientHeight, vert = W < 520;
+  const pos = i => vert ? [W - 40, 30 + i * (H - 60) / 4] : [W - 60 - i * (W - 120) / 4, H / 2 - 10];
+  const pts = st.map((_, i) => pos(i));
+  let g = `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--mag)" stroke-width="5" stroke-linecap="round"/>`;
+  if (P.sent_back) {
+    const [bx, by] = vert ? [W - 100, (pts[1][1] + pts[2][1]) / 2] : [(pts[1][0] + pts[2][0]) / 2, H / 2 + 50];
+    g += `<path d="M${pts[2][0]},${pts[2][1]} Q${bx},${by} ${pts[1][0]},${pts[1][1]}" fill="none" stroke="var(--brown)" stroke-width="2" stroke-dasharray="5 4"/>`;
+    g += `<text x="${vert ? W - 110 : bx}" y="${vert ? by + 4 : by + 6}" text-anchor="middle" style="fill:var(--brown)">${P.sent_back} הוחזרו השבוע</text>`;
+  }
+  pts.forEach(([x, y], i) => {
+    g += `<circle cx="${x}" cy="${y}" r="13" fill="var(--land)" stroke="var(--ink)" stroke-width="3"/>`;
+    if (vert) g += `<text x="${x - 24}" y="${y + 5}" text-anchor="start"><tspan style="font-weight:700">${st[i][1]}</tspan>  ${st[i][0]}</text>`;
+    else g += `<text x="${x}" y="${y - 24}" text-anchor="middle" style="font-weight:700;font-size:18px">${st[i][1]}</text><text x="${x}" y="${y + 34}" text-anchor="middle">${st[i][0]}</text>`;
+  });
+  route.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="מסלול הסקר">${g}</svg>`;
+};
+new ResizeObserver(drawRoute).observe(route);
+
+const order = ["confirmed", "one_source", "judgement", "disputed", "not_found", "empty"];
+const he = {confirmed: "מאושר", one_source: "מקור אחד", judgement: "הערכה", disputed: "שנוי במחלוקת", not_found: "לא נמצא", empty: "ריק"};
+const cols = {confirmed: "var(--known)", one_source: "color-mix(in srgb,var(--known) 55%,var(--land))",
+  judgement: "color-mix(in srgb,var(--brown) 45%,var(--land))", disputed: "var(--mag)", not_found: "color-mix(in srgb,var(--mute) 35%,var(--land))", empty: "var(--land)"};
+const statusHe = {planned: "מתוכנן", running: "רץ", complete: "הושלם"};
+document.getElementById("waves").innerHTML = D.waves.map(w => {
+  const when = w.status === "complete" ? "הושלם" : w.days_left === 0 ? "עומד ביעד" : w.days_left ? `בקצב הזה: עוד ${w.days_left} ימים` : statusHe[w.status] || w.status;
+  return `<div class="w"><div><b>${esc(w.name)}</b><small>${w.cells.toLocaleString("he-IL")} תאים · יעד ${w.exit_pct}% · ${when}</small></div>
+    <div class="strata">${w.cells ? order.map(k => `<span style="width:${100 * (w.counts[k] || 0) / w.cells}%;background:${cols[k]}" title="${he[k]}: ${w.counts[k] || 0}"></span>`).join("") : ""}<i style="inset-inline-start:${w.exit_pct}%"></i></div>
+    <div class="pc">${w.filled_pct}%</div></div>`;
+}).join("") || `<p class="mute">אין גלים עדיין.</p>`;
+document.getElementById("wave-key").innerHTML = order.map(k => `<span style="--c:${cols[k]}">${he[k]}</span>`).join("") + `<span style="--c:transparent">קו מקווקו: היעד</span>`;
+}
+</script>
+{% endblock %}

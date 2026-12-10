@@ -159,3 +159,74 @@ class LoginView(auth.LoginView):
 
 class LogoutView(auth.LogoutView):
     next_page = reverse_lazy("industry:home")
+
+
+# ------------------------------------------------------------ the harvest board (spec 4.1)
+
+@admin_only
+def harvest_board(request):
+    from . import board
+    data = board.everything()
+    chart = {k: data[k] for k in ("coverage", "hours", "days", "waves", "pipeline")}
+    chart["now"] = data["now"]
+    return render(request, "industry/harvest.html", {**data, "chart": chart,
+                                                     "state_he": board.STATE_HE})
+
+
+@admin_only
+@require_POST
+def harvest_pause(request):
+    from . import harvest
+    from .models import HarvestBudget
+    harvest.budgets()
+    paused = request.POST.get("paused") == "1"
+    for b in HarvestBudget.objects.all():
+        if b.paused != paused:
+            before = changelog.snapshot(b)
+            b.paused = paused
+            b.save(update_fields=["paused"])
+            changelog.record(b, "update", request.user, before=before)
+    return redirect("industry:harvest")
+
+
+BUDGET_FIELDS = {"cap_per_hour": (1, 50_000_000), "cap_per_window": (1, 500_000_000), "agents_at_once": (1, 6),
+                 "weekly_share": (1, 100), "quiet_minutes": (0, 240)}
+
+
+@admin_only
+@require_POST
+def harvest_budget(request):
+    from . import harvest
+    from .models import HarvestBudget
+    harvest.budgets()
+    b = get_object_or_404(HarvestBudget, window=request.POST.get("window", ""))
+    values = {}
+    for name, (lo, hi) in BUDGET_FIELDS.items():
+        try:
+            v = int(request.POST.get(name, ""))
+        except ValueError:
+            v = None
+        if v is None or not lo <= v <= hi:
+            return render(request, "industry/error.html", {"status": 400, "title": "ערך לא תקין",
+                                                            "text": f"{name}: מספר בין {lo} ל־{hi}."}, status=400)
+        values[name] = v / 100 if name == "weekly_share" else v
+    before = changelog.snapshot(b)
+    for k, v in values.items():
+        setattr(b, k, v)
+    b.save()
+    changelog.record(b, "update", request.user, before=before)
+    return redirect("industry:harvest")
+
+
+@admin_only
+def harvest_branch(request, kind, code):
+    from django.http import Http404
+
+    from . import board
+    if kind not in ("profession", "node"):
+        raise Http404
+    root, cells = board.branch(kind, code)
+    if root is None:
+        raise Http404
+    return render(request, "industry/branch.html", {"root": root, "kind": kind, "cells": cells,
+                                                    "state_he": board.STATE_HE})
