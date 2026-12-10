@@ -307,6 +307,9 @@ def land(request):
     if not isinstance(request.data, dict):
         return Response({"error": "a batch is a JSON object"}, status=400)
     result = landing.land(request.data, request.user, changelog.actor_kind(request))
+    task = ResearchTask.objects.filter(pk=request.data.get("task")).first() if request.data.get("task") else None
+    if task is not None:  # the answered cells leave the queue at once (PM-136)
+        harvest.refresh_cells(task.cells.select_related("metric", "profession", "node", "study_field"))
     return Response(result, status=201)
 
 

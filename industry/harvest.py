@@ -149,6 +149,19 @@ def refresh(waves=None, today=None):
                 generate_cells(nxt)
 
 
+def refresh_cells(cells):
+    """Recompute the state of these cells only: what a landing touched, so the
+    next pick does not take a cell that was just answered."""
+    now, changed = timezone.now(), []
+    for cell in cells:
+        st, newest, best = state_of(cell)
+        if (cell.state, cell.newest_year, cell.best_tier) != (st, newest, best):
+            cell.state, cell.newest_year, cell.best_tier, cell.refreshed_at = st, newest, best, now
+            changed.append(cell)
+    Cell.objects.bulk_update(changed, ["state", "newest_year", "best_tier", "refreshed_at"])
+    return len(changed)
+
+
 ORDER = [Cell.EMPTY, Cell.JUDGEMENT, Cell.DISPUTED]
 
 
