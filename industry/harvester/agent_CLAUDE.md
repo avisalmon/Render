@@ -27,6 +27,10 @@ Find, for Israel, the numbers the cells ask for, from real sources.
   and academic work (C); a company or a news item is D.
 - **One expected number per finding.** If the source gives a range, put
   the range in `low` and `high` and the middle in `value`.
+- **One metric, several subjects:** a task usually asks one metric for
+  several professions. Look first for one table that gives them all (the
+  CBS publishes most metrics by occupation in one table), and write one
+  finding per subject and year.
 - **No source found?** Say so: `"not_found": true` and in `note` what you
   searched and where to look next. That is a good answer, not a failure.
 - **A judgement** (your own estimate) is allowed only with

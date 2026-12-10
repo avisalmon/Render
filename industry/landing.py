@@ -145,6 +145,10 @@ def land(payload, by, kind=ChangeLog.AGENT):
                                          file=(payload.get("file") or "")[:500])
     result = {"batch": batch.pk, "landed": 0, "duplicates": 0, "rejected": [], "status": ""}
 
+    rows = payload.get("findings") or []
+    missing = [r for r in rows if isinstance(r, dict) and r.get("not_found")]
+    if rows and len(missing) == len(rows) and not payload.get("not_found"):
+        payload = dict(payload, not_found=True)  # every row says "not found": the batch says it
     if payload.get("not_found"):
         batch.status = ResearchBatch.LANDED
         batch.save()
@@ -172,6 +176,9 @@ def land(payload, by, kind=ChangeLog.AGENT):
             result["rejected"].append({"source": spec.get("ref"), "reason": str(exc)})
 
     for i, row in enumerate(payload.get("findings") or []):
+        if isinstance(row, dict) and row.get("not_found"):
+            result["not_found_rows"] = result.get("not_found_rows", 0) + 1  # an honest gap, not a bad row
+            continue
         try:
             subj = _subject(row.get("subject") or {})
             metric, value, src, judgement = _check_row(row, sources)
