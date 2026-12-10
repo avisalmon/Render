@@ -32,8 +32,8 @@
 | Sprint | What | Status |
 |---|---|---|
 | IN-1.1 | **Token measurement, proven.** Read Claude Code's own session records on this PC, count tokens per hour, per window (night 23:00 to 09:00, day) and per week, split the harvester's from everything else, without counting a message twice | done 2026-12-10: proven on the PC's real records (7 days read, every message once) |
-| IN-1.2 | **The app's skeleton.** Django app `industry` at `/industry/`; `Member`, `AccessRequest`, `DomainScope`; the approval door (one request page for everyone not approved, admin approves); agent token for the PC; the DRF API frame; a plain placeholder look until R1 | |
-| IN-1.3 | **Evidence and taxonomy.** `Source`, `MetricKind`, `Finding`, `ResearchTask`, `ResearchBatch`, `ChangeLog`; `Profession`, `Level`, `Region`, `StudyField`, `Skill`, `ProfessionSkill`, `EconomyNode`, `PopulationGroup`; full CRUD API | |
+| IN-1.2 | **The app's skeleton.** Django app `industry` at `/industry/`; `Member`, `AccessRequest`, `DomainScope`; the approval door (one request page for everyone not approved, admin approves); agent token for the PC; the DRF API frame; a plain placeholder look until R1 | done 2026-12-10 |
+| IN-1.3 | **Evidence and taxonomy.** `Source`, `MetricKind`, `Finding`, `ResearchTask`, `ResearchBatch`, `ChangeLog`; `Profession`, `Level`, `Region`, `StudyField`, `Skill`, `ProfessionSkill`, `EconomyNode`, `PopulationGroup`; full CRUD API | done 2026-12-10: findings never edited once accepted, one preferred per subject, domain experts judge inside their scope |
 | IN-1.4 | **Design directions (the stop).** Two or three look-and-feel directions for the harvest dashboard and the profession page, sent to Avi; he chooses. Backend sprints continue meanwhile | |
 | IN-1.5 | **Wave 0, the catalogues.** One-time imports of ISCO-08, ISIC Rev. 4, the bureau's districts, the study fields, levels, metric kinds, population groups; seeded twice without touching anything the second time | |
 | IN-1.6 | **The landing gate.** Batch format, automatic checks, landing that accepts, undo by batch, every write in the ChangeLog | |

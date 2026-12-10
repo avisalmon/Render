@@ -1,0 +1,8 @@
+{% extends "industry/base.html" %}
+{% block content %}
+<section class="ind-card" data-home="industry">
+  <h1>מפת הצרכים של המשק</h1>
+  <p>המערכת בבנייה. המכונה שאוספת את הנתונים והלוח שעוקב אחריה מגיעים בקרוב.</p>
+  {% if is_admin %}<p><a href="/industry/requests/">בקשות גישה</a>{% if pending %} ({{ pending }} ממתינות){% endif %}</p>{% endif %}
+</section>
+{% endblock %}

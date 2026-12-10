@@ -228,6 +228,9 @@ NOT_IN_THE_PORTAL = {
     # signed-in person at /breakout/, its own door; whether it is an official
     # app on the portal is Avi's call, not yet made.
     "breakout",
+    # industry (2026-12-10): workforce planning, closed to all but people Avi
+    # approves while it is built; reached at /industry/, its own door.
+    "industry",
 }
 
 _BY_SLUG = {a.slug: a for a in APPS}

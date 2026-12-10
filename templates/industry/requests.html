@@ -1,0 +1,31 @@
+{% extends "industry/base.html" %}
+{% block title %}בקשות גישה{% endblock %}
+{% block content %}
+<section class="ind-card">
+  <h1>בקשות גישה</h1>
+  {% if not rows %}<p>אין בקשות.</p>{% else %}
+  <table class="ind-table">
+    <thead><tr><th>מי</th><th>למה</th><th>מתי</th><th>מצב</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-request="{{ r.user.email }}">
+        <td>{{ r.user.email }}</td>
+        <td>{{ r.reason|linebreaksbr }}</td>
+        <td>{{ r.asked_at|date:"d.m.Y H:i" }}</td>
+        <td>
+          {% if r.status == "pending" %}
+          <form method="post" action="/industry/requests/{{ r.pk }}/answer/">
+            {% csrf_token %}
+            <select name="level">{% for k, v in levels %}<option value="{{ k }}"{% if k == "reader" %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+            <button class="ind-btn" name="answer" value="approve" type="submit">לאשר</button>
+            <button class="ind-btn ind-btn-quiet" name="answer" value="decline" type="submit">לדחות</button>
+          </form>
+          {% else %}{{ r.get_status_display }}{% if r.level_granted %} ({{ r.level_granted }}){% endif %}{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

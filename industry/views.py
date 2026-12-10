@@ -1,0 +1,161 @@
+"""The pages. Until the visual style is chosen (spec chapter 6) they are
+plain; what they do is final."""
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth import views as auth
+from django.contrib.auth.forms import AuthenticationForm
+from django.core.mail import send_mail
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from . import access, changelog
+from .models import AccessRequest, ChangeLog, Member
+
+PREFIX = "/industry/"
+
+
+def _plain(text, cap):
+    import nh3
+    return nh3.clean(text or "", tags=set()).strip()[:cap]
+
+
+def door(request, status=200):
+    """The one page everyone who is not approved sees."""
+    mine = None
+    if request.user.is_authenticated:
+        mine = AccessRequest.objects.filter(user=request.user).first()
+    nxt = request.path if request.path.startswith(PREFIX) else PREFIX
+    return render(request, "industry/door.html", {
+        "mine": mine,
+        "google_url": "/accounts/google/login/?process=login&next=" + nxt,
+        "login_url": f"{reverse('industry:login')}?next={nxt}",
+    }, status=status)
+
+
+def members_only(view):
+    def wrapped(request, *args, **kwargs):
+        if not access.is_member(request.user):
+            return door(request, status=403)
+        return view(request, *args, **kwargs)
+    wrapped.__name__ = view.__name__
+    return wrapped
+
+
+def admin_only(view):
+    def wrapped(request, *args, **kwargs):
+        if not access.is_member(request.user):
+            return door(request, status=403)
+        if not access.is_admin(request.user):
+            return render(request, "industry/error.html", {"status": 403, "title": "אין הרשאה",
+                                                            "text": "רק מנהל המערכת יכול לעשות את זה."}, status=403)
+        return view(request, *args, **kwargs)
+    wrapped.__name__ = view.__name__
+    return wrapped
+
+
+def home(request):
+    if not access.is_member(request.user):
+        return door(request)
+    pending = AccessRequest.objects.filter(status=AccessRequest.PENDING).count() if access.is_admin(request.user) else 0
+    return render(request, "industry/home.html", {"pending": pending, "is_admin": access.is_admin(request.user)})
+
+
+def _admin_emails():
+    User = get_user_model()
+    emails = set(User.objects.filter(is_superuser=True, is_active=True).exclude(email="").values_list("email", flat=True))
+    emails |= set(Member.objects.filter(level=Member.ADMIN, active=True).exclude(user__email="")
+                  .values_list("user__email", flat=True))
+    return sorted(emails)
+
+
+@require_POST
+def ask(request):
+    if not request.user.is_authenticated:
+        return redirect(f"{reverse('industry:login')}?next={PREFIX}")
+    if access.is_member(request.user):
+        return redirect("industry:home")
+    if AccessRequest.objects.filter(user=request.user, status=AccessRequest.PENDING).exists():
+        return redirect("industry:home")
+    req = AccessRequest.objects.create(user=request.user, reason=_plain(request.POST.get("reason"), 2000))
+    changelog.record(req, "create", request.user)
+    to = _admin_emails()
+    if to:
+        link = request.build_absolute_uri(reverse("industry:requests"))
+        sent = send_mail("industry: בקשת גישה חדשה",
+                         f"{request.user.email} מבקש/ת גישה.\n\n{req.reason}\n\n{link}",
+                         settings.DEFAULT_FROM_EMAIL, to, fail_silently=True)
+        if sent:
+            req.mailed = True
+            req.save(update_fields=["mailed"])
+    return redirect("industry:home")
+
+
+@admin_only
+def requests_list(request):
+    rows = AccessRequest.objects.select_related("user", "answered_by")
+    return render(request, "industry/requests.html", {"rows": rows, "levels": Member.LEVELS})
+
+
+@require_POST
+@admin_only
+def answer(request, pk):
+    req = get_object_or_404(AccessRequest, pk=pk)
+    if req.status != AccessRequest.PENDING:
+        return redirect("industry:requests")
+    before = changelog.snapshot(req)
+    if request.POST.get("answer") == "approve":
+        level = request.POST.get("level") or Member.READER
+        if level not in dict(Member.LEVELS):
+            level = Member.READER
+        member, created = Member.objects.update_or_create(
+            user=req.user, defaults={"level": level, "active": True, "approved_by": request.user})
+        changelog.record(member, "create" if created else "update", request.user)
+        req.status, req.level_granted = AccessRequest.APPROVED, level
+    else:
+        req.status = AccessRequest.DECLINED
+    req.answered_by, req.answered_at = request.user, timezone.now()
+    req.save()
+    changelog.record(req, "update", request.user, ChangeLog.PERSON, before=before)
+    return redirect("industry:requests")
+
+
+class LoginForm(AuthenticationForm):
+    def clean(self):
+        typed = (self.cleaned_data.get("username") or "").strip()
+        if "@" in typed:
+            User = get_user_model()
+            match = User.objects.filter(email__iexact=typed).order_by("pk").first()
+            if match:
+                self.cleaned_data["username"] = match.get_username()
+        return super().clean()
+
+
+def _safe_next(request):
+    nxt = request.POST.get("next") or request.GET.get("next") or ""
+    if nxt.startswith(PREFIX) and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return nxt
+    return PREFIX
+
+
+class LoginView(auth.LoginView):
+    template_name = "industry/login.html"
+    authentication_form = LoginForm
+    redirect_authenticated_user = True
+
+    def get_success_url(self):
+        return _safe_next(self.request)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        nxt = _safe_next(self.request)
+        ctx["google_url"] = "/accounts/google/login/?process=login&next=" + nxt
+        ctx["next"] = nxt
+        return ctx
+
+
+class LogoutView(auth.LogoutView):
+    next_page = reverse_lazy("industry:home")

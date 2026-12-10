@@ -1,0 +1,275 @@
+"""The REST API (Rule 6, data model section 10), under /industry/api/.
+
+Members may read; the admin (and the PC's agent, acting as the admin)
+writes. Every write goes to the ChangeLog with who did it."""
+
+from rest_framework import authentication, permissions, routers, serializers, viewsets
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.response import Response
+
+from . import access, changelog
+from .agent_auth import AgentTokenAuthentication
+from .models import (AccessRequest, ChangeLog, DomainScope, EconomyNode, Finding, Level, Member, MetricKind,
+                     PopulationGroup, Profession, ProfessionSkill, Region, ResearchBatch, ResearchTask, Skill,
+                     Source, StudyField)
+
+AUTH = [AgentTokenAuthentication, authentication.SessionAuthentication]
+
+
+class MembersRead(permissions.BasePermission):
+    """Read: any approved member. Write: the admin."""
+
+    def has_permission(self, request, view):
+        if not access.is_member(request.user):
+            return False
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return access.can_write(request.user)
+
+
+class LoggedViewSet(viewsets.ModelViewSet):
+    authentication_classes = AUTH
+    permission_classes = [MembersRead]
+
+    def _kind(self):
+        return changelog.actor_kind(self.request)
+
+    def perform_create(self, serializer):
+        obj = serializer.save()
+        changelog.record(obj, "create", self.request.user, self._kind())
+
+    def perform_update(self, serializer):
+        before = changelog.snapshot(serializer.instance)
+        obj = serializer.save()
+        changelog.record(obj, "update", self.request.user, self._kind(), before=before)
+
+    def perform_destroy(self, instance):
+        before = changelog.snapshot(instance)
+        changelog.record(instance, "delete", self.request.user, self._kind(), before=before)
+        instance.delete()
+
+
+class MemberSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source="user.email", read_only=True)
+
+    class Meta:
+        model = Member
+        fields = ["id", "user", "email", "level", "active", "since", "approved_by"]
+        read_only_fields = ["since", "approved_by"]
+
+
+class AccessRequestSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source="user.email", read_only=True)
+
+    class Meta:
+        model = AccessRequest
+        fields = ["id", "user", "email", "reason", "asked_at", "status", "answered_by", "answered_at",
+                  "level_granted", "mailed"]
+        read_only_fields = ["asked_at", "answered_by", "answered_at", "mailed"]
+
+
+class DomainScopeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DomainScope
+        fields = ["id", "member", "node", "profession", "note", "granted_by", "since"]
+        read_only_fields = ["granted_by", "since"]
+
+
+class ChangeLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ChangeLog
+        fields = "__all__"
+
+
+class MemberViewSet(LoggedViewSet):
+    queryset = Member.objects.select_related("user").order_by("pk")
+    serializer_class = MemberSerializer
+
+
+class AccessRequestViewSet(LoggedViewSet):
+    queryset = AccessRequest.objects.select_related("user")
+    serializer_class = AccessRequestSerializer
+
+
+class DomainScopeViewSet(LoggedViewSet):
+    queryset = DomainScope.objects.order_by("pk")
+    serializer_class = DomainScopeSerializer
+
+    def perform_create(self, serializer):
+        obj = serializer.save(granted_by=self.request.user)
+        changelog.record(obj, "create", self.request.user, self._kind())
+
+
+class ChangeLogViewSet(viewsets.ReadOnlyModelViewSet):
+    authentication_classes = AUTH
+    permission_classes = [MembersRead]
+    queryset = ChangeLog.objects.all()
+    serializer_class = ChangeLogSerializer
+
+
+def _simple(model_cls):
+    """A full CRUD viewset for a plain model: members read, the admin writes."""
+    meta = type("Meta", (), {"model": model_cls, "fields": "__all__"})
+    ser = type(f"{model_cls.__name__}Serializer", (serializers.ModelSerializer,), {"Meta": meta})
+    return type(f"{model_cls.__name__}ViewSet", (LoggedViewSet,), {
+        "queryset": model_cls.objects.all().order_by("pk"), "serializer_class": ser})
+
+
+class TreeSerializerMixin:
+    def validate(self, attrs):
+        parent = attrs.get("parent")
+        inst = getattr(self, "instance", None)
+        if parent is not None and inst is not None and parent.is_within(inst):
+            raise serializers.ValidationError({"parent": "a node cannot sit under itself"})
+        return attrs
+
+
+class ProfessionSerializer(TreeSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = Profession
+        fields = "__all__"
+        read_only_fields = ["depth"]
+
+
+class EconomyNodeSerializer(TreeSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = EconomyNode
+        fields = "__all__"
+        read_only_fields = ["depth"]
+
+
+class ProfessionViewSet(LoggedViewSet):
+    queryset = Profession.objects.all().order_by("code")
+    serializer_class = ProfessionSerializer
+    filterset_fields = None
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        parent = self.request.query_params.get("parent")
+        code = self.request.query_params.get("code")
+        if parent == "root":
+            qs = qs.filter(parent__isnull=True)
+        elif parent:
+            qs = qs.filter(parent_id=parent)
+        if code:
+            qs = qs.filter(code=code)
+        return qs
+
+
+class EconomyNodeViewSet(ProfessionViewSet):
+    queryset = EconomyNode.objects.all().order_by("code")
+    serializer_class = EconomyNodeSerializer
+
+
+# what a judge may change on an accepted finding; its claim itself is fixed
+JUDGE_FIELDS = {"status", "preferred", "preferred_reason", "superseded_by"}
+
+
+class FindingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Finding
+        fields = "__all__"
+        read_only_fields = ["confidence", "recorded_by", "actor_kind", "created_at"]
+
+    def validate(self, attrs):
+        inst = self.instance
+        if inst is not None and inst.status != Finding.PROPOSED:
+            changed = {k for k, v in attrs.items() if getattr(inst, k) != v}
+            if changed - JUDGE_FIELDS:
+                raise serializers.ValidationError(
+                    "an accepted finding is never edited; supersede it with a new one")
+        merged = {f: attrs.get(f, getattr(inst, f, None) if inst else None) for f in ["source", "judgement", "assumption"]}
+        if merged["source"] is None and not merged["judgement"]:
+            raise serializers.ValidationError("a finding needs a source, or is marked judgement with its assumption")
+        if merged["judgement"] and not (merged["assumption"] or "").strip():
+            raise serializers.ValidationError("a judgement says why: the assumption is required")
+        return attrs
+
+
+class JudgePermission(permissions.BasePermission):
+    """Members read; the admin writes anything; a domain expert writes findings
+    inside their scope."""
+
+    def has_permission(self, request, view):
+        if not access.is_member(request.user):
+            return False
+        if request.method in permissions.SAFE_METHODS or access.is_admin(request.user):
+            return True
+        return bool(access.scopes_of(request.user))
+
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return access.can_judge(request.user, node=obj.node, profession=obj.profession)
+
+
+class FindingViewSet(LoggedViewSet):
+    queryset = Finding.objects.all().order_by("pk")
+    serializer_class = FindingSerializer
+    permission_classes = [JudgePermission]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        p = self.request.query_params
+        for key in ["metric", "profession", "node", "status", "batch", "source"]:
+            if p.get(key):
+                qs = qs.filter(**{f"{key}_id" if key not in ("status",) else key: p[key]})
+        return qs
+
+    def _check_scope(self, serializer):
+        node, prof = serializer.validated_data.get("node"), serializer.validated_data.get("profession")
+        if serializer.instance is not None:
+            node = node or serializer.instance.node
+            prof = prof or serializer.instance.profession
+        if not access.can_judge(self.request.user, node=node, profession=prof):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("outside your field")
+
+    def _one_preferred(self, obj):
+        if obj.preferred:
+            Finding.objects.filter(metric=obj.metric, node=obj.node, profession=obj.profession, level=obj.level,
+                                   region=obj.region, study_field=obj.study_field,
+                                   population_group=obj.population_group, year_from=obj.year_from,
+                                   preferred=True).exclude(pk=obj.pk).update(preferred=False)
+
+    def perform_create(self, serializer):
+        self._check_scope(serializer)
+        obj = serializer.save(recorded_by=self.request.user, actor_kind=self._kind())
+        self._one_preferred(obj)
+        changelog.record(obj, "create", self.request.user, self._kind())
+
+    def perform_update(self, serializer):
+        self._check_scope(serializer)
+        before = changelog.snapshot(serializer.instance)
+        obj = serializer.save()
+        self._one_preferred(obj)
+        changelog.record(obj, "update", self.request.user, self._kind(), before=before)
+
+    def perform_destroy(self, instance):
+        if instance.status != Finding.PROPOSED and not access.is_admin(self.request.user):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("only the admin removes an accepted finding")
+        super().perform_destroy(instance)
+
+
+router = routers.DefaultRouter()
+router.register("members", MemberViewSet)
+router.register("requests", AccessRequestViewSet)
+router.register("scopes", DomainScopeViewSet)
+router.register("changes", ChangeLogViewSet)
+router.register("professions", ProfessionViewSet)
+router.register("nodes", EconomyNodeViewSet)
+router.register("findings", FindingViewSet)
+for _m, _name in [(Level, "levels"), (Region, "regions"), (StudyField, "study-fields"), (Skill, "skills"),
+                  (PopulationGroup, "population-groups"), (Source, "sources"), (MetricKind, "metric-kinds"),
+                  (ResearchTask, "tasks"), (ResearchBatch, "batches"), (ProfessionSkill, "profession-skills")]:
+    router.register(_name, _simple(_m), basename=_name)
+
+
+@api_view(["GET"])
+@authentication_classes(AUTH)
+@permission_classes([MembersRead])
+def ping(request):
+    """The PC's first call: is the door open, and as whom."""
+    return Response({"ok": True, "agent": bool(getattr(request, "industry_agent", False)),
+                     "admin": access.is_admin(request.user)})

@@ -1,0 +1,21 @@
+{% extends "industry/base.html" %}
+{% block title %}כניסה{% endblock %}
+{% block content %}
+<section class="ind-card">
+  <h1>כניסה</h1>
+  <p><a class="ind-btn" href="{{ google_url }}">כניסה עם Google</a></p>
+  <details{% if form.errors %} open{% endif %}>
+    <summary>כניסה עם אימייל וסיסמה</summary>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.errors %}<p role="alert">האימייל או הסיסמה לא נכונים.</p>{% endif %}
+      <label for="id_username">אימייל</label>
+      <input class="ind-field" id="id_username" name="username" type="text" autocomplete="username" dir="ltr">
+      <label for="id_password">סיסמה</label>
+      <input class="ind-field" id="id_password" name="password" type="password" autocomplete="current-password" dir="ltr">
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="ind-btn" type="submit">כניסה</button>
+    </form>
+  </details>
+</section>
+{% endblock %}
