@@ -285,6 +285,7 @@ def professions(request, code=None):
                     "צבוע: מה שכבר ידוע."})
     prof = get_object_or_404(Profession, code=code)
     data = pages.profession_page(prof, request.user, _year(request))
+    data["chain"] = pages.chain(prof, request.user, data["year"])
     if request.GET.get("format") == "csv":
         from . import exports
         return exports.profession(data)

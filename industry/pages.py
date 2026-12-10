@@ -505,3 +505,85 @@ def institution_page(inst, user, year):
             "region_gaps": region_gaps, "run": run,
             "managed": list(ManagedProgram.objects.filter(a360_institution=inst.a360_id).select_related("profession")),
             "evidence": evidence(user, a360_institution=inst.a360_id)}
+
+
+# ---------------------------------------------------------------- IN-3.2
+
+FLOW_HE = {"graduates": "בוגרים", "graduates_mapped": "בוגרים (Academia360)", "licences": "רישיונות",
+           "conversion": "הסבה", "immigration": "עלייה", "returners": "חוזרים למקצוע", "retirement": "פרישה",
+           "leaving_profession": "עזיבת המקצוע", "emigration": "הגירה"}
+
+
+METHOD_HE = {"bottom_up": "מלמטה למעלה", "top_down": "מלמעלה למטה", "ratio": "לפי יחס", "plan": "לפי תוכנית",
+             "published": "תחזית שפורסמה"}
+
+
+def _source_line(obj, user):
+    """Where an evidenced input comes from, as the member may see it."""
+    if obj.finding_id:
+        s = source_of(obj.finding, user)
+        return s["title"] + (f", {obj.finding.locator}" if obj.finding.locator else "")
+    if obj.judgement:
+        return "הערכה: " + (obj.assumption or "")
+    return ""
+
+
+def chain(prof, user, year):
+    """How the year's numbers of a profession were made (spec 1.5): demand per
+    model with its AI part, its sources and assumptions; supply with its
+    stock, its flows and theirs; the gap as their difference."""
+    from .models import DemandModelSource, FlowRate, SupplyStock
+    run, scen = latest_run(), baseline()
+    out = {"demand": [], "supply": None, "stocks": [], "flows": [], "year": year}
+    if not (run and scen):
+        return out
+    under = Tree(Profession).below(prof.pk)
+    rows = (DemandResult.objects.filter(run=run, scenario=scen, year=year, region=None, profession_id__in=under)
+            .select_related("model", "node", "level"))
+    by_model = {}
+    for r in rows:
+        k = r.model_id or 0
+        d = by_model.setdefault(k, {"model": r.model, "node": r.node, "before": 0.0, "after": 0.0, "notes": set()})
+        d["before"] += r.before_ai
+        d["after"] += r.person_years
+        if r.assumption:
+            d["notes"].update(x.strip() for x in r.assumption.split(";") if x.strip())
+    sources = defaultdict(list)
+    for t in DemandModelSource.objects.filter(model_id__in=[k for k in by_model if k]).select_related(
+            "finding__source", "finding__metric"):
+        sources[t.model_id].append(f"{t.finding.metric.name_he or t.finding.metric.key}: "
+                                   f"{source_of(t.finding, user)['title']}")
+    for k, d in sorted(by_model.items(), key=lambda kv: -kv[1]["after"]):
+        out["demand"].append({"name": d["model"].name if d["model"] else "", "node": d["node"],
+                              "method": METHOD_HE.get(d["model"].method, d["model"].method) if d["model"] else "",
+                              "active": bool(d["model"] and d["model"].status == "active"
+                                             and d["model"].role == "primary"),
+                              "before": round(d["before"]), "after": round(d["after"]),
+                              "ai": round(d["after"] - d["before"]), "notes": sorted(d["notes"]),
+                              "sources": sources.get(k, [])})
+    sup = SupplyResult.objects.filter(run=run, scenario=scen, year=year, region=None, node=None,
+                                      profession_id__in=under)
+    if sup.exists():
+        agg = sup.aggregate(heads=Sum("heads"), py=Sum("person_years"), i=Sum("inflow"), o=Sum("outflow"))
+        parts = defaultdict(float)
+        notes = set()
+        for bd, note in sup.values_list("breakdown", "assumption"):
+            for key, v in (bd or {}).items():
+                parts[key] += float(v)
+            if note:
+                notes.update(x.strip() for x in note.split(";") if x.strip())
+        out["supply"] = {"heads": round(agg["heads"] or 0), "person_years": round(agg["py"] or 0),
+                         "inflow": round(agg["i"] or 0), "outflow": round(agg["o"] or 0), "notes": sorted(notes),
+                         "parts": [{"dir": key.split(":")[0], "name": FLOW_HE.get(key.split(":")[-1], key),
+                                    "people": round(v)} for key, v in sorted(parts.items(), key=lambda kv: -kv[1])
+                                   if abs(v) >= 0.5]}
+    for s in SupplyStock.objects.filter(profession_id__in=under).select_related("finding__source", "level"):
+        out["stocks"].append({"year": s.year, "heads": round(s.heads), "level": s.level, "from": _source_line(s, user)})
+    for f in FlowRate.objects.filter(profession_id__in=under).select_related("finding__source"):
+        unit = {"people_per_year": "בשנה", "share_of_stock": "מהמלאי בשנה",
+                "share_from_other_sectors": "מענפים אחרים"}.get(f.unit, f.unit)
+        val = f"{f.value:.1%}" if f.unit != "people_per_year" else f"{round(f.value):,}"
+        out["flows"].append({"name": FLOW_HE.get(f.kind, f.kind), "dir": f.direction, "value": f"{val} {unit}",
+                             "years": f"{f.year_from}–{f.year_to}" if f.year_to else f"מ־{f.year_from}",
+                             "from": _source_line(f, user)})
+    return out

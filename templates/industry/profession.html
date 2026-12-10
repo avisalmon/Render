@@ -38,6 +38,27 @@
 </section>
 {% endif %}
 
+<section class="sheet" id="chain">
+  <h2>איך המספרים של {{ year }} נבנו</h2>
+  <p class="mute" style="margin:0 0 6px">הפער הוא הביקוש פחות ההיצע. מתחת לכל אחד: המודל או המלאי, ההנחות, והמקורות.</p>
+  <div class="split">
+    <div>
+      <h3 style="margin:6px 0">ביקוש{% if at %}: {{ at.demand|num }}{% endif %}</h3>
+      {% for d in chain.demand %}<div class="ev"><b>{{ d.name|default:"מודל" }}{% if d.node %} · <a href="/industry/economy/{{ d.node.code }}/">{{ d.node.name_he|default:d.node.name_en|default:d.node.code }}</a>{% endif %}{% if d.method %} · {{ d.method }}{% endif %}{% if not d.active %} <span class="mute">(בדיקה, לא נספר)</span>{% endif %}: {{ d.after|num }}</b>
+        <small>{% if d.ai %}לפני AI {{ d.before|num }}, השפעת AI {{ d.ai|num }}. {% endif %}{% if d.sources %}נשען על: {{ d.sources|join:"; " }}. {% endif %}{% if d.notes %}הנחות: {{ d.notes|join:"; " }}.{% endif %}</small></div>
+      {% empty %}<p class="empty">עוד אין מודל ביקוש שמחשב אותו.</p>{% endfor %}
+    </div>
+    <div>
+      <h3 style="margin:6px 0">היצע{% if at %}: {{ at.supply|num }}{% endif %}</h3>
+      {% if chain.supply %}<div class="ev"><b>{{ chain.supply.heads|num }} אנשים, {{ chain.supply.person_years|num }} שנות אדם</b>
+        <small>{% for p in chain.supply.parts %}{% if p.dir == "in" %}+{% else %}−{% endif %}{{ p.people|num }} {{ p.name }}{% if not forloop.last %} · {% endif %}{% endfor %}{% if chain.supply.notes %}. הנחות: {{ chain.supply.notes|join:"; " }}{% endif %}</small></div>{% endif %}
+      {% for s in chain.stocks %}<div class="ev"><b>מלאי {{ s.year }}{% if s.level %} ({{ s.level.name_he }}){% endif %}: {{ s.heads|num }}</b><small>{{ s.from }}</small></div>{% endfor %}
+      {% for f in chain.flows %}<div class="ev"><b>{% if f.dir == "in" %}נכנסים{% else %}יוצאים{% endif %}: {{ f.name }}, {{ f.value }} ({{ f.years }})</b><small>{{ f.from }}</small></div>{% endfor %}
+      {% if not chain.supply and not chain.stocks %}<p class="empty">עוד אין מלאי עובדים למקצוע הזה.</p>{% endif %}
+    </div>
+  </div>
+</section>
+
 <section class="split">
   <div class="sheet">
     <h2>מה ידוע עליו</h2>
