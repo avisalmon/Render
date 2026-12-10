@@ -1,0 +1,19 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}מוסדות{% endblock %}
+{% block content %}
+<section class="sheet">
+  <h1>המוסדות</h1>
+  <p class="mute" style="margin:0">המשק כפי שהוא נראה מכל אוניברסיטה ומכללה: לאן הבוגרים שלה הולכים, והפער בכל מקצוע.
+    הרשימה, התוכניות והבוגרים נקראים מ־Academia360 פעם ביום.</p>
+</section>
+{% for g in groups %}
+<section class="sheet">
+  <h2>{{ g.label }}</h2>
+  {% for r in g.items %}<div class="row"><span><a href="/industry/institutions/{{ r.inst.a360_id }}/">{{ r.inst.name_he }}</a>{% if r.inst.city %} <small class="mute">· {{ r.inst.city }}</small>{% endif %}</span>
+    <b>{% if r.programs %}{{ r.programs }} תוכניות{% if r.graduates %} · {{ r.graduates|num }} בוגרים{% endif %}{% else %}<span class="mute">אין תוכניות עדיין</span>{% endif %}</b></div>{% endfor %}
+</section>
+{% empty %}
+<section class="sheet"><p class="empty">עוד לא נקראו מוסדות מ־Academia360. הקריאה הראשונה תגיע עם הסבב היומי של הקוצר במחשב.</p></section>
+{% endfor %}
+{% endblock %}

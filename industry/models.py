@@ -792,3 +792,31 @@ class Question(models.Model):
 
     class Meta:
         ordering = ["-asked_at"]
+
+
+class A360Institution(models.Model):
+    """IN-11.1: what industry keeps of an Academia360 institution, read
+    through Academia360's public API (rule 2: never its tables). A copy for
+    names and the region; Academia360 stays the owner, and each pull
+    overwrites it."""
+
+    a360_id = models.CharField(max_length=40, unique=True)
+    slug = models.CharField(max_length=200, blank=True)
+    name_he = models.CharField(max_length=200)
+    short_name_he = models.CharField(max_length=80, blank=True)
+    name_en = models.CharField(max_length=200, blank=True)
+    kind = models.CharField(max_length=20, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    region = models.ForeignKey(Region, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    active = models.BooleanField(default=True)
+    pulled_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["name_he"]
+
+    def __str__(self):
+        return self.short_name_he or self.name_he
+
+    @property
+    def name(self):
+        return self.short_name_he or self.name_he

@@ -69,6 +69,7 @@ svg a:hover rect.parcel{stroke:var(--mag);stroke-width:2.5}
       <a href="/industry/questions/" {% if "/industry/questions/" in request.path %}aria-current="page"{% endif %}>לשאול</a>
       <a href="/industry/economy/" {% if "/industry/economy/" in request.path %}aria-current="page"{% endif %}>מפת המשק</a>
       <a href="/industry/professions/" {% if "/industry/professions/" in request.path %}aria-current="page"{% endif %}>מקצועות</a>
+      <a href="/industry/institutions/" {% if "/industry/institutions/" in request.path %}aria-current="page"{% endif %}>מוסדות</a>
       {% if user.is_superuser or user.industry_member.level == "admin" %}
         <a href="/industry/harvest/" {% if request.path == "/industry/harvest/" %}aria-current="page"{% endif %}>לוח הקציר</a>
         <a href="/industry/requests/" {% if request.path == "/industry/requests/" %}aria-current="page"{% endif %}>בקשות גישה</a>

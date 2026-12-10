@@ -360,3 +360,14 @@ def question_page(request, pk):
         return render(request, "industry/error.html", {"status": 404, "title": "לא נמצא",
                                                         "text": "אין כאן שאלה כזאת."}, status=404)
     return render(request, "industry/question.html", {"q": q})
+
+
+@members_only
+def institutions(request, a360_id=None):
+    """IN-5: the economy seen from a university or college (spec 5.6)."""
+    from . import pages
+    from .models import A360Institution
+    if a360_id is None:
+        return render(request, "industry/institutions.html", {"groups": pages.institutions()})
+    inst = get_object_or_404(A360Institution, a360_id=a360_id)
+    return render(request, "industry/institution.html", pages.institution_page(inst, request.user, _year(request)))

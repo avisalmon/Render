@@ -1,0 +1,46 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}{{ inst.name }} · מוסדות{% endblock %}
+{% block content %}
+<section class="sheet" data-institution="{{ inst.a360_id }}">
+  <div class="crumbs"><a href="/industry/institutions/">מוסדות</a></div>
+  <h1>{{ inst.name_he }}</h1>
+  <p class="mute" style="margin:0 0 10px">{% if inst.city %}{{ inst.city }}{% endif %}{% if inst.region %} · {{ inst.region.name_he }}{% endif %} · נקרא מ־Academia360 {{ inst.pulled_at|date:"d.m.Y" }}</p>
+  {% include "industry/_years.html" %}
+  <div class="cells">
+    <div class="cell"><small>תוכניות לימוד</small><strong>{{ programs }}</strong></div>
+    <div class="cell"><small>בוגרים בשנה, לפי הספירה האחרונה</small><strong>{% if graduates %}{{ graduates|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא נספרו</span>{% endif %}</strong></div>
+    <div class="cell gap"><small>מחסורים ב־{{ year }} שהתחומים שלו מזינים</small><strong>{{ shortages|length }}</strong></div>
+  </div>
+</section>
+
+<section class="split">
+  <div class="sheet">
+    <h2>לאן הבוגרים הולכים</h2>
+    <p class="mute" style="margin:0 0 6px">התחומים שהוא מלמד, דרך מטריצת התחום והמקצוע: כמה מבוגריו צפויים להיכנס לכל מקצוע בשנה, והפער בו ב־{{ year }}.</p>
+    {% for p in professions %}<div class="row"><span><a href="/industry/professions/{{ p.code }}/?year={{ year }}">{{ p.name }}</a> <small class="mute">· {{ p.fields|join:", " }}</small></span>
+      <b>{% if p.people %}{{ p.people|num }} בשנה{% else %}<span class="mute">{{ p.share|floatformat:2 }} מהתחום</span>{% endif %}
+        {% if p.gap is not None %} · <span style="color:{% if p.gap > 0 %}var(--mag){% else %}var(--known){% endif %}">{% if p.gap > 0 %}מחסור {{ p.gap|num }}{% elif p.gap < 0 %}עודף{% else %}איזון{% endif %}</span>{% endif %}</b></div>
+    {% empty %}<p class="empty">עוד לא נחקר לאן בוגרי התחומים שלו הולכים (מטריצת התחום והמקצוע, גל 3).</p>{% endfor %}
+  </div>
+  <div class="sheet">
+    <h2>מחסורים שהוא יכול לתת להם מענה</h2>
+    {% for p in shortages %}<div class="row"><span><a href="/industry/professions/{{ p.code }}/?year={{ year }}">{{ p.name }}</a></span><b style="color:var(--mag)">{{ p.gap|num }}</b></div>
+    {% empty %}<p class="empty">אין מחסור מחושב במקצועות שהתחומים שלו מזינים, או שהמחקר עוד לא הגיע אליהם.</p>{% endfor %}
+    <h2 style="margin-top:18px">רמות AI שהבוגרים יצטרכו</h2>
+    {% for a in ai %}<div class="row"><span>{% if a.level == 1 %}אוריינות AI{% elif a.level == 2 %}AI במקצוע{% else %}בונים AI{% endif %}</span><b>{{ a.people|num }}{% if a.pct is not None %} · {{ a.pct }}%{% endif %}</b></div>
+    {% empty %}<p class="empty">עוד לא נחקר.</p>{% endfor %}
+    {% if inst.region %}<h2 style="margin-top:18px">מחסורים באזור {{ inst.region.name_he }}</h2>
+    {% for g in region_gaps %}<div class="row"><span><a href="/industry/professions/{{ g.profession.code }}/">{{ g.profession.name_he|default:g.profession.name_en }}</a></span><b style="color:var(--mag)">{{ g.gap|num }}</b></div>
+    {% empty %}<p class="empty">עוד אין חישוב לפי אזור.</p>{% endfor %}{% endif %}
+  </div>
+</section>
+
+<section class="sheet">
+  <h2>התוכניות לפי תחום</h2>
+  {% for f in fields %}
+  <div class="ev"><b>{{ f.field.name_he }}{% if f.graduates %} · {{ f.graduates|num }} בוגרים{% endif %}</b>
+    <small>{% for p in f.programs %}{{ p.name }}{% if p.level %} ({{ p.level.name_he }}){% endif %}{% if p.graduates is not None %}: {{ p.graduates|num }} ב־{{ p.year }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</small></div>
+  {% empty %}<p class="empty">עוד לא נקראו תוכניות של המוסד הזה.</p>{% endfor %}
+</section>
+{% endblock %}

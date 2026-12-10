@@ -326,7 +326,7 @@ def _graduate_inflows(settings_):
     """{(profession, level, year): people} from Academia360 graduates (findings
     with metric graduates and an a360 program) times the mapped share."""
     out = defaultdict(float)
-    maps = list(ProgramMapping.objects.filter(profession__isnull=False))
+    maps = list(ProgramMapping.objects.all())
     if not maps:
         return out
     grads = defaultdict(list)
@@ -334,14 +334,29 @@ def _graduate_inflows(settings_):
         grads[f.a360_program].append(f)
     shares = {(f.study_field_id, f.level_id, f.profession_id): f.value for f in Finding.objects.filter(
         metric__key="field_to_occupation_share", status=Finding.ACCEPTED)}
+    own = {(m.a360_program, m.profession_id) for m in maps if m.profession_id}
+    lag = settings_.graduate_lag_years
     for m in maps:
+        if m.profession_id is None:
+            # IN-11.1: a program mapped only to its field spreads over the field's matrix, at its level or,
+            # where the matrix has no level, at any; a profession the program is mapped to itself wins
+            for (field, lvl, prof), share in shares.items():
+                if field != m.study_field_id or prof is None or (m.a360_program, prof) in own:
+                    continue
+                if lvl is not None and lvl != m.level_id:
+                    continue
+                if lvl is None and (field, m.level_id, prof) in shares:
+                    continue
+                for f in grads.get(m.a360_program, []):
+                    out[(prof, m.level_id, (f.year_from or 0) + lag)] += f.value * share
+            continue
         share = m.share_entering
         if share is None:
             share = shares.get((m.study_field_id, m.level_id, m.profession_id))
         if share is None:
             continue
         for f in grads.get(m.a360_program, []):
-            out[(m.profession_id, m.level_id, (f.year_from or 0) + settings_.graduate_lag_years)] += f.value * share
+            out[(m.profession_id, m.level_id, (f.year_from or 0) + lag)] += f.value * share
     return out
 
 

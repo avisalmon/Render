@@ -40,7 +40,7 @@ SAMPLE_HOURS = 3
 
 
 def load_config(state_dir: Path = STATE_DIR) -> dict:
-    cfg = {"base": "https://babook.co.il", "harvest_folder": DEFAULT_FOLDER, "plan_week": PLAN_WEEK,
+    cfg = {"base": "https://babook.co.il", "a360_pull": True, "harvest_folder": DEFAULT_FOLDER, "plan_week": PLAN_WEEK,
            "time_limit": runner_mod.TIME_LIMIT_S, "max_turns": runner_mod.MAX_TURNS, "token": ""}
     f = state_dir / "config.json"
     if f.exists():
@@ -146,6 +146,8 @@ def tick(cfg, client, state: State, clock=_utcnow, records_fn=read_records, run_
     except Offline as exc:
         state.log(f"offline: {exc}", now)
         return {"state": "offline", "reason": str(exc)}
+    if cfg.get("a360_pull"):
+        pull_a360(cfg, client, state, now)
     stale = timedelta(seconds=int(cfg["time_limit"])) + timedelta(minutes=10)
     estimate = int(state.estimate() or cfg.get("estimate") or 200_000)
     d = decide(now, records, folders, budgets, estimate, running=state.running(now, stale),
@@ -211,6 +213,37 @@ def tick(cfg, client, state: State, clock=_utcnow, records_fn=read_records, run_
                 "parked": bool(fin.get("parked"))}
     finally:
         hold.unlink(missing_ok=True)
+
+
+A360_EVERY = timedelta(hours=24)
+
+
+def _read_public(url, timeout=60):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "industry-harvester"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def pull_a360(cfg, client, state, now, read=_read_public):
+    """IN-11.1: once a day, read Academia360's public routes and post them to
+    industry, which lands them. No model and no tokens, so it runs whatever
+    the supervisor decides; a failure is logged and waits for tomorrow."""
+    last = state._data().get("a360_at")
+    if last and now - datetime.fromisoformat(last) < A360_EVERY:
+        return None
+    try:
+        plan = client.get("harvest/a360/") or {}
+        base = cfg["base"].rstrip("/") + "/academia360/api/"
+        payload = {r: read(f"{base}{r}/?format=json") for r in plan.get("routes", [])}
+        res = client.post("harvest/a360/", payload)
+    except (Offline, OSError, ValueError) as exc:
+        state.log(f"academia360 pull failed: {exc}", now)
+        res = None
+    state._set(a360_at=now.isoformat())
+    if res is not None:
+        state.log(f"academia360 pull: {res}", now)
+    return res
 
 
 QUESTION_TIME_S = 600   # a question is answered from the context the site sent; no long research
