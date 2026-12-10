@@ -28,7 +28,7 @@ because tasks were grouped by subject while the queue is ordered by metric,
 so each task held one cell. Fixed: a row's "not found" is an honest gap
 (all rows not found = a not-found batch); a task takes one metric across
 several professions; the question names every subject; the agent's guide
-says to look for one table that answers them all.
+says to look for one table that answers them all. Re-landing that batch showed a third gap: nothing refreshed a cell after its answer landed, so the same cells stayed first in the queue; the land door now refreshes the task's cells.
 
 **Why the process let it.** The agent's guide and the landing gate were
 tested apart: the tests fed the gate batches written by hand, never a batch

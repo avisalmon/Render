@@ -376,3 +376,15 @@ def test_a_dead_hold_does_not_block_for_ever(tmp_path):
     assert state.running(NIGHT, timedelta(minutes=40)) == 0
     state.hold(6, NIGHT - timedelta(minutes=10))
     assert state.running(NIGHT, timedelta(minutes=40)) == 1
+
+
+def test_an_answered_cell_leaves_the_queue_at_once(w, client):
+    """PM-136: a not-found answer through the land door takes its cells out of next/ without a refresh."""
+    ids = [c.pk for c in Cell.objects.filter(wave=w["wave"], metric=w["emp"]).order_by("pk")]
+    task = api(client, "post", "harvest/claim/", {"cells": ids, "minutes": 40}).json()["task"]
+    body = {"task": task, "note": "the source does not publish it", "sources": [],
+            "findings": [{"metric": "employed_count", "subject": {"profession": c}, "value": None,
+                          "year_from": 2022, "not_found": True} for c in ("2511", "2512")]}
+    assert api(client, "post", "land/", body).json()["status"] == "not_found"
+    assert {c.state for c in Cell.objects.filter(pk__in=ids)} == {Cell.NOT_FOUND}
+    assert set(ids).isdisjoint({c.pk for c in harvest.next_cells(50)})
