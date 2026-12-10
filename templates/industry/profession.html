@@ -9,6 +9,7 @@
       <h1>{{ prof.name_he|default:prof.name_en }}</h1>
       <p class="mute" style="margin:0 0 10px">ISCO-08 {{ prof.code }}{% if prof.licensed %} · מקצוע ברישוי{% if prof.regulator %} ({{ prof.regulator }}){% endif %}{% endif %}</p>
       {% include "industry/_years.html" %}
+  <p style="margin:8px 0 0"><a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=csv" download>הורדה לאקסל</a></p>
       <div class="cells" style="grid-template-columns:repeat(2,minmax(0,1fr))">
         <div class="cell"><small>ביקוש ב־{{ year }}</small><strong>{% if at %}{{ at.demand|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>
         <div class="cell"><small>היצע ב־{{ year }}</small><strong>{% if at %}{{ at.supply|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>

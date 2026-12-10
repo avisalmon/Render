@@ -275,7 +275,11 @@ def professions(request, code=None):
             "lead": "כל המקצועות לפי הסיווג הבינלאומי (ISCO-08). כל חלקה בגודל מספר העובדים בה כשהוא ידוע. "
                     "צבוע: מה שכבר ידוע."})
     prof = get_object_or_404(Profession, code=code)
-    return render(request, "industry/profession.html", pages.profession_page(prof, request.user, _year(request)))
+    data = pages.profession_page(prof, request.user, _year(request))
+    if request.GET.get("format") == "csv":
+        from . import exports
+        return exports.profession(data)
+    return render(request, "industry/profession.html", data)
 
 
 @members_only
@@ -288,8 +292,12 @@ def gaps(request):
     scen = None
     if request.GET.get("scenario", "").isdigit():
         scen = pages.scenarios_for(request.user).filter(pk=int(request.GET["scenario"])).first()
-    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen)
-    data["chart"] = {"shortages": data["shortages"], "surpluses": data["surpluses"]}
+    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen,
+                         limit=10_000 if request.GET.get("format") == "csv" else 25)
+    if request.GET.get("format") == "csv":
+        from . import exports
+        return exports.gaps(data)
+    data["chart"] = {"shortages": data["shortages"][:25], "surpluses": data["surpluses"][:25]}
     return render(request, "industry/gaps.html", data)
 
 
@@ -297,6 +305,9 @@ def gaps(request):
 def ai(request):
     from . import pages
     data = pages.ai_page(request.user, _year(request))
+    if request.GET.get("format") == "csv":
+        from . import exports
+        return exports.ai(data)
     data["chart"] = {"points": data["points"], "bar": data["bar"]}
     return render(request, "industry/ai.html", data)
 
