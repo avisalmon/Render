@@ -140,3 +140,35 @@ def notify(edition, scen, year, link):
         send_mail(f"מפת הצרכים של המשק: {edition.name}", "\n".join(lines), settings.DEFAULT_FROM_EMAIL,
                   [user.email], fail_silently=True)
     return len(per_user)
+
+
+def accuracy(edition, scen, user=None):
+    """IN-10.2: the edition's forecast set against what the statistics later
+    showed. An observation is an accepted employed_count finding for a year
+    the edition forecast, recorded after the edition's run; it is set
+    against the forecast workforce (heads) of that profession and year."""
+    from .models import SupplyResult
+    run = edition.run
+    obs = {}
+    for f in (Finding.objects.filter(metric__key="employed_count", status=Finding.ACCEPTED,
+                                     created_at__gt=run.started_at, profession__isnull=False,
+                                     year_from__gte=run.year_from, year_from__lte=run.year_to)
+              .select_related("profession").order_by("created_at")):
+        obs[(f.profession_id, f.year_from)] = f  # the newest observation wins
+    if not obs:
+        return {"rows": [], "mean_error": None}
+    heads = {}
+    for pid, y, h in (SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None,
+                                                  profession_id__in={p for p, _ in obs})
+                      .values_list("profession", "year").annotate(h=Sum("heads"))):
+        heads[(pid, y)] = h
+    rows = []
+    for (pid, y), f in obs.items():
+        if (pid, y) not in heads or not f.value:
+            continue
+        err = (heads[(pid, y)] - f.value) / f.value
+        rows.append({"code": f.profession.code, "name": f.profession.name_he or f.profession.name_en, "year": y,
+                     "forecast": round(heads[(pid, y)]), "observed": round(f.value), "error": round(100 * err, 1)})
+    rows.sort(key=lambda r: -abs(r["error"]))
+    mean = round(sum(abs(r["error"]) for r in rows) / len(rows), 1) if rows else None
+    return {"rows": rows, "mean_error": mean}

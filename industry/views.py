@@ -533,8 +533,9 @@ def edition_page(request, pk):
     ed = get_object_or_404(Edition.objects.select_related("run"), pk=pk)
     prev, scen, year = E.previous(ed), pages.baseline(), _year(request)
     moves = E.compare(prev.run, ed.run, scen, year) if prev and scen else []
+    acc = E.accuracy(ed, scen) if scen else {"rows": [], "mean_error": None}
     return render(request, "industry/edition.html", {"ed": ed, "prev": prev, "moves": moves, "year": year,
-                                                     "years": pages.YEARS})
+                                                     "years": pages.YEARS, "accuracy": acc})
 
 
 @members_only
