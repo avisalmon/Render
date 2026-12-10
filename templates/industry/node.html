@@ -6,7 +6,8 @@
   <div class="crumbs"><a href="/industry/economy/">מפת המשק</a>{% for a in trail %} · <a href="/industry/economy/{{ a.code }}/">{{ a.name_he|default:a.name_en }}</a>{% endfor %}</div>
   <h1>{{ node.name_he|default:node.name_en }}</h1>
   <p class="mute" style="margin:0 0 10px">{{ node.code }}{% if node.description %} · {{ node.description }}{% endif %}</p>
-  <p style="margin:0 0 10px"><a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=pdf" download>דוח להדפסה (PDF)</a></p>
+  <p style="margin:0 0 10px"><a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=pdf" download>דוח להדפסה (PDF)</a>
+    {% include "industry/_follow.html" with kind="node" code=node.code %}</p>
   {% include "industry/_years.html" %}
   <div class="cells">
     <div class="cell"><small>ביקוש ב־{{ year }}, שנות אדם</small><strong>{% if demand_total %}{{ demand_total|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>

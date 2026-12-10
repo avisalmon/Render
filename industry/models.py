@@ -877,3 +877,36 @@ class ManagedProgram(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Edition(models.Model):
+    """IN-10.1: a computation frozen at a chosen moment, to compare with the
+    next one and to cite in reports."""
+
+    run = models.OneToOneField(ComputeRun, on_delete=models.PROTECT, related_name="edition")
+    name = models.CharField(max_length=120)
+    note = models.TextField(blank=True)
+    made_at = models.DateTimeField(auto_now_add=True)
+    made_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="+")
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return self.name
+
+
+class Follow(models.Model):
+    """IN-10.1: a member follows a profession, a sector or an institution and
+    is mailed when a new edition moves it."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="industry_follows")
+    profession = models.ForeignKey(Profession, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    node = models.ForeignKey(EconomyNode, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    a360_institution = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "profession", "node", "a360_institution"],
+                                               name="one_follow_per_subject")]

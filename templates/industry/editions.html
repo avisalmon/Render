@@ -1,0 +1,18 @@
+{% extends "industry/base.html" %}
+{% block title %}מהדורות{% endblock %}
+{% block content %}
+<section class="sheet">
+  <h1>מהדורות</h1>
+  <p class="mute" style="margin:0">חישוב שהוקפא ברגע שנבחר, כדי להשוות למהדורה הבאה ולצטט בדוחות. בכל מהדורה: כל פער שזז מאז הקודמת, ולמה.
+    מי שעוקב אחרי מקצוע, ענף או מוסד מקבל מייל כשמהדורה חדשה מזיזה אותו.</p>
+  {% if can_freeze %}<form class="budget" method="post" action="/industry/editions/freeze/" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">{% csrf_token %}
+    <label>שם המהדורה<input name="name" required placeholder="רבעון 1, 2027"></label>
+    <label style="flex:1;min-width:200px">הערה<input name="note"></label>
+    <button class="ind-btn" type="submit">להקפיא את החישוב האחרון</button></form>
+  {% elif is_admin and run %}<p class="mute" style="margin:10px 0 0">החישוב האחרון כבר הוקפא. המהדורה הבאה אחרי החישוב הבא.</p>{% endif %}
+</section>
+<section class="sheet">
+  {% for e in editions %}<div class="row"><span><a href="/industry/editions/{{ e.pk }}/">{{ e.name }}</a>{% if e.note %} <small class="mute">· {{ e.note }}</small>{% endif %}</span><b>{{ e.made_at|date:"d.m.Y" }}</b></div>
+  {% empty %}<p class="empty">עוד לא הוקפאה מהדורה.</p>{% endfor %}
+</section>
+{% endblock %}
