@@ -33,8 +33,8 @@
 
 <section class="sheet">
   <h2>תוכניות שנלקחו</h2>
-  {% for m in managed %}<div class="row"><span><a href="/industry/programs/{{ m.pk }}/">{{ m.name }}</a> <small class="mute">· {{ m.profession.name_he|default:m.profession.name_en }}{% if m.owner %} · {{ m.owner }}{% endif %}</small></span>
-    <b>{{ m.target_per_year|num }} בשנה מ־{{ m.year_from }} · {{ m.get_status_display }}</b></div>
+  {% for m, st in managed %}<div class="row"><span><a href="/industry/programs/{{ m.pk }}/">{{ m.name }}</a> <small class="mute">· {{ m.profession.name_he|default:m.profession.name_en }}{% if m.owner %} · {{ m.owner }}{% endif %}</small></span>
+    <b>{{ m.target_per_year|num }} בשנה מ־{{ m.year_from }} · {{ m.get_status_display }}{% if st.state == "behind" %} · <span style="color:var(--mag)">בפיגור: {{ st.pct }}% ב־{{ st.year }}</span>{% elif st.state == "on_track" %} · <span style="color:var(--known)">בדרך: {{ st.pct }}% ב־{{ st.year }}</span>{% endif %}</b></div>
   {% empty %}<p class="empty">עוד לא נלקחה תוכנית.</p>{% endfor %}
 </section>
 {% endblock %}

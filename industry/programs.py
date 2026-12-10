@@ -159,3 +159,18 @@ def plan_by_profession(year, profession_ids=None):
     for mp in qs:
         out[mp.profession_id] += contribution(mp, year)
     return out
+
+
+BEHIND = 0.8  # a year's graduates under this share of the target is behind
+
+
+def standing(mp):
+    """How a program is doing against its target, from its Academia360
+    graduates: 'waiting' (no count yet), 'on_track' or 'behind' (the newest
+    counted year under BEHIND of the target), with that year and share."""
+    acts = actuals(mp)
+    if not acts:
+        return {"state": "waiting", "year": None, "pct": None}
+    year, value = acts[-1]
+    pct = round(100 * value / mp.target_per_year) if mp.target_per_year else None
+    return {"state": "behind" if value < BEHIND * mp.target_per_year else "on_track", "year": year, "pct": pct}

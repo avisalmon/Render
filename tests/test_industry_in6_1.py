@@ -148,3 +148,19 @@ def test_programs_reach_the_gap_map_and_the_pages(client, w):
     assert "הנדסה אזרחית בצפון" in client.get("/industry/institutions/1/").content.decode()
     ManagedProgram.objects.update(status="proposed")
     assert "עם התוכניות" not in client.get("/industry/gaps/?year=2035").content.decode()
+
+
+def test_a_program_behind_its_target_says_so(client, w):
+    """IN-6.3: the newest counted year under 80% of the target is behind."""
+    mp = ManagedProgram.objects.create(profession=w["civ"], name="מסלול", target_per_year=250, year_from=2025,
+                                       status="running", a360_program="10")
+    assert P.standing(mp) == {"state": "on_track", "year": 2025, "pct": 120}
+    Finding.objects.create(metric=w["grads"], a360_program="10", value=150, year_from=2026, source=w["src"],
+                           status=Finding.ACCEPTED)
+    assert P.standing(mp) == {"state": "behind", "year": 2026, "pct": 60}
+    client.force_login(w["reader"])
+    assert "בפיגור: 60% ב־2026" in client.get("/industry/programs/").content.decode()
+    assert "בפיגור: ב־2026 סיימו 60% מהיעד" in client.get(f"/industry/programs/{mp.pk}/").content.decode()
+    mp.a360_program = ""
+    mp.save()
+    assert P.standing(mp)["state"] == "waiting"

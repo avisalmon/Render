@@ -414,7 +414,8 @@ def programs(request):
         "rows": rows if show_all else rows[:25], "total": len(rows), "show_all": show_all, "target": P.TARGET_YEAR, "start": start, "first_entry": first_entry, "cohorts": cohorts,
         "degree_years": P.DEGREE_YEARS, "run": run, "is_admin": access.is_admin(request.user),
         "nobody": sum(1 for r in rows if r["state"] == "nobody"),
-        "managed": ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")})
+        "managed": [(m, P.standing(m)) for m in
+                    ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")]})
 
 
 @admin_only
@@ -459,10 +460,10 @@ def program_page(request, pk):
             mp.save()
             changelog.record(mp, "update", request.user, before=before)
             return redirect("industry:program", pk=mp.pk)
-    acts = [{"year": y, "graduates": round(v), "pct": round(100 * v / mp.target_per_year)}
-            for y, v in P.actuals(mp)]
+    acts = [{"year": y, "graduates": round(v), "pct": round(100 * v / mp.target_per_year),
+             "behind": v < P.BEHIND * mp.target_per_year} for y, v in P.actuals(mp)]
     return render(request, "industry/program.html", {
-        "mp": mp, "rec": mp.recommendation, "actuals": acts, "error": error, "statuses": ManagedProgram.STATUSES,
+        "mp": mp, "rec": mp.recommendation, "actuals": acts, "error": error, "standing": P.standing(mp), "statuses": ManagedProgram.STATUSES,
         "is_admin": access.is_admin(request.user), "institutions": A360Institution.objects.all(),
         "inst": A360Institution.objects.filter(a360_id=mp.a360_institution).first() if mp.a360_institution else None})
 
