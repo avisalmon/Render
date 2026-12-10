@@ -36,6 +36,11 @@
   </div>
 </section>
 
+{% if managed %}<section class="sheet">
+  <h2>תוכניות שנלקחו כאן מול פערים</h2>
+  {% for m in managed %}<div class="row"><span><a href="/industry/programs/{{ m.pk }}/">{{ m.name }}</a> <small class="mute">· {{ m.profession.name_he|default:m.profession.name_en }}</small></span><b>{{ m.target_per_year|num }} בשנה · {{ m.get_status_display }}</b></div>{% endfor %}
+</section>{% endif %}
+
 <section class="sheet">
   <h2>התוכניות לפי תחום</h2>
   {% for f in fields %}

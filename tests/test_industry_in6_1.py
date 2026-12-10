@@ -128,3 +128,23 @@ def test_the_page_refreshes_on_a_new_run_and_dismissing(client, w):
     assert client.get("/industry/programs/").status_code == 200
     client.logout()
     assert client.get("/industry/programs/").status_code == 403
+
+
+def test_programs_reach_the_gap_map_and_the_pages(client, w):
+    """IN-6.2: an active program's cohorts lower the gap shown, and the
+    profession and institution pages list it."""
+    lag_entry = 2027 + P.DEGREE_YEARS + 1  # 2031
+    mp = ManagedProgram.objects.create(profession=w["civ"], name="הנדסה אזרחית בצפון", target_per_year=200,
+                                       year_from=2027, status="running", a360_institution="1")
+    assert P.contribution(mp, 2035) == 200 * (2035 - lag_entry + 1)
+    assert P.contribution(mp, 2030) == 0
+    mp.year_to = 2028
+    assert P.contribution(mp, 2035) == 400  # two cohorts
+    mp.save()
+    client.force_login(w["reader"])
+    page = client.get("/industry/gaps/?year=2035").content.decode()
+    assert "עם התוכניות: 2,600" in page
+    assert "הנדסה אזרחית בצפון" in client.get("/industry/professions/2142/?year=2035").content.decode()
+    assert "הנדסה אזרחית בצפון" in client.get("/industry/institutions/1/").content.decode()
+    ManagedProgram.objects.update(status="proposed")
+    assert "עם התוכניות" not in client.get("/industry/gaps/?year=2035").content.decode()

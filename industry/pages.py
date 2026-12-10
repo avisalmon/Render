@@ -204,7 +204,15 @@ def profession_page(prof, user, year):
         "flags": Flag.objects.filter(status="open", profession_id__in=under).order_by("kind")[:20],
         "cells": Cell.objects.filter(profession=prof).select_related("metric", "wave"),
         "run": run, "metrics": MetricKind.objects.count(),
+        "managed": _managed_for(prof, year),
     }
+
+
+def _managed_for(prof, year):
+    from .models import ManagedProgram
+    from .programs import contribution
+    return [{"mp": m, "by_year": round(contribution(m, year)), "active": m.status in ManagedProgram.ACTIVE}
+            for m in ManagedProgram.objects.filter(profession=prof)]
 
 
 # ---------------------------------------------------------------- IN-4
@@ -264,6 +272,8 @@ def gap_map(user, year, scope=None, scenario=None, limit=25):
         fields[pid].add(name)
     flags = Counter(Flag.objects.filter(status="open", profession_id__in=pids).values_list("profession_id",
                                                                                            flat=True))
+    from .programs import plan_by_profession
+    plan = plan_by_profession(year, pids)
     items = []
     for pid, r in rows.items():
         c = cov.get(pid)
@@ -275,6 +285,8 @@ def gap_map(user, year, scope=None, scenario=None, limit=25):
             "growth": round(r["demand"] - d_first[pid]) if pid in d_first else None,
             "retirement": round(retire[pid]), "ai": round(ai[pid]),
             "fields": sorted(f for f in fields[pid] if f),
+            "plan": round(plan[pid]) if plan.get(pid) else None,
+            "with_plan": round(r["gap"] - plan[pid]) if plan.get(pid) else None,
         })
     out["shortages"] = sorted([i for i in items if i["gap"] > 0], key=lambda i: -i["gap"])[:limit]
     out["surpluses"] = sorted([i for i in items if i["gap"] < 0], key=lambda i: i["gap"])[:limit]
@@ -379,7 +391,7 @@ def institution_page(inst, user, year):
     field with their graduates, the professions those fields lead to with
     the gap in each, the shortages it feeds, the AI skill levels its
     graduates will need, and its region's gaps."""
-    from .models import AiSkillNeed, ProgramMapping
+    from .models import AiSkillNeed, ManagedProgram, ProgramMapping
     run, scen = latest_run(), baseline()
     grads = _graduates_by_program()
     maps = list(ProgramMapping.objects.filter(a360_institution=inst.a360_id, profession=None)
@@ -445,4 +457,5 @@ def institution_page(inst, user, year):
             "graduates": sum(r["graduates"] or 0 for r in field_rows) or None,
             "professions": professions[:30], "shortages": shortages[:15], "ai": ai_rows,
             "region_gaps": region_gaps, "run": run,
+            "managed": list(ManagedProgram.objects.filter(a360_institution=inst.a360_id).select_related("profession")),
             "evidence": evidence(user, a360_institution=inst.a360_id)}

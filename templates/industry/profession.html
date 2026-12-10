@@ -47,6 +47,8 @@
     <h2>מי צריך אותו, {{ year }}</h2>
     {% for s in sectors %}<div class="row"><span><a href="/industry/economy/{{ s.node__code }}/">{{ s.node__name_he|default:s.node__name_en }}</a></span><b>{{ s.py|num }}</b></div>
     {% empty %}<p class="empty">עוד אין מודל ביקוש שמחשב אותו.</p>{% endfor %}
+    {% if managed %}<h2 style="margin-top:18px">תוכניות מול הפער</h2>
+    {% for m in managed %}<div class="row"><span><a href="/industry/programs/{{ m.mp.pk }}/">{{ m.mp.name }}</a> <small class="mute">· {{ m.mp.get_status_display }}</small></span><b>{% if m.active %}{{ m.by_year|num }} עד {{ year }}{% else %}{{ m.mp.target_per_year|num }} בשנה, עוד לא פעילה{% endif %}</b></div>{% endfor %}{% endif %}
     <h2 style="margin-top:18px">מה מכשיר אליו</h2>
     {% for m in programs %}<div class="row"><span>{{ m.program_name|default:m.a360_program }}</span><b>{{ m.study_field.name_he }}</b></div>
     {% empty %}<p class="empty">עוד לא מופה תחום לימוד למקצוע הזה (גל 3).</p>{% endfor %}
