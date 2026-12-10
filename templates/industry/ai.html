@@ -6,6 +6,7 @@
   <h1>המשק מול הבינה המלאכותית</h1>
   <p class="mute" style="margin:0 0 10px">כל נקודה היא מקצוע: ימינה, חשוף יותר; למעלה, יותר עובדים. מגנטה: הבינה המלאכותית מקטינה את הביקוש לו; ירוק: מגדילה; עיגול ריק: עוד אין הערכה של ההשפעה. הקו המקווקו: סף החשיפה הגבוהה ({{ bar|num }}).</p>
   {% include "industry/_years.html" %}
+  {% if scopes %}<form method="get" style="margin:8px 0 0;display:inline-block"><input type="hidden" name="year" value="{{ year }}"><label class="mute" style="font-size:13px">ענף <select name="scope" onchange="this.form.submit()" style="font:inherit;padding:5px 8px;border:1px solid var(--brown);background:var(--land);color:var(--ink)"><option value="">המשק כולו</option>{% for n in scopes %}<option value="{{ n.code }}"{% if scope and n.pk == scope.pk %} selected{% endif %}>{{ n.code }} {{ n.name_he|default:n.name_en }}</option>{% endfor %}</select></label><noscript><button class="ind-btn ind-btn-quiet" type="submit">הצגה</button></noscript></form>{% endif %}
   <p style="margin:8px 0 0"><a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=csv" download>הורדה לאקסל</a></p>
   <div class="cells">
     <div class="cell"><small>מקצועות עם מדד חשיפה</small><strong>{{ points|length }}</strong></div>
@@ -28,7 +29,7 @@
   <div class="sheet">
     <h2>כמה אנשים צריכים כל רמה, {{ year }}</h2>
     <p class="mute" style="margin:0 0 6px">לפי דרישות המיומנות של כל מקצוע ומספר העובדים בו. מכאן גודל ההכשרה.</p>
-    {% for s in skills %}<div class="row"><span>רמה {{ s.level }}: {{ s.name }}</span><b>{% if s.people %}{{ s.people|num }}{% else %}<span class="mute" style="font-weight:400">עוד לא ידוע</span>{% endif %}</b></div>{% endfor %}
+    {% for s in skills %}<div class="row"><span>רמה {{ s.level }}: {{ s.name }}{% if s.people and s.entrants is not None %}<br><small class="mute">מזה להסבה ולהשתלמות: {{ s.retrain|num }} · נכנסים חדשים בשנה: {{ s.entrants|num }}</small>{% endif %}</span><b>{% if s.people %}{{ s.people|num }}{% else %}<span class="mute" style="font-weight:400">עוד לא ידוע</span>{% endif %}</b></div>{% endfor %}
     <h2 style="margin-top:18px">חשופים מאוד, בלי הערכת השפעה</h2>
     <p class="mute" style="margin:0 0 6px">כאן התחזית עוד מניחה את מספר העובדים של היום.</p>
     {% for p in missing|slice:":20" %}<div class="row"><span><a href="/industry/professions/{{ p.code }}/">{{ p.name }}</a></span><b>{{ p.exposure|num }}</b></div>

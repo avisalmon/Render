@@ -19,6 +19,7 @@
   <form class="filters" method="get">
     <label>שנה<select name="year" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
     <label>היקף<select name="scope" onchange="this.form.submit()"><option value="">המשק כולו</option>{% for n in scopes %}<option value="{{ n.code }}" {% if scope and n.pk == scope.pk %}selected{% endif %}>{{ n.code }} {{ n.name_he|default:n.name_en }}</option>{% endfor %}</select></label>
+    {% if levels|length > 1 %}<label>רמה<select name="level" onchange="this.form.submit()"><option value="">כל הרמות</option>{% for lv in levels %}<option value="{{ lv.key }}" {% if level and lv.pk == level.pk %}selected{% endif %}>{{ lv.name_he }}</option>{% endfor %}</select></label>{% endif %}
     {% if scenarios|length > 1 %}<label>תרחיש<select name="scenario" onchange="this.form.submit()">{% for s in scenarios %}<option value="{{ s.pk }}" {% if scenario and s.pk == scenario.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>{% endif %}
     <noscript><button class="ind-btn ind-btn-quiet" type="submit">הצגה</button></noscript>
     {% if total %}<a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=csv" download>הורדה לאקסל</a>{% endif %}

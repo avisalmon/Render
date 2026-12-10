@@ -2014,3 +2014,11 @@ computation skipped; it would have landed hundreds of rows and moved no
 number. *Rule:* when an import feeds an existing calculation, read the
 consuming code and add one test where the import's own output changes the
 calculation's result.
+
+### 112. Rows with a year are added up one year at a time
+
+industry's AI dashboard summed a per-year skill-need table over every year
+up to the chosen one, so a profession researched twice counted twice; the
+test had one year per profession. *Rule:* reduce rows that carry a year to
+one year per subject before adding them up, and give the test two years
+for one subject.

@@ -308,7 +308,9 @@ def gaps(request):
     scen = None
     if request.GET.get("scenario", "").isdigit():
         scen = pages.scenarios_for(request.user).filter(pk=int(request.GET["scenario"])).first()
-    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen,
+    from .models import Level
+    level = Level.objects.filter(key=request.GET.get("level") or "").first()
+    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen, level=level,
                          limit=10_000 if request.GET.get("format") == "csv" else 25)
     if request.GET.get("format") == "csv":
         from . import exports
@@ -320,7 +322,9 @@ def gaps(request):
 @members_only
 def ai(request):
     from . import pages
-    data = pages.ai_page(request.user, _year(request))
+    from .models import EconomyNode
+    scope = EconomyNode.objects.filter(code=request.GET.get("scope") or "").first()
+    data = pages.ai_page(request.user, _year(request), scope=scope)
     if request.GET.get("format") == "csv":
         from . import exports
         return exports.ai(data)
@@ -370,7 +374,15 @@ def institutions(request, a360_id=None):
     if a360_id is None:
         return render(request, "industry/institutions.html", {"groups": pages.institutions()})
     inst = get_object_or_404(A360Institution, a360_id=a360_id)
-    return render(request, "industry/institution.html", pages.institution_page(inst, request.user, _year(request)))
+    data = pages.institution_page(inst, request.user, _year(request))
+    if request.GET.get("format") == "pdf":
+        from django.http import HttpResponse
+
+        from . import report_pdf
+        resp = HttpResponse(report_pdf.institution(data), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="industry-institution-{inst.a360_id}-{data["year"]}.pdf"'
+        return resp
+    return render(request, "industry/institution.html", data)
 
 
 # ---------------------------------------------------------------- IN-6

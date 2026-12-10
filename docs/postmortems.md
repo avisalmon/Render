@@ -17,6 +17,25 @@ Newest first.
 
 ---
 
+## PM-135 · 2026-12-10 · industry IN-7.1: AI skill needs summed over the years
+
+**What happened.** The AI dashboard (live since IN-7.1) counted people per
+AI skill level by adding every `AiSkillNeed` row up to the chosen year, so
+a profession researched for 2028 and 2030 counted twice. Found while
+building IN-7.2, after the same mistake had been avoided by hand on the
+institution page an hour earlier. Fixed: one need per profession and level,
+the year closest to the chosen one; a test with two years for one
+profession.
+
+**Why the process let it.** The IN-7.1 fixture had one year per profession,
+so the sum and the right answer agreed.
+
+**Rule.** Rows that carry a year are reduced to one year per subject before
+they are added up, and the test gives one subject two years (mistake 112).
+
+Here: docs/building_an_app.md mistake 112; tests/test_industry_in7_2.py
+BKM: FullStackBKM mistake 133 (c335f04)
+
 ## PM-134 · 2026-12-10 · industry IN-11.1: an import whose data the computation skipped
 
 **What happened.** The Academia360 pull maps each study program to its
