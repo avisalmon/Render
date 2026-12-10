@@ -112,3 +112,13 @@ def test_readers_cannot_freeze(client, w):
     client.logout()
     assert client.get("/industry/editions/").status_code == 403
     assert client.post("/industry/follow/", {"kind": "profession", "code": "2142"}).status_code == 403
+
+
+def test_outputs_carry_their_edition(client, w):
+    """Spec 5.10: every output with its edition once editions exist."""
+    import csv
+    import io
+    Edition.objects.create(run=w["new"], name="רבעון 1, 2027")
+    client.force_login(w["reader"])
+    body = client.get("/industry/gaps/?year=2030&format=csv").content.decode("utf-8").lstrip("﻿")
+    assert ["מהדורה", "רבעון 1, 2027"] in list(csv.reader(io.StringIO(body)))

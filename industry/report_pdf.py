@@ -197,6 +197,12 @@ class _Sheet:
         c.setFillColorRGB(*INK)
 
 
+def _edition(run):
+    from .exports import edition_of
+    ed = edition_of(run)
+    return f" · מהדורה: {ed.name}" if ed else ""
+
+
 def _nice(x):
     """A round step for the chart's axis: 1, 2 or 5 times a power of ten."""
     import math
@@ -235,7 +241,7 @@ def sector(data, gaps):
     trail = " / ".join(a.name_he or a.name_en or a.code for a in data["trail"])
     s.text(f"קוד {node.code}" + (f" · {trail}" if trail else ""), size=10, color=MUTE, after=0)
     computed = run.started_at.strftime("%d.%m.%Y") if run else "עוד לא חושב"
-    s.text(f"הופק {timezone.localtime().strftime('%d.%m.%Y')} · חישוב {computed} · תרחיש הבסיס",
+    s.text(f"הופק {timezone.localtime().strftime('%d.%m.%Y')} · חישוב {computed}{_edition(run)} · תרחיש הבסיס",
            size=9, color=MUTE, after=6)
 
     s.heading(f"בשנת {year}")
@@ -355,7 +361,7 @@ def profession(data):
     s.text(f"קוד {prof.code}" + (f" · {trail}" if trail else ""), size=10, color=MUTE, after=0)
     made = timezone.localtime().strftime("%d.%m.%Y")
     computed = run.started_at.strftime("%d.%m.%Y") if run else "עוד לא חושב"
-    s.text(f"הופק {made} · חישוב {computed} · תרחיש הבסיס", size=9, color=MUTE, after=6)
+    s.text(f"הופק {made} · חישוב {computed}{_edition(run)} · תרחיש הבסיס", size=9, color=MUTE, after=6)
 
     s.heading(f"בשנת {year}")
     if at:
