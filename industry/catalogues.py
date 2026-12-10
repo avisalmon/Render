@@ -59,3 +59,24 @@ POPULATION_GROUPS = [
     ("career_changers", "מסבי קריירה", "Career changers"),
     ("tech_veterans", "משוחררי יחידות טכנולוגיות", "Veterans of technological units"),
 ]
+
+# The harvest plan (spec 3.4): wide first, then deep. Created once by name;
+# the first wave starts running, each later one starts when the one before it
+# meets its exit share (harvest.refresh). Wave 1 asks at ISCO minor groups
+# (three digits, 130 groups) and goes deeper where the sources allow.
+WAVES = [
+    dict(order=1, name="גל 1: כל המשק, רדוד", subject_kind="profession", subject_depth=2, subject_root="",
+         metrics=["employed_count", "employed_age_share", "vacancies", "wage", "ai_exposure"],
+         year_from=2022, year_to=2025, exit_share=0.8,
+         goal="for every profession: how many work in it, their age, vacancies and wages, and AI exposure; "
+              "a first supply and AI map of the whole economy that shows where to dig"),
+    dict(order=2, name="גל 2: תשתיות תחבורה, לעומק", subject_kind="node", subject_depth=2, subject_root="42",
+         metrics=["employed_count", "investment_ils", "labour_key_per_billion"],
+         year_from=2024, year_to=2040, exit_share=0.8,
+         goal="civil engineering in depth: investment plans and labour keys for the first demand models, "
+              "and the first sector gap checked against the one the KPMG report published"),
+    dict(order=3, name="גל 3: אקדמיה", subject_kind="study_field", subject_depth=None, subject_root="",
+         metrics=["graduates"], year_from=2020, year_to=2025, exit_share=0.8,
+         goal="graduates by field from Academia360 and the colleges outside it, so the national gap can be "
+              "computed; licences and the field-to-occupation matrix follow per profession"),
+]

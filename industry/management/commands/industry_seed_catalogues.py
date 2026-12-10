@@ -11,7 +11,9 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from industry import catalogues as C
-from industry.models import ChangeLog, EconomyNode, Level, MetricKind, PopulationGroup, Profession, Region, StudyField
+from industry import harvest
+from industry.models import (ChangeLog, EconomyNode, Level, MetricKind, PopulationGroup, Profession, Region,
+                             StudyField, Wave)
 
 DATA = Path(__file__).resolve().parents[2] / "seed_data"
 
@@ -55,8 +57,28 @@ class Command(BaseCommand):
                 for r in _isco_rows()))
             made["economy nodes"] = self._tree(EconomyNode, (
                 (code, name, parent, {"kind": kind, "origin": EconomyNode.ISIC}) for code, name, parent, kind in _isic_rows()))
+            made["waves"] = self._waves()
+            made["cells"] = sum(harvest.generate_cells(w) for w in Wave.objects.filter(status=Wave.RUNNING))
         for k, v in made.items():
             self.stdout.write(f"{k}: {v} new")
+
+    def _waves(self):
+        """The harvest plan, once by its order (a wave renamed in the app is not
+        made again); the first wave starts running only when no wave has
+        started yet, and nothing existing is touched."""
+        have = set(Wave.objects.values_list("order", flat=True))
+        first = not Wave.objects.exclude(status=Wave.PLANNED).exists()
+        n = 0
+        for spec in C.WAVES:
+            if spec["order"] in have:
+                continue
+            spec = dict(spec)
+            metrics = MetricKind.objects.filter(key__in=spec.pop("metrics"))
+            status = Wave.RUNNING if first and spec["order"] == min(w["order"] for w in C.WAVES) else Wave.PLANNED
+            w = Wave.objects.create(status=status, **spec)
+            w.metrics.set(metrics)
+            n += 1
+        return n
 
     def _simple(self, model, key, rows):
         have = set(model.objects.values_list(key, flat=True))
