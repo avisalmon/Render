@@ -87,7 +87,7 @@ ComputeRun ──* DemandResult, SupplyResult, GapResult, Flag
 Plan ──* PlanAction ──> Profession, Level, Academia360 institution / program
 
 User ──1 Member ──* DomainScope ; AccessRequest
-Everything ──* ChangeLog ; AiUsage
+Everything ──* ChangeLog
 ```
 
 How one number climbs, using the KPMG report already in hand:
@@ -323,7 +323,6 @@ two numbers: without the plan and with it.
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **ChangeLog** | Every write to every row above: who, what, from what to what | model, row, field, old, new, by, actor_kind: `person` / `agent` / `import`, batch (when the change came from a landing), at, reason |
-| **AiUsage** | Each call to a model inside the app (classifying findings, drafting AI effects for review), so the daily cost cap can hold | at, purpose, model, tokens in and out, cost, by |
 
 ---
 

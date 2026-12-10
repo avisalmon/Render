@@ -1,0 +1,19 @@
+{% extends "industry/base.html" %}
+{% block title %}{{ root }} · לוח הקציר{% endblock %}
+{% block content %}
+<section class="sheet">
+  <div class="mute" style="font-size:14px"><a href="/industry/harvest/">לוח הקציר</a> · {% if kind == "profession" %}עץ המקצועות{% else %}ענפי המשק{% endif %}</div>
+  <h1>{{ root.code }} {{ root.name_he|default:root.name_en }}</h1>
+  <p class="mute" style="margin:0 0 10px">כל התאים שהקציר צריך מתחת לענף הזה, ומה ידוע על כל אחד.</p>
+  <div style="overflow-x:auto"><table class="ind-table">
+    <thead><tr><th>קוד</th><th>{% if kind == "profession" %}מקצוע{% else %}ענף{% endif %}</th><th>מדד</th><th>גל</th><th>מצב</th><th>שנה אחרונה</th><th>דרגה</th></tr></thead>
+    <tbody>
+    {% for c in cells %}{% if kind == "profession" %}{% with s=c.profession %}<tr><td>{{ s.code }}</td><td>{{ s.name_he|default:s.name_en }}</td>{% endwith %}{% else %}{% with s=c.node %}<tr><td>{{ s.code }}</td><td>{{ s.name_he|default:s.name_en }}</td>{% endwith %}{% endif %}
+      <td>{{ c.metric.name_he|default:c.metric.key }}</td><td>{{ c.wave.name|default:"" }}</td>
+      <td data-state="{{ c.state }}">{% for k, v in state_he.items %}{% if k == c.state %}{{ v }}{% endif %}{% endfor %}</td>
+      <td>{{ c.newest_year|default_if_none:"" }}</td><td>{{ c.best_tier }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="mute">אף גל עוד לא הגיע לענף הזה.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

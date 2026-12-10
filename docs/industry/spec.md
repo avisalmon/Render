@@ -306,8 +306,13 @@ checks, a second reading, then landing, logged and reversible.
   feeds and the checks run as Claude Code from this project, as a
   scheduled job (the way the mail bots do), and write to the production
   app through its API with an agent token. The website does no harvesting;
-  it receives, computes the results and shows them. Inside the app a model
-  only classifies findings and drafts AI effects, under a daily cost cap.
+  it receives, computes the results and shows them.
+- **The site calls no model, ever.** (Avi, 2026-12-10: "all the agents
+  run through here, through these chats and through Claude Code here,
+  not through the site mechanism".) Classifying findings, drafting AI
+  effects and answering questions (IN-8) are tasks the PC's Claude Code
+  picks up from the site's queue, like the research tasks, inside the
+  same token supervisor. The site only stores, computes and shows.
   Feeds are plain scripts and use no tokens; only the research agents and
   the second reading do. When the PC is off or asleep the harvest simply
   waits; the dashboard shows it as silent.
@@ -541,7 +546,10 @@ Any approved member asks in plain Hebrew or English and gets a quality
 answer: built only from the app's results and findings, every number
 linked to its source, saying how sure it is, saying plainly when the data
 does not cover the question (and offering it as a research task),
-respecting the member's level, kept for review, under the cost cap.
+respecting the member's level, kept for review. The question waits in a
+queue on the site and Claude Code on the PC answers it (3.3: the site
+calls no model), so an answer takes minutes, not seconds; the asker sees
+it on the page and gets a mail when it is ready.
 
 ### 5.10 IN-9: Publishable outputs
 
