@@ -1,0 +1,1 @@
+<nav class="years" aria-label="שנה">{% for y in years %}<a href="?year={{ y }}" aria-current="{% if y == year %}true{% else %}false{% endif %}">{{ y }}</a>{% endfor %}</nav>

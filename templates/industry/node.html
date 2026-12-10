@@ -1,0 +1,45 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}{{ node.name_he|default:node.name_en }} · מפת המשק{% endblock %}
+{% block content %}
+<section class="sheet" data-node="{{ node.code }}">
+  <div class="crumbs"><a href="/industry/economy/">מפת המשק</a>{% for a in trail %} · <a href="/industry/economy/{{ a.code }}/">{{ a.name_he|default:a.name_en }}</a>{% endfor %}</div>
+  <h1>{{ node.name_he|default:node.name_en }}</h1>
+  <p class="mute" style="margin:0 0 10px">{{ node.code }}{% if node.description %} · {{ node.description }}{% endif %}</p>
+  {% include "industry/_years.html" %}
+  <div class="cells">
+    <div class="cell"><small>ביקוש ב־{{ year }}, שנות אדם</small><strong>{% if demand_total %}{{ demand_total|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>
+    <div class="cell"><small>ידוע מתחת לענף</small><strong>{% if known_pct is not None %}{{ known_pct }}%{% else %}<span class="mute" style="font-size:18px">לא נסקר</span>{% endif %}</strong>{% if cells %}<small>{{ known }} מתוך {{ cells }} תאים</small>{% endif %}</div>
+    <div class="cell"><small>דגלים פתוחים</small><strong>{{ flags }}</strong></div>
+  </div>
+</section>
+
+{% if children %}
+<section class="sheet">
+  <h2>מה יש בתוכו</h2>
+  <p class="mute" style="margin:0 0 10px">כל חלקה היא תת־ענף. הביקוש מסוכם מכל מה שמתחתיו.</p>
+  {% include "industry/_parcels.html" with parcels=children kind="node" %}
+  <table class="ind-table" style="margin-top:14px"><thead><tr><th>קוד</th><th>תת־ענף</th><th>ביקוש {{ year }}</th><th>ידוע</th></tr></thead>
+  <tbody>{% for c in children %}<tr><td>{{ c.code }}</td><td><a href="/industry/economy/{{ c.code }}/">{{ c.name }}</a></td>
+    <td>{% if c.demand %}{{ c.demand|num }}{% else %}<span class="mute">עוד לא מחושב</span>{% endif %}</td>
+    <td>{% if c.cells %}{% widthratio c.known 1 100 %}%{% else %}<span class="mute">לא נסקר</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+
+<section class="split">
+  <div class="sheet">
+    <h2>המקצועות שהוא צריך, {{ year }}</h2>
+    <p class="mute" style="margin:0 0 6px">שנות אדם לפי מודלי הביקוש הפעילים, אחרי השפעת AI.</p>
+    {% for p in professions %}<div class="row"><span><a href="/industry/professions/{{ p.profession__code }}/">{{ p.profession__name_he|default:p.profession__name_en }}</a></span><b>{{ p.py|num }}</b></div>
+    {% empty %}<p class="empty">עוד אין מודל ביקוש פעיל לענף הזה. הוא נבנה כשהקציר מגיע אליו.</p>{% endfor %}
+    <h2 style="margin-top:18px">מודלי הביקוש</h2>
+    {% for m in models %}<div class="row"><span>{{ m.name }} <span class="mute">· {{ m.get_method_display|default:m.method }} · {{ m.node.code }}</span></span><b>{{ m.status }}</b></div>
+    {% empty %}<p class="empty">אין מודל עדיין.</p>{% endfor %}
+  </div>
+  <div class="sheet">
+    <h2>מה ידוע על הענף עצמו</h2>
+    <p class="mute" style="margin:0 0 6px">הממצא המאושר האחרון לכל מדד, עם המקור שלו.</p>
+    {% include "industry/_evidence.html" %}
+  </div>
+</section>
+{% endblock %}

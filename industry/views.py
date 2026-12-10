@@ -230,3 +230,39 @@ def harvest_branch(request, kind, code):
         raise Http404
     return render(request, "industry/branch.html", {"root": root, "kind": kind, "cells": cells,
                                                     "state_he": board.STATE_HE})
+
+
+# ------------------------------------------------------------ IN-2 economy map, IN-3 profession page
+
+def _year(request):
+    from . import pages
+    try:
+        y = int(request.GET.get("year", 2030))
+    except ValueError:
+        y = 2030
+    return y if y in pages.YEARS else 2030
+
+
+@members_only
+def economy(request, code=None):
+    from . import pages
+    from .models import EconomyNode
+    if code is None:
+        return render(request, "industry/tree.html", {
+            "kind": "node", "title": "מפת המשק", "parcels": pages.parcels("node"),
+            "lead": "המשק כעץ. כל חלקה היא ענף, בגודל מספר העובדים בו כשהוא ידוע. צבוע: מה שכבר ידוע עליו."})
+    node = get_object_or_404(EconomyNode, code=code)
+    return render(request, "industry/node.html", pages.node_page(node, request.user, _year(request)))
+
+
+@members_only
+def professions(request, code=None):
+    from . import pages
+    from .models import Profession
+    if code is None:
+        return render(request, "industry/tree.html", {
+            "kind": "profession", "title": "המקצועות", "parcels": pages.parcels("profession"),
+            "lead": "כל המקצועות לפי הסיווג הבינלאומי (ISCO-08). כל חלקה בגודל מספר העובדים בה כשהוא ידוע. "
+                    "צבוע: מה שכבר ידוע."})
+    prof = get_object_or_404(Profession, code=code)
+    return render(request, "industry/profession.html", pages.profession_page(prof, request.user, _year(request)))

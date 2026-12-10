@@ -50,8 +50,8 @@
 
 | Epic | What | Priority |
 |---|---|---|
-| IN-2 | Economy map | first |
-| IN-3 | Profession page | first |
+| IN-2 | Economy map | IN-2.1 done 2026-12-10: `/industry/economy/` and a page per node: children as atlas parcels (sized by people, green by what is known), demand rolled up per year, the professions it needs, its demand models, its findings with sources; next IN-2.2: depth below ISIC (programs, projects) as the harvest adds them |
+| IN-3 | Profession page | IN-3.1 done 2026-12-10: `/industry/professions/` and a page per profession: demand, supply and gap for 2025 to 2040 (chart and figures), AI exposure and effects, who needs it by sector, what trains for it, skills, open flags, the newest finding per metric with its source (a private source is the admin's only); next IN-3.2: by level and region, the chain of evidence under every number |
 | IN-4 | Gap map | first |
 | IN-5 | Institution view | first |
 | IN-6 | Training program management | first |
