@@ -60,5 +60,24 @@ academic, international_index, company, interview, our_research.
 Subject keys: profession, node, level, region, study_field,
 population_group. The metric's `unit` must be the one in `task.json`.
 
+## A cell of metric `ai_effect`
+
+It asks: by how many percent does AI change the demand for this
+profession in Israel by a given year (`year_from`: 2030, and again 2035)? `value`
+is a percent of demand: -12 means twelve percent fewer people needed, +5
+means more. Add `"mode"`: `augments` (AI helps the same people do more),
+`automates` (AI does part of the work instead of them) or `mixed`.
+
+- Look first for published estimates for this occupation (ISCO code):
+  the ILO's generative-AI exposure studies, the OECD, the IMF, Israeli
+  research (the Bank of Israel, the Israel Innovation Authority, Taub,
+  universities), and serious consultant reports; Israeli sources first.
+- An exposure index is not an effect. When no source gives an effect,
+  you may write a judgement: `"judgement": true`, and an `assumption`
+  that names the exposure finding and the published reasoning you used
+  to turn it into a percent. Keep it modest and say the range in `low`
+  and `high`.
+- One finding per year asked (2030 and 2035 are two findings).
+
 The site checks every row; a row without its source and place, with the
 wrong unit, or far from what accepted sources say comes back rejected.

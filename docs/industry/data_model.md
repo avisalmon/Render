@@ -440,3 +440,12 @@ is shown as untapped supply, a planning answer next to training.
 - Section 8 (Plan) and the IN-6 models (Recommendation, ManagedProgram)
   come with their epics.
 
+## 16. Standing waves (IN-1.14)
+
+`Wave` has two more fields. `standing`: the wave runs beside the plan, never
+closes, never starts the next one, and its cells come first. `subject_filter`:
+subjects chosen by what is known; `high_ai_exposure` = the professions whose
+newest accepted AI exposure is at or above `ComputeSettings.high_exposure`.
+The one standing wave today asks metric `ai_effect` (percent of demand, with
+a mode) for 2030 and 2035; landing turns each accepted `ai_effect` finding into
+an `AiEffect` that rests on it. The site calls no model (spec 3.3).

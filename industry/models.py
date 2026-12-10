@@ -345,6 +345,12 @@ class Wave(models.Model):
     year_from = models.PositiveSmallIntegerField(null=True, blank=True)
     year_to = models.PositiveSmallIntegerField(null=True, blank=True)
     exit_share = models.FloatField(default=0.9)  # share of cells at one source or better
+    # A standing wave runs alongside the plan and never closes or moves it on (the AI effects, IN-1.14).
+    standing = models.BooleanField(default=False)
+    # Subjects chosen by what is known, not only by the tree: "high_ai_exposure" = professions whose
+    # accepted AI exposure is at or above ComputeSettings.high_exposure.
+    subject_filter = models.CharField(max_length=20, blank=True,
+                                      choices=[("", "all"), ("high_ai_exposure", "high AI exposure")])
     status = models.CharField(max_length=10, choices=[(s, s) for s in [PLANNED, RUNNING, COMPLETE]], default=PLANNED)
     completed_at = models.DateTimeField(null=True, blank=True)
 
