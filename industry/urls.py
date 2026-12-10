@@ -10,6 +10,7 @@ urlpatterns = [
     path("requests/", views.requests_list, name="requests"),
     path("requests/<int:pk>/answer/", views.answer, name="answer"),
     path("gaps/", views.gaps, name="gaps"),
+    path("ai/", views.ai, name="ai"),
     path("economy/", views.economy, name="economy"),
     path("economy/<str:code>/", views.economy, name="node"),
     path("professions/", views.professions, name="professions"),

@@ -281,3 +281,63 @@ def gap_map(user, year, scope=None, scenario=None, limit=25):
     out["total"] = {"shortage": sum(i["gap"] for i in items if i["gap"] > 0),
                     "surplus": -sum(i["gap"] for i in items if i["gap"] < 0), "professions": len(items)}
     return out
+
+
+# ---------------------------------------------------------------- IN-7
+
+def _newest(metric_key):
+    """{profession_id: newest accepted value} for one metric."""
+    newest = {}
+    for pid, year, value, pref in (Finding.objects.filter(metric__key=metric_key, status=Finding.ACCEPTED,
+                                                          profession__isnull=False)
+                                   .values_list("profession_id", "year_from", "value", "preferred")):
+        k = (pref, year or 0)
+        if pid not in newest or k >= newest[pid][0]:
+            newest[pid] = (k, value)
+    return {p: v for p, (_, v) in newest.items()}
+
+
+def ai_page(user, year):
+    from .models import AiSkillNeed, ComputeSettings
+    bar = ComputeSettings.get().high_exposure
+    exposure = _newest("ai_exposure")
+    employed = _newest("employed_count")
+    effects = {}
+    for e in AiEffect.objects.filter(scenario=None, level=None).order_by("year"):
+        if e.year <= year or e.profession_id not in effects:
+            effects[e.profession_id] = e
+    names = {p.pk: p for p in Profession.objects.filter(pk__in=set(exposure) | set(effects))}
+    points = []
+    for pid, x in exposure.items():
+        p = names[pid]
+        e = effects.get(pid)
+        points.append({"code": p.code, "name": p.name_he or p.name_en, "exposure": round(x, 3),
+                       "people": round(employed.get(pid, 0)), "effect": e.effect if e else None,
+                       "mode": e.mode if e else "", "effect_year": e.year if e else None,
+                       "high": x >= bar})
+    points.sort(key=lambda r: (-r["exposure"], -r["people"]))
+    run, scen = latest_run(), baseline()
+    movers = []
+    if run and scen:
+        for r in (DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year)
+                  .values("profession__code", "profession__name_he", "profession__name_en")
+                  .annotate(before=Sum("before_ai"), after=Sum("person_years"))):
+            change = r["after"] - r["before"]
+            if abs(change) >= 0.5:
+                movers.append({"code": r["profession__code"],
+                               "name": r["profession__name_he"] or r["profession__name_en"],
+                               "before": round(r["before"]), "after": round(r["after"]), "change": round(change)})
+    movers.sort(key=lambda m: m["change"])
+    skills = defaultdict(float)
+    if run and scen:
+        stock = dict(SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None, year=year)
+                     .values_list("profession_id").annotate(s=Sum("heads")))
+        for n in AiSkillNeed.objects.filter(year__lte=year):
+            skills[n.ai_level] += n.share * stock.get(n.profession_id, 0)
+    missing = [p for p in points if p["high"] and p["effect"] is None]
+    return {"year": year, "years": YEARS, "bar": bar, "points": points, "high": [p for p in points if p["high"]],
+            "missing": missing, "shrink": [m for m in movers if m["change"] < 0][:15],
+            "grow": [m for m in reversed(movers) if m["change"] > 0][:15],
+            "skills": [{"level": lv, "name": n, "people": round(skills.get(lv, 0))}
+                       for lv, n in [(1, "אוריינות AI"), (2, "AI בתוך המקצוע"), (3, "בניית AI")]],
+            "run": run}

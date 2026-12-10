@@ -1,0 +1,77 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}בינה מלאכותית · מפת הצרכים של המשק{% endblock %}
+{% block content %}
+<section class="sheet" data-ai="{{ year }}">
+  <h1>המשק מול הבינה המלאכותית</h1>
+  <p class="mute" style="margin:0 0 10px">כל נקודה היא מקצוע: ימינה, חשוף יותר; למעלה, יותר עובדים. מגנטה: הבינה המלאכותית מקטינה את הביקוש לו; ירוק: מגדילה; עיגול ריק: עוד אין הערכה של ההשפעה. הקו המקווקו: סף החשיפה הגבוהה ({{ bar|num }}).</p>
+  {% include "industry/_years.html" %}
+  <div class="cells">
+    <div class="cell"><small>מקצועות עם מדד חשיפה</small><strong>{{ points|length }}</strong></div>
+    <div class="cell"><small>בחשיפה גבוהה</small><strong>{{ high|length }}</strong></div>
+    <div class="cell gap"><small>בחשיפה גבוהה בלי הערכת השפעה</small><strong>{{ missing|length }}</strong><small>המכונה משלימה אותם בגל העומד</small></div>
+  </div>
+  {{ chart|json_script:"ai-data" }}
+  <div class="fig" id="scatter" style="min-height:440px"></div>
+</section>
+
+<section class="split">
+  <div class="sheet">
+    <h2>מי מצטמק בגלל AI, {{ year }}</h2>
+    <p class="mute" style="margin:0 0 6px">שנות אדם: הביקוש לפני ההשפעה, ואחריה.</p>
+    {% for m in shrink %}<div class="row"><span><a href="/industry/professions/{{ m.code }}/?year={{ year }}">{{ m.name }}</a> <span class="mute">{{ m.before|num }} ← {{ m.after|num }}</span></span><b style="color:var(--mag)">{{ m.change|num }}</b></div>
+    {% empty %}<p class="empty">עוד אין ביקוש מחושב עם השפעת AI.</p>{% endfor %}
+    {% if grow %}<h2 style="margin-top:18px">מי גדל בגלל AI</h2>
+    {% for m in grow %}<div class="row"><span><a href="/industry/professions/{{ m.code }}/?year={{ year }}">{{ m.name }}</a></span><b style="color:var(--known)">+{{ m.change|num }}</b></div>{% endfor %}{% endif %}
+  </div>
+  <div class="sheet">
+    <h2>כמה אנשים צריכים כל רמה, {{ year }}</h2>
+    <p class="mute" style="margin:0 0 6px">לפי דרישות המיומנות של כל מקצוע ומספר העובדים בו. מכאן גודל ההכשרה.</p>
+    {% for s in skills %}<div class="row"><span>רמה {{ s.level }}: {{ s.name }}</span><b>{% if s.people %}{{ s.people|num }}{% else %}<span class="mute" style="font-weight:400">עוד לא ידוע</span>{% endif %}</b></div>{% endfor %}
+    <h2 style="margin-top:18px">חשופים מאוד, בלי הערכת השפעה</h2>
+    <p class="mute" style="margin:0 0 6px">כאן התחזית עוד מניחה את מספר העובדים של היום.</p>
+    {% for p in missing|slice:":20" %}<div class="row"><span><a href="/industry/professions/{{ p.code }}/">{{ p.name }}</a></span><b>{{ p.exposure|num }}</b></div>
+    {% empty %}<p class="empty">אין. לכל מקצוע חשוף יש הערכה.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="sheet">
+  <h2>כל המקצועות לפי חשיפה</h2>
+  <div style="overflow-x:auto"><table class="ind-table">
+    <thead><tr><th>מקצוע</th><th>חשיפה</th><th>עובדים</th><th>השפעה על הביקוש</th></tr></thead>
+    <tbody>{% for p in points %}<tr><td><a href="/industry/professions/{{ p.code }}/">{{ p.name }}</a> <span class="mute">{{ p.code }}</span></td>
+      <td>{{ p.exposure|num }}{% if p.high %} <span style="color:var(--mag)">·</span>{% endif %}</td>
+      <td>{% if p.people %}{{ p.people|num }}{% else %}<span class="mute">לא ידוע</span>{% endif %}</td>
+      <td>{% if p.effect is not None %}{{ p.effect|num }}% עד {{ p.effect_year }} <span class="mute">{{ p.mode }}</span>{% else %}<span class="mute">אין עדיין</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="mute">עוד אין מדדי חשיפה. הם מגיעים בגל 1.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<script>
+{
+const D = JSON.parse(document.getElementById("ai-data").textContent), el = document.getElementById("scatter");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const draw = () => {
+  const W = el.clientWidth, H = el.clientHeight, m = {l: 54, r: 16, t: 14, b: 34};
+  const pts = D.points.filter(p => p.people > 0);
+  if (!pts.length || !W) { el.innerHTML = `<p class="empty" style="margin:0">הנקודות יופיעו כשיהיו למקצועות גם מדד חשיפה וגם מספר עובדים.</p>`; return; }
+  const top = Math.max(...pts.map(p => p.people)), bottom = Math.max(1, Math.min(...pts.map(p => p.people)));
+  const lmin = Math.log10(bottom) - .1, lmax = Math.log10(top) + .1;
+  const x = v => m.l + v * (W - m.l - m.r), y = v => H - m.b - (Math.log10(v) - lmin) / (lmax - lmin || 1) * (H - m.t - m.b);
+  let g = "";
+  for (let k = Math.ceil(lmin); k <= Math.floor(lmax); k++) { const v = 10 ** k; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" style="fill:var(--mute)">${v >= 1e3 ? v / 1e3 + "k" : v}</text>`; }
+  [0, .25, .5, .75, 1].forEach(v => g += `<text x="${x(v)}" y="${H - 14}" text-anchor="middle" style="fill:var(--mute)">${v}</text>`);
+  g += `<text x="${W - m.r}" y="${H - 1}" text-anchor="end" style="fill:var(--mute)">חשיפה →</text>`;
+  g += `<line x1="${x(D.bar)}" x2="${x(D.bar)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--brown)" stroke-dasharray="5 4"/>`;
+  pts.forEach(p => {
+    const col = p.effect === null ? "none" : p.effect < 0 ? "var(--mag)" : "var(--known)";
+    const stroke = p.effect === null ? (p.high ? "var(--mag)" : "var(--mute)") : "var(--land)";
+    const r = 4 + Math.min(10, Math.abs(p.effect || 0) / 3);
+    g += `<a href="/industry/professions/${encodeURIComponent(p.code)}/"><circle cx="${x(p.exposure)}" cy="${y(p.people)}" r="${r}" fill="${col}" stroke="${stroke}" stroke-width="1.5" opacity=".9"><title>${esc(p.name)} · חשיפה ${p.exposure} · ${p.people.toLocaleString("he-IL")} עובדים${p.effect !== null ? " · השפעה " + p.effect + "%" : ""}</title></circle></a>`;
+  });
+  el.innerHTML = `<svg style="direction:ltr" viewBox="0 0 ${W} ${H}" role="img" aria-label="חשיפה מול מספר עובדים">${g}</svg>`;
+};
+new ResizeObserver(draw).observe(el);
+}
+</script>
+{% endblock %}

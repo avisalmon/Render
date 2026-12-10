@@ -55,7 +55,7 @@
 | IN-4 | Gap map | IN-4.1 done 2026-12-10: `/industry/gaps/` for members: totals, the 25 largest shortages and surpluses as diverging bars, and a ranked table with each gap's trend, drivers (demand growth, retirement, AI), coverage and flags, and the fields that train for it; by year, scope (national or a sector) and scenario (a private one only for the admin); next IN-4.2: by level and region, and the gap map as the home once results exist |
 | IN-5 | Institution view | first |
 | IN-6 | Training program management | first |
-| IN-7 | AI dashboard | first |
+| IN-7 | AI dashboard | IN-7.1 done 2026-12-10: `/industry/ai/` for members: every profession by exposure and size, coloured by its AI effect (hollow where none yet), the high-exposure threshold, who shrinks and grows because of AI in the latest computation, people per AI skill level, and the highly exposed professions with no effect yet (the standing wave fills them); next IN-7.2: by level and sector, skill gaps as training numbers |
 | IN-8 | Asking the data | first |
 | IN-9 | Publishable outputs | first |
 | IN-10 | Changes over time | second |

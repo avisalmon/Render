@@ -65,6 +65,7 @@ svg a:hover rect.parcel{stroke:var(--mag);stroke-width:2.5}
   <nav class="ind-nav">
     {% if user.is_authenticated %}
       <a href="/industry/gaps/" {% if "/industry/gaps/" in request.path %}aria-current="page"{% endif %}>הפערים</a>
+      <a href="/industry/ai/" {% if "/industry/ai/" in request.path %}aria-current="page"{% endif %}>בינה מלאכותית</a>
       <a href="/industry/economy/" {% if "/industry/economy/" in request.path %}aria-current="page"{% endif %}>מפת המשק</a>
       <a href="/industry/professions/" {% if "/industry/professions/" in request.path %}aria-current="page"{% endif %}>מקצועות</a>
       {% if user.is_superuser or user.industry_member.level == "admin" %}

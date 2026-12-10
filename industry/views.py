@@ -281,3 +281,11 @@ def gaps(request):
     data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen)
     data["chart"] = {"shortages": data["shortages"], "surpluses": data["surpluses"]}
     return render(request, "industry/gaps.html", data)
+
+
+@members_only
+def ai(request):
+    from . import pages
+    data = pages.ai_page(request.user, _year(request))
+    data["chart"] = {"points": data["points"], "bar": data["bar"]}
+    return render(request, "industry/ai.html", data)
