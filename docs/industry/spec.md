@@ -1,15 +1,16 @@
 # industry: Spec
 
-> **Status, 2026-12-09:** the spec is complete at the high level and points
-> the direction of the build. Chapters 1 to 5 agreed with Avi; the data
-> structure approved in [data_model.md](data_model.md). Next: epic IN-1,
-> the infrastructure and the harvest machine. Nothing is built yet.
+> **Status: final at the high level, 2026-12-10.** Reviewed end to end
+> for sense, completeness and contradictions (the fixes are listed in
+> chapter 7). Chapters 1 to 6 agreed with Avi; the data structure approved
+> in [data_model.md](data_model.md). Next: review point R1 (the design),
+> then the backlog and sprints of epic IN-1. Nothing is built yet.
 > Reference material: [reference/README.md](reference/README.md).
 > Process and rules: [building_an_app.md](../building_an_app.md).
 
 **Chapters.** 1 what industry is. 2 the data foundation. 3 the harvest
 machine. 4 tracking the harvest. 5 the epics. 6 how we build: the order
-and the review points.
+and the review points. 7 the review of 2026-12-10.
 
 ---
 
@@ -82,8 +83,8 @@ are needed per year to the horizon. Demand is computed by a declared
 method, never typed in as a bare total: bottom-up from projects (activity,
 staffing standard, schedule), top-down from investment (money times a
 labour key), from a ministry's own workforce plan, or from a published
-forecast. Every forecast belongs to a scenario, and scenarios are compared
-side by side.
+forecast. Every forecast belongs to a scenario and carries a range, not
+only one number.
 
 **D. Supply.** For each profession and level, the current workforce and
 its flows: inflows (graduates, conversions, immigration, returners) and
@@ -97,10 +98,10 @@ that exposure does:
   replaces parts of it bends the demand curve. The system checks, for
   every forecast, whether its headcount assumption still holds under the
   profession's AI impact, and flags those that do not;
-- **to what people must know:** a skill requirement per profession, at two
-  levels at least: using AI well inside the profession (working faster and
-  better with AI tools) and building AI (training models, research,
-  engineering AI systems).
+- **to what people must know:** a skill requirement per profession, at
+  three levels: AI literacy, using AI well inside the profession (working
+  faster and better with AI tools), and building AI (training models,
+  research, engineering AI systems).
 
 **F. The gap and the plan.** Demand set against supply, per profession,
 level and year, per scenario; the mapping from each profession to the
@@ -212,11 +213,20 @@ only by climbing them:
    Then the action: recommendations and managed training programs.
 
 What holds it together: results are written only by a computation run
-that can be reproduced; the unit is the person-year; checks raise flags
+that can be reproduced; the computation runs on the website, each night
+and after every landing, and costs no tokens; every result carries a
+range (low and high) from the ranges of its inputs; the unit is the
+person-year; checks raise flags
 (high AI exposure with no AI effect, judgement without a source, stale or
 disputed sources, double counting, partial coverage) and a flag shows
 next to every number it touches. Academia360 is read only through its
 API, and each pull is recorded as findings.
+
+**A check against the present.** A forecast is trusted more when its
+first year agrees with what the market shows today. Job vacancies and
+wage trends per profession are harvested as findings, and a computed gap
+that the market contradicts (a "shortage" with no vacancies and flat
+wages, or the opposite) is flagged.
 
 ---
 
@@ -259,8 +269,16 @@ checks, a second reading, then landing, logged and reversible.
 - **Landing without a person.** A batch that passes the automatic checks
   (unit, year, source and page present, no duplicate, no wild outlier)
   and its second reading (a second agent re-reads about one finding in
-  ten against the source) lands on its own. A batch that fails goes back
-  to its agent once, then waits for review.
+  ten against the source) lands on its own, and its findings count as
+  accepted, under the agent's name. A batch that fails goes back to its
+  agent once, then waits for review. A person can reject or supersede any
+  finding later; the landing can always be undone.
+- **Demand models are drafted, then activated by a person.** Building a
+  model (its drivers, rules and shares) is analysis, not collection. An
+  agent drafts it from the documents, with every input tied to a finding;
+  the draft computes and shows as a draft; it counts in the results only
+  after the admin, or the field's domain expert, activates it. This is the
+  one step of the harvest that always waits for a person.
 - **What still waits for a person:** disputes between sources in the top
   professions of a sector, findings resting on judgement, and anything a
   domain expert marked. These collect in a review queue; the machine does
@@ -271,6 +289,9 @@ checks, a second reading, then landing, logged and reversible.
   app through its API with an agent token. The website does no harvesting;
   it receives, computes the results and shows them. Inside the app a model
   only classifies findings and drafts AI effects, under a daily cost cap.
+  Feeds are plain scripts and use no tokens; only the research agents and
+  the second reading do. When the PC is off or asleep the harvest simply
+  waits; the dashboard shows it as silent.
 - **Limits.** The token supervisor of 3.5; a stop when the second
   reading's failure rate rises above a threshold; a stop at every review
   point of chapter 6.
@@ -279,10 +300,11 @@ checks, a second reading, then landing, logged and reversible.
 
 - **Wave 0, catalogues:** professions, economy tree, regions, study
   fields.
-- **Wave 1, the whole economy, shallow:** for every profession, from the
-  labour force survey (how many, their age, hence retirement) and the AI
-  exposure index. A first supply and AI map of everything, which shows
-  where to dig.
+- **Wave 1, the whole economy, shallow:** for every profession, at the
+  finest level the statistics bureau publishes, from the labour force
+  survey (how many, their age, hence retirement), vacancies and wages,
+  and the AI exposure index. A first supply and AI map of everything,
+  which shows where to dig.
 - **Wave 2, transport infrastructure, deep:** the documents in hand, the
   first demand models, the first sector gap, checked against the gap the
   KPMG report published.
@@ -307,7 +329,9 @@ supervisor on the PC decides, before every task, whether the task may
 start.
 
 - **It measures real use.** Claude Code records the tokens of every
-  session on this PC. The supervisor reads them and counts two things:
+  session on this PC (to be proven in the first sprint of IN-1, before
+  anything is built on it; what cannot be read exactly, such as how much
+  of the plan is left, is covered by caps set with a margin). The supervisor reads them and counts two things:
   what the harvester used, and what all of Claude Code on the PC used
   (Avi's own chats included), per hour, per window and per week.
 - **Two windows, by the clock:**
@@ -354,8 +378,7 @@ start.
   its cells at one source or better, no dispute in a sector's top ten
   professions). When the criterion is met the wave is complete, and the
   machine moves to the next.
-- **The harvest dashboard on the web** (4.1), and the weekly mail.
-
+- **The harvest dashboard on the web** (4.1) shows all of it.
 - **Keeping Avi informed:** a weekly mail at a high level: each running
   wave's progress in one line, what waits in the review queue, cost, and
   what the machine will do next. A separate mail when a wave completes or
@@ -424,7 +447,7 @@ training program management (IN-6).
 | **Later** | IN-12 scenarios side by side; IN-13 what-if; IN-14 plan builder |
 
 A screen is built when the cells it shows are full enough to be worth
-showing; until then the harvest board is the app.
+showing; until then the harvest dashboard is the app.
 
 ### 5.2 IN-1: Infrastructure and the harvest machine
 
@@ -506,7 +529,7 @@ respecting the member's level, kept for review, under the cost cap.
 Reports for a sector, profession, region or institution as a page and a
 PDF; an explanation page in the style of the overview made for Arnon;
 export of any table to Excel; every output with its date, scenario,
-edition and sources.
+sources, and its edition once editions exist (IN-10).
 
 ### 5.11 IN-10: Changes over time
 
@@ -547,7 +570,7 @@ at five points only:
 
 | # | Review point | What Avi sees |
 | --- | --- | --- |
-| R1 | **The design** | Two or three look-and-feel directions for the board and the profession page; he picks one |
+| R1 | **The design** | Two or three look-and-feel directions for the harvest dashboard and the profession page; he picks one |
 | R2 | **The machine runs** | IN-1 live with waves 0 and 1 complete: the whole economy's first supply and AI map on the board, the weekly mail arriving |
 | R3 | **The first sector** | Wave 2 complete: the transport sector's demand, supply and gap, set against KPMG's published gap, and what explains the difference |
 | R4 | **The first screens** | The economy map, profession page and gap map on real data |
@@ -555,3 +578,45 @@ at five points only:
 
 After R5 the epics continue in the order of 5.1, with a review at the end
 of each epic.
+
+---
+
+## 7. The review of 2026-12-10
+
+Avi asked for a review of the whole before the backlog. What it found and
+what was done:
+
+**Contradictions, fixed.**
+- Chapter 1 spoke of two AI skill levels; everywhere else there are
+  three. Now three.
+- Chapter 1 promised scenarios side by side, which is a later epic. The
+  sentence now promises only what is first.
+- Outputs (first priority) named an edition, which comes with a second
+  priority epic. Now "once editions exist".
+- The data model said a finding is `proposed` until accepted, while the
+  machine lands by itself. Settled: a landing that passes the checks
+  accepts its findings; a person can always reject, supersede or undo.
+
+**Holes, filled.**
+- Nobody was named as the builder of demand models. Now: an agent drafts,
+  a person activates (3.3).
+- Nothing said when results are computed. Now: on the website, nightly
+  and after each landing (chapter 2).
+- Results were single numbers. Now each carries a range.
+- Nothing tested a forecast against today. Now vacancies and wages are
+  harvested and a gap the market contradicts is flagged (chapter 2).
+- Token measurement was assumed. Now it is the first thing proven in
+  IN-1 (3.5).
+
+**Left open on purpose,** to be decided when their epic is designed:
+which regions beyond the bureau's districts; who besides the admin sees
+what (the later levels); the model behind "asking the data" and its cost
+cap.
+
+**A point of view not yet in the spec, for Avi to decide:** population
+groups. Much of Israel's workforce planning is about who could join the
+skilled workforce (Haredi men, Arab women, the periphery, career
+changers, those leaving the army's technical units). The structure can
+carry it as one more dimension on supply and flows. It is not added,
+because it widens the harvest considerably; it can be added later without
+a rewrite.
