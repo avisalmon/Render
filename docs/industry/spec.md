@@ -1,16 +1,18 @@
 # industry: Spec
 
-> **Status: final at the high level, 2026-12-10.** Reviewed end to end
-> for sense, completeness and contradictions (the fixes are listed in
-> chapter 7). Chapters 1 to 6 agreed with Avi; the data structure approved
-> in [data_model.md](data_model.md). Next: review point R1 (the design),
-> then the backlog and sprints of epic IN-1. Nothing is built yet.
+> **Status: closed, 2026-12-10.** Final at the high level after the
+> review (chapter 7) and Avi's decisions of the same day (chapter 8):
+> the machine is fully automatic, results are one expected number,
+> population groups and eligibility limits are in. The build runs from
+> here by the backlog ([backlog.md](backlog.md)); it stops only for Avi to
+> choose the visual style. Data structure: [data_model.md](data_model.md).
 > Reference material: [reference/README.md](reference/README.md).
 > Process and rules: [building_an_app.md](../building_an_app.md).
 
 **Chapters.** 1 what industry is. 2 the data foundation. 3 the harvest
 machine. 4 tracking the harvest. 5 the epics. 6 how we build: the order
-and the review points. 7 the review of 2026-12-10.
+and where it stops. 7 the review of 2026-12-10. 8 Avi's decisions of
+2026-12-10.
 
 ---
 
@@ -83,8 +85,8 @@ are needed per year to the horizon. Demand is computed by a declared
 method, never typed in as a bare total: bottom-up from projects (activity,
 staffing standard, schedule), top-down from investment (money times a
 labour key), from a ministry's own workforce plan, or from a published
-forecast. Every forecast belongs to a scenario and carries a range, not
-only one number.
+forecast. Every forecast belongs to a scenario and gives one expected
+number, with the assumption behind it written next to it.
 
 **D. Supply.** For each profession and level, the current workforce and
 its flows: inflows (graduates, conversions, immigration, returners) and
@@ -208,15 +210,25 @@ only by climbing them:
    indices), the effect on headcount (per scenario and year), and the AI
    skill level required: 1 literacy, 2 AI in the profession, 3 building
    AI.
+5b. **Population groups and eligibility.** Supply can be split by
+   population group (Haredi men and women, Arab men and women, the
+   periphery, career changers, discharged soldiers of technical units,
+   new immigrants), and a part of the economy can carry an eligibility
+   limit (a security clearance, army service, work on the Sabbath) that
+   says which share of each group can in practice work there, each from a
+   source. The defence industry's effective supply is then not the
+   country's whole stock of engineers. Groups are also where untapped
+   supply sits, so they are a planning answer as well as a limit.
 6. **Gap and action.** Demand minus supply, computed per profession,
    level, year, scenario, region, nationally and per sector; never typed.
    Then the action: recommendations and managed training programs.
 
 What holds it together: results are written only by a computation run
 that can be reproduced; the computation runs on the website, each night
-and after every landing, and costs no tokens; every result carries a
-range (low and high) from the ranges of its inputs; the unit is the
-person-year; checks raise flags
+and after every landing, and costs no tokens; every result is one
+expected number, the reasonable value to plan by and to build measures
+and statuses on, and where its inputs gave a range, the assumption that
+chose the number is written beside it; the unit is the person-year; checks raise flags
 (high AI exposure with no AI effect, judgement without a source, stale or
 disputed sources, double counting, partial coverage) and a flag shows
 next to every number it touches. Academia360 is read only through its
@@ -232,17 +244,20 @@ wages, or the opposite) is flagged.
 
 ## 3. The harvest machine
 
-> **Agreed with Avi, 2026-12-09.** The data is harvested by a machine
-> that runs by itself, wide first and then deep, until each wave is
-> complete, and keeps Avi informed at a high level.
+> **Avi, 2026-12-09 and 2026-12-10.** The data is harvested by a machine
+> that runs by itself, all the time, wide first and then deep, and keeps
+> growing. People are a last resort, never a step it waits for.
 
 ### 3.1 The idea
 
-Avi does not feed the app. A machine does: it looks at what is missing,
-decides the next research tasks, runs them, checks what comes back,
-lands what passes, and moves on, every day, until the plan's waves are
-complete. Avi reads a short weekly report and reviews at a few planned
-points (chapter 6), not every batch.
+Avi does not feed the app, and nobody approves its steps. A machine
+does it all: it looks at what is missing, decides the next research
+tasks, runs them, checks what comes back, lands what passes, builds and
+activates the demand models from the evidence, computes, and moves on.
+It never finishes: the economy changes and the tree keeps growing. A
+branch is complete when the tree has been taken all the way down it and
+every cell under it is filled; the harvest then returns to keep it
+fresh.
 
 ### 3.2 Three channels, one gate
 
@@ -273,16 +288,20 @@ checks, a second reading, then landing, logged and reversible.
   accepted, under the agent's name. A batch that fails goes back to its
   agent once, then waits for review. A person can reject or supersede any
   finding later; the landing can always be undone.
-- **Demand models are drafted, then activated by a person.** Building a
-  model (its drivers, rules and shares) is analysis, not collection. An
-  agent drafts it from the documents, with every input tied to a finding;
-  the draft computes and shows as a draft; it counts in the results only
-  after the admin, or the field's domain expert, activates it. This is the
-  one step of the harvest that always waits for a person.
-- **What still waits for a person:** disputes between sources in the top
-  professions of a sector, findings resting on judgement, and anything a
-  domain expert marked. These collect in a review queue; the machine does
-  not stop for them, it works elsewhere.
+- **Demand models are built by the machine.** An agent builds a model
+  from the evidence (its drivers, rules and shares, every input tied to a
+  finding). It is activated automatically when its checks pass: every
+  input sourced or marked as an assumption, no double counting, its total
+  within the tolerance of any published figure for the same node. A
+  model that fails a check stays a draft and the machine tries again from
+  other sources.
+- **A person only as a last resort.** The machine raises a
+  `needs_human` item only for a clear contradiction it cannot settle
+  from the sources (two strong sources far apart and nothing to prefer
+  one), or a real hole (no source anywhere for something a branch cannot
+  do without). These collect in a low-priority queue; the machine never
+  waits for them. Until a person answers, it uses its best assumption,
+  says so, and carries on with the rest of the tree.
 - **Where it runs: on Avi's PC, all of it.** The research agents, the
   feeds and the checks run as Claude Code from this project, as a
   scheduled job (the way the mail bots do), and write to the production
@@ -292,9 +311,8 @@ checks, a second reading, then landing, logged and reversible.
   Feeds are plain scripts and use no tokens; only the research agents and
   the second reading do. When the PC is off or asleep the harvest simply
   waits; the dashboard shows it as silent.
-- **Limits.** The token supervisor of 3.5; a stop when the second
-  reading's failure rate rises above a threshold; a stop at every review
-  point of chapter 6.
+- **Limits.** The token supervisor of 3.5, and a stop when the second
+  reading's failure rate rises above a threshold. Nothing else stops it.
 
 ### 3.4 The order: wide first, then deep
 
@@ -376,8 +394,9 @@ start.
   one source, confirmed, disputed; and an age and a tier.
 - **A wave has a goal and an exit criterion** (for example 90 percent of
   its cells at one source or better, no dispute in a sector's top ten
-  professions). When the criterion is met the wave is complete, and the
-  machine moves to the next.
+  professions). When the criterion is met the wave is complete and the
+  machine moves its weight to the next, while it keeps the finished ones
+  fresh.
 - **The harvest dashboard on the web** (4.1) shows all of it.
 - **Keeping Avi informed:** a weekly mail at a high level: each running
   wave's progress in one line, what waits in the review queue, cost, and
@@ -465,9 +484,9 @@ data structure is in place, and a machine fills it by itself.
   web (tokens, progress, coverage, pipeline, quality, history), the weekly
   mail;
 - the computation: demand, supply and gap results, and the flags;
-- done when waves 0 and 1 are complete and wave 2 is running without a
-  hand on it: the whole economy has a first supply and AI map, and the
-  transport sector shows a first gap that can be set against KPMG's.
+- done when the machine runs on its own: waves 0 and 1 complete, wave 2
+  running with no hand on it, the whole economy with a first supply and
+  AI map, and the transport sector with a first gap set against KPMG's.
 
 ### 5.3 IN-2: The economy map
 
@@ -554,30 +573,27 @@ computing the gap with and without it.
 
 ---
 
-## 6. How we build: the order and the review points
+## 6. How we build, and where it stops
 
-> **Avi, 2026-12-09:** go on without approving every step; stop for
-> review at reasonable points, not too often; keep him informed at a
-> high level.
+> **Avi, 2026-12-10:** run forward. Backlog, sprints, tests and
+> regression by the methodology, without waiting for reviews. Stop only
+> to let him choose the visual style; stop when he says stop.
 
 The build follows the methodology ([building_an_app.md](../building_an_app.md)):
-the design directions before the first screen, then sprints with tests,
-each sprint ready to ship and shipped by the release train. Within an
-epic the work goes on without stopping for approval. Avi is told at a
-high level as it goes (a short note per sprint shipped, the weekly
-harvest mail once the machine runs), and the work stops for his review
-at five points only:
+sprints written test first, each one finished, tested and ready to ship,
+shipped by the release train at milestones. It does not stop for
+approval. It stops at one point: **the visual style.** Before the first
+real screen, two or three look-and-feel directions (for the harvest
+dashboard and the profession page) are sent to Avi and he chooses. The
+work that does not depend on the look (the data structure, the API, the
+computation, the harvest machine, the token supervisor) goes on while he
+chooses. Avi gets a short note at each big milestone:
 
-| # | Review point | What Avi sees |
-| --- | --- | --- |
-| R1 | **The design** | Two or three look-and-feel directions for the harvest dashboard and the profession page; he picks one |
-| R2 | **The machine runs** | IN-1 live with waves 0 and 1 complete: the whole economy's first supply and AI map on the board, the weekly mail arriving |
-| R3 | **The first sector** | Wave 2 complete: the transport sector's demand, supply and gap, set against KPMG's published gap, and what explains the difference |
-| R4 | **The first screens** | The economy map, profession page and gap map on real data |
-| R5 | **Academia joins** | Wave 3 complete, the national gap, the institution view and the first recommendations for training programs |
-
-After R5 the epics continue in the order of 5.1, with a review at the end
-of each epic.
+1. the harvest machine and the token supervisor run on the PC;
+2. the whole economy's first map (waves 0 and 1) is in;
+3. the first sector gap (transport) against KPMG's;
+4. the first screens on real data;
+5. academia joins: the national gap and the first recommendations.
 
 ---
 
@@ -598,11 +614,12 @@ what was done:
   accepts its findings; a person can always reject, supersede or undo.
 
 **Holes, filled.**
-- Nobody was named as the builder of demand models. Now: an agent drafts,
-  a person activates (3.3).
+- Nobody was named as the builder of demand models. Now: the machine
+  builds and activates them (3.3, changed by Avi's decision, chapter 8).
 - Nothing said when results are computed. Now: on the website, nightly
   and after each landing (chapter 2).
-- Results were single numbers. Now each carries a range.
+- How a result treats a range was not said. Now: one expected number,
+  with the assumption beside it (chapter 8).
 - Nothing tested a forecast against today. Now vacancies and wages are
   harvested and a gap the market contradicts is flagged (chapter 2).
 - Token measurement was assumed. Now it is the first thing proven in
@@ -613,10 +630,26 @@ which regions beyond the bureau's districts; who besides the admin sees
 what (the later levels); the model behind "asking the data" and its cost
 cap.
 
-**A point of view not yet in the spec, for Avi to decide:** population
-groups. Much of Israel's workforce planning is about who could join the
-skilled workforce (Haredi men, Arab women, the periphery, career
-changers, those leaving the army's technical units). The structure can
-carry it as one more dimension on supply and flows. It is not added,
-because it widens the harvest considerably; it can be added later without
-a rewrite.
+**A point of view added on Avi's word:** population groups and
+eligibility limits (chapter 2, item 5b; chapter 8).
+
+---
+
+## 8. Avi's decisions of 2026-12-10
+
+1. **Fully automatic.** The machine harvests, builds and activates demand
+   models, and computes, without waiting for anyone. A person is asked
+   only for a clear contradiction or a real hole, as a low-priority item,
+   and the machine carries on with the rest meanwhile (3.3).
+2. **Always running, always growing.** Nothing is ever finished; a branch
+   is complete when the tree is taken all the way down it (3.1).
+3. **One expected number.** Every result is a single number, the
+   reasonable expectation, because measures and statuses are built on
+   it. Where the inputs gave a range, the range and the reason for the
+   chosen number are kept as the result's assumption.
+4. **Population groups and eligibility limits** are part of the data
+   structure (chapter 2, 5b), for example the defence industry, where a
+   security clearance limits which groups can in practice be supply.
+5. **Run forward.** The spec is closed; the build runs by the backlog
+   with tests and regression, and stops only for the choice of visual
+   style, or when Avi says stop (chapter 6).
