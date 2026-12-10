@@ -3,13 +3,13 @@ the waves, their states computed from the findings, progress snapshots,
 the next cells for the PC to work on, and the PC's heartbeat and token
 samples. Nothing here costs tokens."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.db import transaction
 from django.utils import timezone
 
-from .models import (Cell, EconomyNode, Finding, HarvestBudget, Heartbeat, Profession, ResearchTask, StudyField,
-                     UsageSample, Wave, WaveSnapshot)
+from .models import (Cell, EconomyNode, Finding, HarvestBudget, HarvestRun, Heartbeat, Profession, ResearchTask,
+                     ReviewItem, StudyField, UsageSample, Wave, WaveSnapshot)
 
 TOLERANCE = 0.15  # data model section 12: sources agree within 15 percent
 
@@ -123,10 +123,26 @@ def refresh(waves=None, today=None):
 ORDER = [Cell.EMPTY, Cell.JUDGEMENT, Cell.DISPUTED]
 
 
+PC = "pc"            # assigned_to of a task the PC holds
+PARKED = "parked"    # assigned_to of a task parked after its failures
+MAX_FAILURES = 3     # spec 3.5: a task that fails three times is parked, not retried
+FAILED_STOPS = {"time_limit", "turn_limit", "failure", "bad_batch", "no_batch"}
+RELEASE_STOPS = {"usage_limit", "paused"}  # not the task's fault: the cells are freed, no failure counted
+
+
+def _busy_tasks(now=None):
+    """Tasks that hold their cells: open or running, unless the PC's hold has
+    run past its due time (a run that died must not hold cells for ever)."""
+    now = now or timezone.now()
+    held = ResearchTask.objects.filter(status__in=[ResearchTask.OPEN, ResearchTask.RUNNING])
+    stale = held.filter(assigned_to=PC, due__lt=now)
+    return held.exclude(pk__in=stale.values("pk"))
+
+
 def next_cells(limit=20):
     """The weakest cells of the running waves, first wave first; a cell a task
     is already working on is left alone (spec 3.3)."""
-    busy = ResearchTask.objects.filter(status__in=[ResearchTask.OPEN, ResearchTask.RUNNING]).values("cells")
+    busy = _busy_tasks().values("cells")
     out = []
     for wave in Wave.objects.filter(status=Wave.RUNNING).order_by("order"):
         for st in ORDER:
@@ -167,3 +183,85 @@ def heartbeat(payload):
         n += 1
     paused = HarvestBudget.objects.filter(paused=True).exists()
     return {"heartbeat": hb.pk, "samples": n, "paused": paused}
+
+
+def _question(cells):
+    c = cells[0]
+    subj = c.profession or c.node or c.study_field
+    code = getattr(subj, "code", "")
+    name = getattr(subj, "name_he", "") or getattr(subj, "name_en", "") or code
+    metrics = ", ".join(sorted({x.metric.key for x in cells}))
+    years = f"{c.year_from or ''}-{c.year_to or ''}".strip("-")
+    return f"Israel: {metrics} for {name} ({code}), years {years or 'latest'}."
+
+
+@transaction.atomic
+def claim(cell_ids, minutes=60, now=None):
+    """The PC takes cells to work on as one task. A stale task of the PC's
+    that holds the first cell is taken again, so its failures add up."""
+    now = now or timezone.now()
+    cells = list(Cell.objects.filter(pk__in=cell_ids).select_related("metric", "profession", "node", "study_field")
+                 .order_by("pk"))
+    if not cells:
+        return None
+    busy = set(_busy_tasks(now).values_list("cells", flat=True))
+    cells = [c for c in cells if c.pk not in busy]
+    if not cells:
+        return None
+    task = (ResearchTask.objects.filter(assigned_to=PC, cells=cells[0], status__in=[ResearchTask.OPEN,
+                                                                                   ResearchTask.RUNNING])
+            .order_by("-pk").first())
+    if task is None:
+        c = cells[0]
+        task = ResearchTask.objects.create(question=_question(cells), channel="agent", wave=c.wave,
+                                           profession=c.profession, node=c.node, assigned_to=PC)
+    task.status, task.due = ResearchTask.RUNNING, now + timedelta(minutes=minutes)
+    task.save(update_fields=["status", "due"])
+    task.cells.add(*cells)
+    return task
+
+
+def failures(task):
+    return task.runs.filter(stop_reason__in=FAILED_STOPS).count()
+
+
+@transaction.atomic
+def finish(payload, now=None):
+    """A run's end, from the PC: the run is recorded with its tokens; a failed
+    run frees the cells for another try, and the third failure parks the task
+    in the review queue at low priority while the harvest carries on."""
+    now = now or timezone.now()
+    task = ResearchTask.objects.filter(pk=payload.get("task")).first() if payload.get("task") else None
+    run = HarvestRun.objects.create(
+        started=_dt(payload["started"]) if payload.get("started") else now,
+        finished=_dt(payload["finished"]) if payload.get("finished") else now,
+        window=payload.get("window") or "", task=task, batches=int(payload.get("batches") or 0),
+        landed=int(payload.get("landed") or 0), tokens_harvester=int(payload.get("tokens_harvester") or 0),
+        tokens_all=int(payload.get("tokens_all") or 0), stop_reason=(payload.get("stop_reason") or "done")[:40],
+        note=(payload.get("note") or "")[:2000])
+    parked = False
+    if task is not None and run.stop_reason in FAILED_STOPS:
+        if failures(task) >= MAX_FAILURES:
+            task.status, task.assigned_to, task.due = ResearchTask.OPEN, PARKED, None
+            task.note = (task.note + f"\nparked after {MAX_FAILURES} failures, last: {run.stop_reason}").strip()
+            ReviewItem.objects.create(kind="hole", subject=task.question[:300],
+                                      note=f"task {task.pk} failed {MAX_FAILURES} times ({run.stop_reason}); "
+                                           "its cells stay as they are, the harvest goes on with the rest")
+            parked = True
+        else:
+            task.status, task.due = ResearchTask.OPEN, now  # stale at once: the cells are free again
+        task.save(update_fields=["status", "assigned_to", "due", "note"])
+    elif task is not None and run.stop_reason in RELEASE_STOPS and task.status == ResearchTask.RUNNING:
+        task.status, task.due = ResearchTask.OPEN, now
+        task.save(update_fields=["status", "due"])
+    elif task is not None and task.status == ResearchTask.RUNNING:
+        task.status = ResearchTask.RETURNED
+        task.save(update_fields=["status"])
+    return {"run": run.pk, "parked": parked, "failures": failures(task) if task else 0}
+
+
+def estimate(default=200_000, last=10):
+    """Tokens a task is expected to take, from the latest finished runs."""
+    used = list(HarvestRun.objects.filter(stop_reason="done", tokens_harvester__gt=0)
+                .order_by("-started").values_list("tokens_harvester", flat=True)[:last])
+    return int(sum(used) / len(used)) if used else default

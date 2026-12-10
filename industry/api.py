@@ -316,6 +316,33 @@ def harvest_heartbeat(request):
     return Response(harvest.heartbeat(request.data), status=201)
 
 
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def harvest_claim(request):
+    """The PC takes cells as one task; answers with the task and its question."""
+    ids = request.data.get("cells") if isinstance(request.data, dict) else None
+    if not isinstance(ids, list) or not ids:
+        return Response({"error": "cells: a list of cell ids"}, status=400)
+    minutes = max(5, min(int(request.data.get("minutes") or 60), 600))
+    task = harvest.claim(ids, minutes=minutes)
+    if task is None:
+        return Response({"error": "no free cell"}, status=409)
+    return Response({"task": task.pk, "question": task.question, "due": task.due,
+                     "cells": [harvest.describe(c) for c in task.cells.select_related(
+                         "metric", "profession", "node", "study_field")],
+                     "failures": harvest.failures(task), "estimate": harvest.estimate()}, status=201)
+
+
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def harvest_finish(request):
+    if not isinstance(request.data, dict):
+        return Response({"error": "a run is a JSON object"}, status=400)
+    return Response(harvest.finish(request.data), status=201)
+
+
 @api_view(["GET"])
 @authentication_classes(AUTH)
 @permission_classes([MembersRead])
