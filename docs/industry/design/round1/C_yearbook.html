@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כיוון ג: השנתון</title>
+<meta name="claude:search" content="A design direction for a workforce-planning harvest dashboard in Hebrew, styled like a national statistical yearbook: white page, one ultramarine, dense exact tables, a week-by-hour grid of token use and small charts of each harvest wave rising, with a profession page as a yearbook table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew:wght@600;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a national statistical yearbook, exact and quiet
+   IDEA the harvest as the bureau's own tables: numbered, sourced, every figure aligned, one colour for what is new
+   PICTURE a week-by-hour grid: seven rows of days, 24 columns of hours, each cell the tokens used, the machine's share in ultramarine
+   COLOUR white, ink, ultramarine leading, a pale ultramarine tint for night, grey for the rest
+   TYPE Noto Serif Hebrew 800 for titles and big figures, Assistant for text and tables
+   LAYOUT laptop: title and a row of five figures across the top, the grid beneath full width; then wave charts in a row, then two tables; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf5);--mute:light-dark(#5d5a66,#a3a1b5);--rule:light-dark(#dcdbe3,#2a2b3d);--ultra:light-dark(#1d2bd8,#8f98ff);--tint:light-dark(#eef0ff,#171a3a);--grey:light-dark(#c9c7d1,#3d3e52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:10px}
+h1{font-family:"Noto Serif Hebrew",serif;font-weight:800;font-size:clamp(28px,3.4vw,42px);line-height:1.12;margin:0}
+h2{font-family:"Noto Serif Hebrew",serif;font-weight:600;font-size:22px;margin:0 0 2px}
+.cap{color:var(--mute);font-size:15px;margin:0 0 10px}
+.ledger{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--rule)}
+.ledger div{padding:12px 10px 12px 0;border-inline-start:1px solid var(--rule);padding-inline-start:12px}
+.ledger div:first-child{border-inline-start:0;padding-inline-start:0}
+.ledger small{display:block;color:var(--mute);font-size:14px}
+.ledger strong{font-family:"Noto Serif Hebrew",serif;font-size:30px;line-height:1.15;white-space:nowrap;font-weight:800}
+.ledger em{font-style:normal;font-size:14px;color:var(--ultra)}
+.grid{display:grid;grid-template-columns:4.2em repeat(24,minmax(0,1fr));gap:2px;margin-top:6px;font-size:13px}
+.grid .d{color:var(--mute);align-self:center}
+.grid .c{aspect-ratio:1/1.15;position:relative;background:var(--tint)}
+.grid .c.day{background:transparent;outline:1px solid var(--rule);outline-offset:-1px}
+.grid .c span{position:absolute;inset-inline:0;bottom:0;background:var(--ultra)}
+.grid .c i{position:absolute;inset-inline:0;bottom:0;background:var(--grey)}
+.grid .h{color:var(--mute);text-align:center}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.legend b{display:inline-block;width:12px;height:12px;margin-inline-end:6px;vertical-align:-1px}
+.mult{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.mini{border-top:3px solid var(--ink);padding-top:8px}
+.mini h3{font-size:17px;margin:0;font-weight:700}
+.mini p{margin:0;color:var(--mute);font-size:14px}
+.mini .fig{min-height:130px}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Assistant,sans-serif;fill:var(--mute)}
+.mini .n{font-family:"Noto Serif Hebrew",serif;font-size:28px;font-weight:800;color:var(--ink)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:36px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+caption{text-align:start;font-weight:700;padding-bottom:6px}
+th{text-align:start;font-weight:600;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px 8px;color:var(--mute);font-size:14px}
+td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--tint)}
+.bar{height:8px;background:var(--tint);min-width:60px}
+.bar span{display:block;height:100%;background:var(--ultra)}
+.foot{font-size:13px;color:var(--mute);margin-top:8px}
+.prof{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:900px){.ledger{grid-template-columns:repeat(3,minmax(0,1fr))}.ledger div:nth-child(4){border-inline-start:0;padding-inline-start:0}.mult,.cols,.prof{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ledger{grid-template-columns:repeat(2,minmax(0,1fr))}.ledger div{border-inline-start:0!important;padding-inline-start:0!important}.grid{grid-template-columns:2.6em repeat(24,minmax(0,1fr));gap:1px}.grid .h:nth-child(even){visibility:hidden}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <div class="head">
+    <h1>קציר הנתונים: השבוע הראשון</h1>
+    <span class="cap" style="margin:0">מפת הצרכים של המשק · נכון ל־07:30 · נתוני דוגמה</span>
+  </div>
+  <div class="ledger">
+    <div><small>מצב המכונה</small><strong>פועלת</strong><em>חלון היום, עד 23:00</em></div>
+    <div><small>תאים מלאים</small><strong>2,071</strong><em>+470 הלילה</em></div>
+    <div><small>ממצאים השבוע</small><strong>311</strong><em>9 חזרו לסוכן</em></div>
+    <div><small>טוקנים הלילה</small><strong>2.1M</strong><em>תקרה 6M</em></div>
+    <div><small>חלק המכונה בשבוע</small><strong>18%</strong><em>תקרה 35%</em></div>
+  </div>
+  <div style="margin-top:22px">
+    <h2>לוח 1. טוקנים לפי יום ושעה, השבוע</h2>
+    <p class="cap">כל משבצת היא שעה. גובה המילוי הוא כמות הטוקנים; כחול: המכונה, אפור: אתה. רקע תכלת: חלון הלילה.</p>
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span><b style="background:var(--ultra)"></b>המכונה</span><span><b style="background:var(--grey)"></b>אתה ושאר Claude Code</span><span><b style="background:var(--tint)"></b>לילה, 23:00 עד 09:00</span></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>לוח 2. התקדמות הגלים, 14 הימים האחרונים</h2>
+  <p class="cap">אחוז התאים שיש להם לפחות מקור אחד. הקו המקווקו: הקצב הנוכחי עד הסיום.</p>
+  <div class="mult" id="mult"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="scroll"><table>
+    <caption>לוח 3. הכיסוי לפי ענף</caption>
+    <thead><tr><th>ענף</th><th class="n">עובדים (אלפים)</th><th class="n">ידוע</th><th style="width:30%"></th></tr></thead>
+    <tbody id="secs"></tbody>
+  </table></div>
+  <div class="scroll"><table>
+    <caption>לוח 4. ריצות אחרונות</caption>
+    <thead><tr><th>שעה</th><th>משימה</th><th class="n">טוקנים</th><th>סיום</th></tr></thead>
+    <tbody id="runs"></tbody>
+  </table>
+  <p class="foot">מחכים לאדם: 6 פריטים, הוותיק מלפני יומיים. הזנות שעבר זמנן: 1.</p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="head" style="margin-bottom:16px"><h1 id="pn" style="font-size:clamp(24px,3vw,34px)"></h1><span class="cap" style="margin:0">דף מקצוע · אותו סגנון, מסך אחר</span></div>
+  <div class="prof">
+    <div class="scroll"><table>
+      <caption>לוח 5. ביקוש, היצע ופער, תרחיש הבסיס</caption>
+      <thead><tr><th>שנה</th><th class="n">ביקוש</th><th class="n">היצע</th><th class="n">פער</th><th style="width:28%"></th></tr></thead>
+      <tbody id="ptab"></tbody>
+    </table>
+    <p class="foot">מקורות: סקר כוח אדם, דוח KPMG על תשתיות תחבורה, מודל המכונה. כל המספרים כאן לדוגמה.</p></div>
+    <div>
+      <div class="fig" id="prof" style="min-height:260px"></div>
+      <p id="ai" style="margin:12px 0 0"></p>
+    </div>
+  </div>
+</div></section>
+
+<script src="sample.js"></script>
+<script>
+{
+const days = ["ה׳", "ו׳", "ש׳", "א׳", "ב׳", "ג׳", "היום"];
+let g = `<span></span>` + Array.from({length: 24}, (_, h) => `<span class="h">${h}</span>`).join("");
+days.forEach((d, di) => {
+  g += `<span class="d">${d}</span>`;
+  for (let h = 0; h < 24; h++) {
+    const src = S.hours.find(x => x.h === h), f = .55 + .45 * Math.abs(Math.sin((di + 1) * (h + 3)));
+    const night = h >= 23 || h < 9, future = di === 6 && h > 7;
+    const avi = future ? 0 : src.avi * f, harv = future || di < 2 ? 0 : src.harv * f;
+    g += `<span class="c${night ? "" : " day"}"><i style="height:${Math.min(avi / 1000, 1) * 100}%"></i><span style="height:${Math.min(harv / 1000, 1) * 100}%;bottom:${Math.min(avi / 1000, 1) * 100}%"></span></span>`;
+  }
+});
+document.getElementById("grid").innerHTML = g;
+
+const mult = document.getElementById("mult");
+mult.innerHTML = S.waves.map((w, i) => `<div class="mini"><h3>${w.name}</h3><p>${w.goal}</p><div class="n">${Math.round(100 * (w.st[0] + w.st[1]) / w.cells)}%</div><div class="fig" id="m${i}"></div><p>${w.done ? "הושלם ביום הראשון" : "צפי: " + w.eta}</p></div>`).join("");
+S.waves.forEach((w, i) => {
+  const el = document.getElementById("m" + i);
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight, end = (w.st[0] + w.st[1]) / w.cells;
+    const pts = Array.from({length: 14}, (_, d) => w.done ? Math.min(1, (d + 1) / 2) : end * Math.pow((d + 1) / 14, i === 1 ? 1.6 : 2.4));
+    const x = d => 4 + d * (W * .62 - 8) / 13, y = v => H - 18 - v * (H - 26);
+    let s = `<line x1="0" x2="${W}" y1="${y(1)}" y2="${y(1)}" stroke="var(--rule)"/><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/>`;
+    s += `<polygon points="${x(0)},${y(0)} ${pts.map((v, d) => `${x(d)},${y(v)}`).join(" ")} ${x(13)},${y(0)}" fill="color-mix(in srgb,var(--ultra) 18%,transparent)"/>`;
+    s += `<polyline points="${pts.map((v, d) => `${x(d)},${y(v)}`).join(" ")}" fill="none" stroke="var(--ultra)" stroke-width="2.5"/>`;
+    if (!w.done) s += `<line x1="${x(13)}" y1="${y(end)}" x2="${W - 4}" y2="${y(1)}" stroke="var(--ultra)" stroke-dasharray="4 4"/>`;
+    s += `<text x="${W - 4}" y="${y(1) - 4}" text-anchor="end">100%</text>`;
+    el.innerHTML = `<svg dir="ltr" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  };
+  new ResizeObserver(draw).observe(el);
+});
+
+document.getElementById("secs").innerHTML = S.sections.slice().sort((a, b) => b[2] - a[2]).slice(0, 12).map(s => `<tr${s[0] === "H" ? ' class="hl"' : ""}><td>${s[1]}</td><td class="n">${(s[2] * 4.7).toFixed(0)}</td><td class="n">${Math.round(s[3] * 100)}%</td><td><div class="bar"><span style="width:${s[3] * 100}%"></span></div></td></tr>`).join("");
+document.getElementById("runs").innerHTML = S.runs.map(r => `<tr><td class="n">${r[0]}</td><td>${r[2]}<br><small style="color:var(--mute)">${r[3]}</small></td><td class="n">${r[4]}</td><td>${r[5]}</td></tr>`).join("");
+
+const pr = S.prof;
+document.getElementById("pn").textContent = pr.name + ", " + pr.code;
+document.getElementById("ai").textContent = pr.ai;
+const maxGap = Math.max(...pr.demand.map((d, i) => d - pr.supply[i]));
+document.getElementById("ptab").innerHTML = pr.years.map((y, i) => { const gp = pr.demand[i] - pr.supply[i]; return `<tr${y === 2035 ? ' class="hl"' : ""}><td class="n">${y}</td><td class="n">${pr.demand[i].toLocaleString("he-IL")}</td><td class="n">${pr.supply[i].toLocaleString("he-IL")}</td><td class="n"><b>${gp.toLocaleString("he-IL")}</b></td><td><div class="bar"><span style="width:${100 * gp / maxGap}%"></span></div></td></tr>`; }).join("");
+const pf = document.getElementById("prof");
+const drawProf = () => {
+  const W = pf.clientWidth, H = pf.clientHeight, m = {l: 44, r: 10, t: 12, b: 24};
+  const n = pr.years.length, bw = (W - m.l - m.r) / n;
+  const y = v => H - m.b - v / 36000 * (H - m.t - m.b);
+  let s = "";
+  [0, 10000, 20000, 30000].forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "var(--rule)" : "var(--ink)"}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v / 1000}k</text>`);
+  pr.years.forEach((yr, i) => {
+    const x0 = m.l + i * bw + bw * .18, w = bw * .64;
+    s += `<rect x="${x0}" y="${y(pr.supply[i])}" width="${w}" height="${y(0) - y(pr.supply[i])}" fill="var(--grey)"/>`;
+    s += `<rect x="${x0}" y="${y(pr.demand[i])}" width="${w}" height="${y(pr.supply[i]) - y(pr.demand[i])}" fill="var(--ultra)"/>`;
+    if (W > 420 || i % 2 === 0) s += `<text x="${x0 + w / 2}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
+  });
+  s += `<text x="${m.l + 8}" y="${m.t + 10}" direction="rtl" text-anchor="end" style="fill:var(--ultra)">כחול: הפער מעל ההיצע</text>`;
+  pf.innerHTML = `<svg dir="ltr" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+};
+new ResizeObserver(drawProf).observe(pf);
+}
+</script>
+</body>
+</html>

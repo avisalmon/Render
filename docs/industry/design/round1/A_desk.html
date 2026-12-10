@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כיוון א: שולחן הגרפיקה</title>
+<meta name="claude:search" content="A design direction for a workforce-planning harvest dashboard in Hebrew, styled like the graphics desk of a financial newspaper: salmon paper ground, claret and teal, fine rules and true charts of token use, harvest waves and coverage by economic sector, with a profession page below.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the graphics desk of a financial newspaper
+   IDEA the harvest reported like a markets page: a finding as headline, the figures beside it, true charts under fine rules
+   PICTURE the last 24 hours of tokens, night shaded, harvester in claret against Avi's own use, caps as rules
+   COLOUR salmon paper ground, ink, claret leading, teal supporting, grey for Avi
+   TYPE Frank Ruhl Libre for headlines and big figures, Heebo for text
+   LAYOUT laptop: headline right, four figures left, chart full width; then waves, then two columns; phone: one column in that order */
+:root{color-scheme:light dark;--bg:light-dark(#fff1e5,#1b1512);--paper:light-dark(#fff8f2,#241c18);--ink:light-dark(#1d1410,#f4e9e2);--mute:light-dark(#6e5d55,#b8a69c);--rule:light-dark(#e3cfc2,#46382f);--claret:light-dark(#990f3d,#ff6b8f);--teal:light-dark(#0d7680,#4fc3cc);--grey:light-dark(#b9a89e,#6e5f57);--sky:light-dark(#f2dccd,#2c221d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mast{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.mast b{font-family:"Frank Ruhl Libre",serif;font-size:22px}
+.mast span{color:var(--mute);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+h1{font-family:"Frank Ruhl Libre",serif;font-weight:700;font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.01em;margin:0 0 8px}
+.dek{color:var(--mute);font-size:17px;margin:0;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--rule)}
+.fg{padding:10px 0 12px;border-bottom:1px solid var(--rule)}
+.fg:nth-child(odd){padding-inline-end:14px;border-inline-end:1px solid var(--rule)}
+.fg:nth-child(even){padding-inline-start:14px}
+.fg small{display:block;color:var(--mute);font-size:14px}
+.fg strong{font-family:"Frank Ruhl Libre",serif;font-size:32px;line-height:1.1;white-space:nowrap}
+.fg em{font-style:normal;font-size:14px;color:var(--teal)}
+.live{color:var(--claret)}
+.live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--claret);margin-inline-end:6px;animation:p 2s infinite}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.live::before{animation:none}}
+h2{font-family:"Frank Ruhl Libre",serif;font-size:26px;line-height:1.15;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.fig{position:relative;min-height:300px;margin-top:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Heebo,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:12px;height:12px;margin-inline-end:6px;vertical-align:-1px}
+.wave{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+.wave b{display:block}.wave small{color:var(--mute);font-size:14px}
+.bar{display:flex;height:22px;background:var(--sky)}
+.bar span{height:100%}
+.pct{font-family:"Frank Ruhl Libre",serif;font-size:24px;white-space:nowrap;text-align:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.sec{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px;padding:3px 0}
+.track{height:10px;background:var(--sky);position:relative}
+.track span{position:absolute;inset-block:0;inset-inline-start:0;background:var(--teal)}
+.sec.h .track span{background:var(--claret)}
+.sec.h>span:first-child{font-weight:700;color:var(--claret)}
+.num{font-variant-numeric:tabular-nums;text-align:start}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:18px}
+.pipe div{padding:10px 8px;border-inline-start:1px solid var(--rule)}
+.pipe div:first-child{border-inline-start:0}
+.pipe strong{font-family:"Frank Ruhl Libre",serif;font-size:28px;display:block;line-height:1.1}
+.pipe small{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:start;font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);padding:6px 6px 4px}
+td{border-bottom:1px solid var(--rule);padding:7px 6px;vertical-align:top}
+td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+.paper{background:var(--paper);border-top:2px solid var(--ink)}
+.art{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px}
+.art p{margin:0 0 12px;max-width:62ch}
+.big{font-family:"Frank Ruhl Libre",serif;font-size:clamp(40px,5vw,64px);color:var(--claret);line-height:1;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+@media(max-width:900px){.top,.cols,.art{grid-template-columns:minmax(0,1fr)}.wave{grid-template-columns:minmax(0,1fr) auto}.wave .bar{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe div:nth-child(3){border-inline-start:0}.sec{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em}.fig{min-height:240px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <div class="mast"><b>מפת הצרכים של המשק</b><span>לוח הקציר · נתוני דוגמה</span></div>
+  <div class="top">
+    <div>
+      <h1>המכונה עבדה כל הלילה ומילאה 470 תאים; גל 1 הגיע ל־35%</h1>
+      <p class="dek">עכשיו בוקר, חלון היום. המכונה עובדת במשימה קטנה אחת וממתינה כשאתה עובד ב־Claude Code.</p>
+    </div>
+    <div class="figs">
+      <div class="fg"><small>מצב</small><strong class="live">פועלת</strong><em>דופק לפני 2 דקות</em></div>
+      <div class="fg"><small>החלון</small><strong>יום</strong><em>עד 23:00</em></div>
+      <div class="fg"><small>טוקנים הלילה</small><strong>2.1 מיליון</strong><em>מתוך תקרה של 6</em></div>
+      <div class="fg"><small>בשבוע, חלק המכונה</small><strong>18%</strong><em>תקרה 35%</em></div>
+    </div>
+  </div>
+  <div style="margin-top:28px">
+    <h2>הטוקנים ב־24 השעות האחרונות</h2>
+    <p class="sub">באלפי טוקנים לשעה. הלילה פתוח למכונה; ביום היא מתונה ונעצרת כשאתה עובד.</p>
+    <div class="fig" id="tok"></div>
+    <div class="key"><span><i style="background:var(--claret)"></i>המכונה</span><span><i style="background:var(--grey)"></i>אתה ושאר Claude Code במחשב</span><span><i style="background:var(--sky)"></i>חלון הלילה</span></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>הגלים: כמה מהתאים כבר מלאים</h2>
+  <p class="sub">תא הוא דבר אחד שהניתוח צריך, למשל "מהנדסי בניין, מספר מועסקים, 2023".</p>
+  <div id="waves"></div>
+  <div class="key" id="wkey"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div>
+    <h2>הכיסוי לפי ענפי המשק</h2>
+    <p class="sub">כמה מהידע הדרוש לכל ענף כבר נאסף. תחבורה מובילה בזכות שלושת המסמכים.</p>
+    <div id="secs"></div>
+  </div>
+  <div>
+    <h2>הצינור</h2>
+    <p class="sub">משימות, אצוות, ומה מחכה לאדם.</p>
+    <div class="pipe" id="pipe"></div>
+    <div class="scroll"><table><thead><tr><th>מתי</th><th>חלון</th><th>מה נעשה</th><th>טוקנים</th><th>למה נגמר</th></tr></thead><tbody id="runs"></tbody></table></div>
+  </div>
+</div></section>
+
+<section class="band paper"><div class="wrap">
+  <div class="mast" style="border:0;margin-bottom:6px"><b>דף מקצוע</b><span>אותו סגנון, מסך אחר</span></div>
+  <div class="art">
+    <div>
+      <h1 id="pn"></h1>
+      <p class="dek" style="margin-bottom:14px">הביקוש עולה מהר מההיצע: הפער צפוי לגדול עד 2040.</p>
+      <div class="fig" id="prof" style="min-height:280px"></div>
+      <div class="key"><span><i style="background:var(--claret)"></i>ביקוש</span><span><i style="background:var(--teal)"></i>היצע</span></div>
+    </div>
+    <div>
+      <small style="color:var(--mute)">הפער ב־2035</small>
+      <div class="big" id="gap"></div>
+      <p style="margin-top:14px" id="ai"></p>
+      <p><b>מאיפה הביקוש:</b> תשתיות תחבורה 46%, בנייה 31%, אנרגיה 12%, אחר 11%.</p>
+      <p><b>מי מכשיר:</b> 9 תכניות בשישה מוסדות, כ־1,150 בוגרים בשנה.</p>
+    </div>
+  </div>
+  <p class="note">כל המספרים כאן לדוגמה בלבד.</p>
+</div></section>
+
+<script src="sample.js"></script>
+<script>
+{
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tok = document.getElementById("tok");
+const drawTok = () => {
+  const W = tok.clientWidth, H = tok.clientHeight, m = {l: 40, r: 8, t: 10, b: 26};
+  const n = S.hours.length, bw = (W - m.l - m.r) / n, max = 900;
+  const y = v => H - m.b - (v / max) * (H - m.t - m.b);
+  const x = i => m.l + i * bw;
+  let g = "";
+  S.hours.forEach((d, i) => { if (d.night) g += `<rect x="${x(i)}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="var(--sky)"/>`; });
+  [0, 300, 600, 900].forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
+  S.hours.forEach((d, i) => {
+    const w = Math.max(bw - 3, 2), x0 = x(i) + 1.5;
+    g += `<rect x="${x0}" y="${y(d.avi)}" width="${w}" height="${H - m.b - y(d.avi)}" fill="var(--grey)"/>`;
+    g += `<rect x="${x0}" y="${y(d.avi + d.harv)}" width="${w}" height="${y(d.avi) - y(d.avi + d.harv)}" fill="var(--claret)"/>`;
+    if (i % (W < 520 ? 4 : 2) === 0) g += `<text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle">${String(d.h).padStart(2, "0")}:00</text>`;
+  });
+  const dayCapY = y(S.caps.day);
+  g += `<line x1="${m.l}" x2="${x(15)}" y1="${dayCapY}" y2="${dayCapY}" stroke="var(--teal)" stroke-dasharray="4 3"/><text x="${x(7)}" y="${dayCapY - 8}" text-anchor="middle" style="fill:var(--teal)">תקרת היום למכונה</text>`;
+  tok.innerHTML = `<svg dir="ltr" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+};
+new ResizeObserver(drawTok).observe(tok);
+
+const cols = ["var(--claret)", "color-mix(in srgb,var(--claret) 55%,transparent)", "color-mix(in srgb,var(--teal) 60%,transparent)", "#d4a017", "transparent", "var(--grey)"];
+document.getElementById("waves").innerHTML = S.waves.map(w => {
+  const full = w.st[0] + w.st[1];
+  return `<div class="wave"><div><b>${w.name}</b><small>${w.goal}</small></div><div class="bar">${w.st.map((v, i) => `<span style="width:${100 * v / w.cells}%;background:${cols[i]}"></span>`).join("")}</div><div class="pct">${Math.round(100 * full / w.cells)}%<small style="display:block;font-family:Heebo;font-size:13px;color:var(--mute)">${w.done ? "הושלם" : w.eta}</small></div></div>`;
+}).join("");
+document.getElementById("wkey").innerHTML = S.states.map((s, i) => i === 4 ? `<span><i style="background:var(--sky)"></i>${s}</span>` : `<span><i style="background:${cols[i]}"></i>${s}</span>`).join("");
+
+document.getElementById("secs").innerHTML = S.sections.slice().sort((a, b) => b[3] - a[3]).slice(0, 12).map(s =>
+  `<div class="sec${s[0] === "H" ? " h" : ""}"><span>${s[1]}</span><div class="track"><span style="width:${s[3] * 100}%"></span></div><span class="num">${Math.round(s[3] * 100)}%</span></div>`).join("");
+
+const P = S.pipe;
+document.getElementById("pipe").innerHTML = [[P.open, "משימות פתוחות"], [P.landed, "ממצאים נקלטו השבוע"], [P.back, "אצוות חזרו לסוכן"], [P.queue, "מחכים לאדם"]].map(([v, l]) => `<div><strong>${v}</strong><small>${l}</small></div>`).join("");
+document.getElementById("runs").innerHTML = S.runs.map(r => `<tr><td class="t">${r[0]}</td><td>${r[1]}</td><td>${r[2]}<br><small style="color:var(--mute)">${r[3]}</small></td><td class="t">${r[4]}</td><td>${r[5]}</td></tr>`).join("");
+
+const pr = S.prof;
+document.getElementById("pn").textContent = pr.name;
+document.getElementById("gap").textContent = (pr.demand[5] - pr.supply[5]).toLocaleString("he-IL");
+document.getElementById("ai").textContent = pr.ai;
+const pf = document.getElementById("prof");
+const drawProf = () => {
+  const W = pf.clientWidth, H = pf.clientHeight, m = {l: 52, r: 56, t: 14, b: 26};
+  const x = i => m.l + i * (W - m.l - m.r) / (pr.years.length - 1);
+  const y = v => H - m.b - (v - 15000) / 20000 * (H - m.t - m.b);
+  const line = a => a.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  let g = `<polygon points="${line(pr.demand)} ${pr.supply.map((v, i) => `${x(i)},${y(v)}`).reverse().join(" ")}" fill="color-mix(in srgb,var(--claret) 14%,transparent)"/>`;
+  [15000, 20000, 25000, 30000, 35000].forEach(v => g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v / 1000}k</text>`);
+  pr.years.forEach((yr, i) => { if (W > 520 || i % 2 === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${yr}</text>`; });
+  g += `<polyline points="${line(pr.demand)}" fill="none" stroke="var(--claret)" stroke-width="3"/><polyline points="${line(pr.supply)}" fill="none" stroke="var(--teal)" stroke-width="3"/>`;
+  const L = pr.years.length - 1;
+  g += `<text x="${x(L) + 6}" y="${y(pr.demand[L]) + 4}" style="fill:var(--claret)">ביקוש</text><text x="${x(L) + 6}" y="${y(pr.supply[L]) + 4}" style="fill:var(--teal)">היצע</text>`;
+  pf.innerHTML = `<svg dir="ltr" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+};
+new ResizeObserver(drawProf).observe(pf);
+}
+</script>
+</body>
+</html>
