@@ -215,13 +215,20 @@ def heartbeat(payload):
 
 
 def _question(cells):
+    """One question for the task: every subject is named, since a task holds
+    one metric across several subjects (one table usually answers them all)."""
     c = cells[0]
-    subj = c.profession or c.node or c.study_field
-    code = getattr(subj, "code", "")
-    name = getattr(subj, "name_he", "") or getattr(subj, "name_en", "") or code
+    names = []
+    for x in cells:
+        subj = x.profession or x.node or x.study_field
+        code = getattr(subj, "code", "")
+        name = getattr(subj, "name_he", "") or getattr(subj, "name_en", "") or code
+        label = f"{name} ({code})"
+        if label not in names:
+            names.append(label)
     metrics = ", ".join(sorted({x.metric.key for x in cells}))
     years = f"{c.year_from or ''}-{c.year_to or ''}".strip("-")
-    return f"Israel: {metrics} for {name} ({code}), years {years or 'latest'}."
+    return f"Israel: {metrics} for {'; '.join(names)}, years {years or 'latest'}."
 
 
 @transaction.atomic

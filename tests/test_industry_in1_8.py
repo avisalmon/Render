@@ -167,9 +167,11 @@ def test_no_batch_a_bad_batch_and_an_old_batch(tmp_path):
     assert runner.run_agent(TASK, tmp_path, run=run, claude="c").stop_reason == "no_batch"
 
 
-def test_pick_takes_one_subject():
-    cells = [{"id": 1, "subject": {"profession": "2512"}}, {"id": 2, "subject": {"profession": "2513"}},
-             {"id": 3, "subject": {"profession": "2512"}}, {"id": 4, "subject": {"profession": "2512"}}]
+def test_pick_takes_one_metric_across_subjects():
+    cells = [{"id": 1, "metric": "employed_count", "subject": {"profession": "2512"}},
+             {"id": 2, "metric": "wage", "subject": {"profession": "2512"}},
+             {"id": 3, "metric": "employed_count", "subject": {"profession": "2513"}},
+             {"id": 4, "metric": "employed_count", "subject": {"profession": "2514"}}]
     assert pick(cells, 2) == [1, 3] and pick([], 2) == []
 
 
@@ -203,6 +205,12 @@ def test_a_claim_holds_its_cells(w):
     assert set(task.cells.all()) == set(mine) and "2511" in task.question
     assert {c.pk for c in harvest.next_cells()}.isdisjoint({c.pk for c in mine})
     assert harvest.claim([c.pk for c in mine]) is None   # taken
+
+
+def test_a_task_of_one_metric_names_every_subject(w):
+    cells = list(Cell.objects.filter(wave=w["wave"], metric=w["emp"]).order_by("pk"))
+    task = harvest.claim([c.pk for c in cells])
+    assert "2511" in task.question and "2512" in task.question and "employed_count" in task.question
 
 
 def test_a_dead_runs_hold_runs_out_and_the_same_task_is_taken_again(w):

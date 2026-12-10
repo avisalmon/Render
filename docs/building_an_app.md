@@ -2022,3 +2022,12 @@ up to the chosen one, so a profession researched twice counted twice; the
 test had one year per profession. *Rule:* reduce rows that carry a year to
 one year per subject before adding them up, and give the test two years
 for one subject.
+
+### 113. An agent pipeline is ready after one real run
+
+industry's harvester was tested in parts: the landing gate on hand-written
+batches, the picker on a hand-made queue. The first real task wrote "not
+found" per row, which the gate rejected, and held one cell because the real
+queue is ordered by metric. *Rule:* before calling an agent pipeline ready,
+run one real task end to end on production, and keep what the agent wrote
+as a fixture for the gate's tests.

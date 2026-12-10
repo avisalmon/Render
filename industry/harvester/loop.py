@@ -118,11 +118,13 @@ def samples(records, folders, now, hours=SAMPLE_HOURS):
 
 
 def pick(cells, per_task):
-    """Cells of one subject, the first subject first, up to per_task."""
+    """Cells of one metric, the first cell's metric first, up to per_task: one
+    table of the CBS usually gives a metric for many professions at once, so a
+    task about one metric across subjects is cheaper than one subject's metrics."""
     if not cells:
         return []
-    key = json.dumps(cells[0]["subject"], sort_keys=True)
-    return [c["id"] for c in cells if json.dumps(c["subject"], sort_keys=True) == key][:per_task]
+    key = cells[0].get("metric")
+    return [c["id"] for c in cells if c.get("metric") == key][:per_task]
 
 
 def run_tokens(records, folder, since):

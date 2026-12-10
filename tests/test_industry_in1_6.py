@@ -138,3 +138,28 @@ def test_landing_is_closed_to_readers(client, w):
     Member.objects.create(user=u, level=Member.READER)
     client.force_login(u)
     assert client.post("/industry/api/land/", batch(w, [good()]), content_type=J).status_code == 403
+
+
+def test_every_row_not_found_is_a_not_found_batch(client, w):
+    """The agent may say "not found" on each row instead of on the batch."""
+    rows = [good(value=None, not_found=True, year_from=y) for y in (2022, 2023)]
+    out = post(client, batch(w, rows)).json()
+    assert out["status"] == "not_found" and out["rejected"] == []
+    w["task"].refresh_from_db()
+    assert w["task"].status == ResearchTask.NOT_FOUND
+
+
+def test_a_not_found_row_beside_real_ones_is_skipped_not_rejected(client, w):
+    out = post(client, batch(w, [good(), good(value=None, not_found=True, year_from=2024)])).json()
+    assert out["landed"] == 1 and out["rejected"] == [] and out["not_found_rows"] == 1
+
+
+def test_the_agents_first_real_batch_lands(client, w):
+    """PM-136: what the agent really wrote on production, kept as a fixture."""
+    import json
+    from pathlib import Path
+    Profession.objects.create(code="011", name_en="Commissioned Armed Forces Officers", origin="isco")
+    real = json.loads((Path(__file__).parent / "fixtures" / "industry_real_batch_not_found.json").read_text("utf-8"))
+    real["task"] = w["task"].pk
+    out = post(client, real).json()
+    assert out["status"] == "not_found" and out["rejected"] == []

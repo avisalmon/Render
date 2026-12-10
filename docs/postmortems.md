@@ -17,6 +17,31 @@ Newest first.
 
 ---
 
+## PM-136 · 2026-12-10 · industry harvest: the first real task was thrown away
+
+**What happened.** Before calling the harvester ready, one real task was run
+on production. The agent did good work (four sources read, an honest "the
+army does not publish this") and wrote "not found" on each row; the landing
+gate accepted "not found" only on the whole batch, so it rejected every row
+as "not a number". The same run cost about 890 thousand tokens for one cell,
+because tasks were grouped by subject while the queue is ordered by metric,
+so each task held one cell. Fixed: a row's "not found" is an honest gap
+(all rows not found = a not-found batch); a task takes one metric across
+several professions; the question names every subject; the agent's guide
+says to look for one table that answers them all.
+
+**Why the process let it.** The agent's guide and the landing gate were
+tested apart: the tests fed the gate batches written by hand, never a batch
+written by the agent from its guide, and the picker was tested on a list
+ordered unlike the real queue. No real task had run end to end.
+
+**Rule.** A pipeline whose producer is an agent is ready only after one real
+task ran through it on production, and its output is kept as a test fixture
+for the gate (mistake 113).
+
+Here: docs/building_an_app.md mistake 113; tests/test_industry_in1_6.py, tests/test_industry_in1_8.py
+BKM: FullStackBKM mistake 134 (5af866a)
+
 ## PM-135 · 2026-12-10 · industry IN-7.1: AI skill needs summed over the years
 
 **What happened.** The AI dashboard (live since IN-7.1) counted people per
