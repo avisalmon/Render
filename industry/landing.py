@@ -25,12 +25,15 @@ from .models import (
     Region,
     ResearchBatch,
     ResearchTask,
+    ReviewItem,
     Source,
     StudyField,
 )
 
 SECOND_READING_BAR = 0.9   # spec 3.3: a batch whose sample fails goes back whole
 OUTLIER_FACTOR = 3.0       # a value 3 times above or below what is known is a wild outlier
+JUMP_PER_YEAR = 0.30       # a count or wage that moves more than this a year is checked by a person (PM-137)
+JUMP_UNITS = {"people", "person-years", "positions", "ILS"}  # counts and wages, not shares or indices
 SUBJECTS = {
     "profession": (Profession, "code"), "node": (EconomyNode, "code"), "level": (Level, "key"),
     "region": (Region, "code"), "study_field": (StudyField, "code"), "population_group": (PopulationGroup, "key"),
@@ -127,6 +130,53 @@ def _is_outlier(metric, value, subj, row):
     return ratio > OUTLIER_FACTOR or ratio < 1 / OUTLIER_FACTOR
 
 
+def _jump(f, subj, earlier_only=False):
+    """The year-over-year move against the nearest accepted year of the same
+    subject and metric, per year; None when there is nothing to compare."""
+    if f.judgement or f.metric.unit not in JUMP_UNITS or not f.year_from or not f.value:
+        return None
+    q = Finding.objects.filter(metric=f.metric, status=Finding.ACCEPTED).exclude(pk=f.pk).exclude(
+        year_from=f.year_from).exclude(year_from__isnull=True).exclude(value=0)
+    for k in SUBJECT_KEYS:
+        q = q.filter(**{k: subj.get(k)})
+    if earlier_only:
+        q = q.filter(year_from__lt=f.year_from)
+    other = min(q[:50], key=lambda o: abs(o.year_from - f.year_from), default=None)
+    if other is None:
+        return None
+    years = abs(f.year_from - other.year_from)
+    later, earlier = (f, other) if f.year_from > other.year_from else (other, f)
+    if earlier.value <= 0 or later.value <= 0:
+        return None
+    per_year = (later.value / earlier.value) ** (1 / years) - 1
+    return per_year, other
+
+
+def _flag_jump(f, subj, batch, earlier_only=False):
+    j = _jump(f, subj, earlier_only)
+    if j is None or abs(j[0]) <= JUMP_PER_YEAR:
+        return None
+    per_year, other = j
+    who = ", ".join(str(subj[k]) for k in SUBJECT_KEYS if subj.get(k))
+    return ReviewItem.objects.create(
+        kind="jump", finding=f, batch=batch, subject=f"{f.metric.key} {who}"[:300],
+        note=(f"{f.value:,.0f} in {f.year_from} against {other.value:,.0f} in {other.year_from} "
+              f"(source {other.source_id}): {per_year:+.0%} a year. The number is in use meanwhile; "
+              f"check both sources (a reclassification, a sample too small, or a misread row)."))
+
+
+def flag_old_jumps():
+    """Check the accepted findings that came before the jump rule, once each."""
+    seen = set(ReviewItem.objects.filter(kind="jump").values_list("finding_id", flat=True))
+    n = 0
+    for f in Finding.objects.filter(status=Finding.ACCEPTED, judgement=False).exclude(pk__in=seen).select_related(
+            "metric").order_by("year_from"):
+        subj = {k: getattr(f, k) for k in SUBJECT_KEYS if getattr(f, k + "_id", None)}
+        if _flag_jump(f, subj, f.batch, earlier_only=True):  # each pair once, on its later year
+            n += 1
+    return n
+
+
 def _check_ai(value, subj, row):
     """An AI effect (IN-1.14) becomes an input of the computation, so it is
     checked as one: about a profession, a percent of demand, a known mode."""
@@ -199,6 +249,8 @@ def land(payload, by, kind=ChangeLog.AGENT):
             quote=row.get("quote") or "", judgement=judgement, assumption=row.get("assumption") or "",
             status=Finding.ACCEPTED, batch=batch, recorded_by=by, actor_kind=kind, **subj)
         changelog.record(f, "create", by, kind, batch=str(batch.pk))
+        if _flag_jump(f, subj, batch):
+            result["jumps"] = result.get("jumps", 0) + 1
         if metric.key == "ai_effect":
             eff = AiEffect.objects.create(profession=subj["profession"], level=subj.get("level"), finding=f,
                                           year=row.get("year_to") or row["year_from"], effect=value,

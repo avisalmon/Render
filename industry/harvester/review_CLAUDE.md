@@ -26,7 +26,10 @@ years) and land findings through a gate.
 - `log`: the harvester's log of the day, repeats collapsed;
 - `plan`: how full the Claude plan's week is, and where the harvester stops;
 - `coverage`: how many cells are filled, by wave and state;
-- `previous`: yesterday's review, if any, with its proposals.
+- `previous`: yesterday's review, if any, with its proposals;
+- `open_review_items`: what waits for a person, among them `jump` items (a
+  count or wage that moved more than 30 percent a year): check each against
+  both sources and say whether it is real, a reclassification, or a misread.
 
 ## What to do
 
