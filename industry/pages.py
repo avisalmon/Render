@@ -166,6 +166,24 @@ def node_page(node, user, year):
 
 # ---------------------------------------------------------------- IN-3
 
+def profession_series(run, scen, under):
+    """Demand, supply and gap by year for a profession and those under it,
+    nationally (the profession page and the what-if read the same)."""
+    dem = defaultdict(float)
+    for y, v in (DemandResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None)
+                 .values_list("year").annotate(s=Sum("person_years"))):
+        dem[y] = v
+    sup = defaultdict(float)
+    for y, v in (SupplyResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None,
+                                             node=None)
+                 .values_list("year").annotate(s=Sum("person_years"))):
+        sup[y] = v
+    gap = dict(GapResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None, node=None)
+               .values_list("year").annotate(s=Sum("gap")))
+    return [{"year": y, "demand": round(dem.get(y, 0)), "supply": round(sup.get(y, 0)),
+             "gap": round(gap[y]) if y in gap else None} for y in sorted(set(dem) | set(sup))]
+
+
 def profession_page(prof, user, year):
     run, scen = latest_run(), baseline()
     tree = Tree(Profession)
@@ -173,20 +191,7 @@ def profession_page(prof, user, year):
     series = []
     sectors = []
     if run and scen:
-        dem = defaultdict(float)
-        for y, v in (DemandResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None)
-                     .values_list("year").annotate(s=Sum("person_years"))):
-            dem[y] = v
-        sup = defaultdict(float)
-        for y, v in (SupplyResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None,
-                                                 node=None)
-                     .values_list("year").annotate(s=Sum("person_years"))):
-            sup[y] = v
-        gap = dict(GapResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None, node=None)
-                   .values_list("year").annotate(s=Sum("gap")))
-        for y in sorted(set(dem) | set(sup)):
-            series.append({"year": y, "demand": round(dem.get(y, 0)), "supply": round(sup.get(y, 0)),
-                           "gap": round(gap[y]) if y in gap else None})
+        series = profession_series(run, scen, under)
         sectors = list(DemandResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None,
                                                    year=year)
                        .values("node__code", "node__name_he", "node__name_en")

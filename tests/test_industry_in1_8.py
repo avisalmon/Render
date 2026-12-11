@@ -57,8 +57,8 @@ def d(now, records=(), budgets=BUDGETS, estimate=100_000, **kw):
 
 def test_go_by_day_and_by_night_with_small_tasks_by_day():
     day, night = d(DAY), d(NIGHT)
-    assert day.go and day.window == "day" and day.cells == 10
-    assert night.go and night.window == "night" and night.cells == 40
+    assert day.go and day.window == "day" and day.cells == 40
+    assert night.go and night.window == "night" and night.cells == 130
 
 
 def test_a_usage_limit_stops_until_it_resets():
@@ -106,11 +106,11 @@ def test_the_weekly_ceiling():
 
 def test_a_big_task_shrinks_to_what_is_left_and_waits_only_when_almost_nothing_is():
     r = d(DAY, estimate=6_000_000)          # 3M left in the day: half the cells
-    assert r.go and r.cells == 5
+    assert r.go and r.cells == 20
     used = [rec(DAY - timedelta(minutes=90), 2_800_000)]   # 200k left: not worth a task
     r = d(DAY, used, estimate=6_000_000)
     assert not r.go and r.state == "waiting_for_window" and "6,000,000" in r.reason
-    assert d(NIGHT, estimate=6_000_000).cells == 40
+    assert d(NIGHT, estimate=6_000_000).cells == 130
 
 
 def test_the_night_has_no_cap_of_its_own():
@@ -458,3 +458,12 @@ def test_findings_beyond_the_task_take_their_cells_out_of_the_queue(w, client):
     assert api(client, "post", "land/", body).json()["landed"] == 2
     other = Cell.objects.get(wave=w["wave"], metric=w["emp"], profession__code="2512")
     assert other.state != Cell.EMPTY and other.pk not in {c.pk for c in harvest.next_cells(50)}
+
+
+def test_the_estimate_is_the_median_so_one_costly_run_does_not_stop_a_night(w):
+    """Review of 2026-12-11: a mean of 1.5M froze the night while runs cost 265k."""
+    from django.utils import timezone as tz
+    for i, tokens in enumerate((1_556_210, 1_491_038, 267_200, 265_000, 270_000)):
+        HarvestRun.objects.create(stop_reason="done", tokens_harvester=tokens, window="day",
+                                  started=tz.now() - timedelta(hours=10 - i))
+    assert harvest.estimate() == 270_000

@@ -40,6 +40,15 @@ Find, for Israel, the numbers the cells ask for, from real sources.
   `"not_found": true` row and move on; do not search for it. (Annual
   minor-group data appear in the LFS publication about a year and a half
   after the year ends.)
+- **Groups the CBS does not publish** (fewer than 5,000 employed in the
+  table's years): a `"judgement": true` row whose `high` is the residual of
+  its major group (the major group's total minus the minor groups the table
+  shows), `low` 0, `value` the middle, and that arithmetic in `assumption`.
+  For a group that matters (a licensed profession: veterinarians,
+  vocational teachers and the like), look for its ministry's or
+  regulator's register first.
+- **Armed forces (ISCO 0xx):** the IDF does not publish its manpower (the
+  Knesset research centre, 26 Oct 2025); write `not_found` and move on.
 - **No source found for a subject?** A row with `"not_found": true` for
   that subject and year, and in its `note` what was searched. It closes
   that cell so nobody searches for it again. If nothing at all was found,
