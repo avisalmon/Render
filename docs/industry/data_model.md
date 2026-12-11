@@ -529,3 +529,18 @@ line, `estimated` from this PC's tokens and the last calibration, or
 cells closed, tokens per finding and the like). Written each morning by a
 reviewer agent on the PC through `api/harvest/review/`; read at
 `/industry/harvest/reviews/` (admin) and in the API (`harvest-reviews`).
+
+## 22. Plans (IN-14)
+
+**Plan**: a set of programs, assembled to see the national gap with and
+without it. `name`, `note`, `programs` (ManagedProgram, any status but
+dropped: a proposed one can be tried in a plan), `recommendations` (open
+Recommendation rows of the latest computation), `made_by`, `made_at`,
+`updated_at`. A plan adds people the way a program does (cohorts entering
+after the degree and the graduate lag); a recommendation counts with its
+people a year from its first intake. The totals never let a surplus in one
+profession cancel a shortage in another. Members read; a domain expert or
+the admin builds and changes. API: `plans`.
+
+What-if (IN-13) has no table of its own: it builds a scenario with its
+overrides and computes it inside a transaction that is rolled back.

@@ -1,0 +1,22 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}תוכניות לאומיות{% endblock %}
+{% block content %}
+<section class="sheet">
+  <p class="mute" style="margin:0"><a href="/industry/programs/">מהפער לתוכנית</a></p>
+  <h1>להרכיב תוכנית</h1>
+  <p class="mute" style="margin:0 0 10px">תוכנית היא סל של תוכניות לימוד והמלצות. לכל תוכנית: המחסור הלאומי עם התוכנית ובלעדיה, לפי שנה, וכל מקצוע שהיא נוגעת בו.
+    החשבון: מחזורים שנכנסים לעבודה אחרי התואר והפיגור, כמו בעמוד התוכניות. מחסור במקצוע אחד לא מתקזז בעודף במקצוע אחר.</p>
+  {% for plan, totals in items %}
+  <div class="ev"><b><a href="/industry/plans/{{ plan.pk }}/">{{ plan.name }}</a></b>
+    {% for t in totals %}{% if t.year == 2035 %}<span class="mute"> · ב־2035 סוגרת {{ t.closed|num }} מתוך מחסור של {{ t.shortage|num }}{% if t.pct is not None %} ({{ t.pct }}%){% endif %}</span>{% endif %}{% endfor %}
+    <small class="mute"> · {{ plan.programs.count }} תוכניות, {{ plan.recommendations.count }} המלצות</small></div>
+  {% empty %}<p class="mute">עוד אין תוכניות.</p>{% endfor %}
+</section>
+{% if can %}
+<section class="sheet">
+  <h2>תוכנית חדשה</h2>
+  {% include "industry/_plan_form.html" %}
+</section>
+{% endif %}
+{% endblock %}

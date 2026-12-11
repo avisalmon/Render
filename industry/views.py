@@ -458,6 +458,65 @@ def programs(request):
                     ManagedProgram.objects.select_related("profession").order_by("status", "-updated_at")]})
 
 
+def _plan_choices():
+    from . import pages
+    from .models import ManagedProgram, Recommendation
+    run, scen = pages.latest_run(), pages.baseline()
+    recs = (Recommendation.objects.filter(run=run, scenario=scen, status=Recommendation.OPEN)
+            .select_related("profession").order_by("-gap")[:40]) if run and scen else []
+    return {"all_programs": ManagedProgram.objects.exclude(status="dropped").select_related("profession"),
+            "all_recs": recs}
+
+
+def _plan_save(request, plan):
+    from .models import ManagedProgram, Recommendation
+    plan.name = (request.POST.get("name") or "").strip()[:200] or plan.name or "תוכנית"
+    plan.note = (request.POST.get("note") or "").strip()
+    plan.save()
+    plan.programs.set(ManagedProgram.objects.filter(pk__in=[x for x in request.POST.getlist("programs")
+                                                             if x.isdigit()]))
+    plan.recommendations.set(Recommendation.objects.filter(pk__in=[x for x in request.POST.getlist("recs")
+                                                                     if x.isdigit()]))
+    changelog.record(plan, "update", request.user)
+    return plan
+
+
+@members_only
+def plans(request):
+    """IN-14: plans assembled from programs and recommendations."""
+    from . import plans as PL
+    from .models import Plan
+    can = access.can_propose(request.user)
+    if request.method == "POST":
+        if not can:
+            return render(request, "industry/error.html", {"status": 403, "title": "אין הרשאה",
+                                                            "text": "מומחה תחום או מנהל יכולים להרכיב תוכנית."},
+                          status=403)
+        plan = _plan_save(request, Plan(made_by=request.user))
+        return redirect("industry:plan", pk=plan.pk)
+    items = [(p, PL.evaluate(p, 2035)["totals"]) for p in Plan.objects.all()[:50]]
+    return render(request, "industry/plans.html", {"items": items, "can": can, **_plan_choices()})
+
+
+@members_only
+def plan_page(request, pk):
+    from . import plans as PL
+    from .models import Plan
+    plan = get_object_or_404(Plan, pk=pk)
+    can = access.can_propose(request.user)
+    if request.method == "POST" and can:
+        _plan_save(request, plan)
+        return redirect("industry:plan", pk=plan.pk)
+    year = _year(request) if request.GET.get("year") else 2035
+    if year not in PL.PLAN_YEARS:
+        year = 2035
+    data = PL.evaluate(plan, year)
+    return render(request, "industry/plan.html", {**data, "can": can, "editing": request.GET.get("edit") == "1",
+                                                  "chosen_programs": set(plan.programs.values_list("pk", flat=True)),
+                                                  "chosen_recs": set(plan.recommendations.values_list("pk", flat=True)),
+                                                  **_plan_choices()})
+
+
 @members_only
 def program_new(request):
     from .models import ManagedProgram, Profession, Recommendation

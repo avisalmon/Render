@@ -1,0 +1,41 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}{{ plan.name }}{% endblock %}
+{% block content %}
+<section class="sheet">
+  <p class="mute" style="margin:0"><a href="/industry/plans/">כל התוכניות</a></p>
+  <h1>{{ plan.name }}</h1>
+  {% if plan.note %}<p style="margin:0 0 8px">{{ plan.note }}</p>{% endif %}
+  {% if not run %}<p class="mute">עוד אין חישוב.</p>{% else %}
+  <div class="table-wrap"><table class="ind-table">
+    <thead><tr><th>שנה</th><th>מחסור לאומי בלי התוכנית</th><th>עם התוכנית</th><th>נסגר</th></tr></thead>
+    <tbody>{% for t in totals %}<tr><td>{{ t.year }}</td><td>{{ t.shortage|num }}</td><td><b>{{ t.after|num }}</b></td>
+      <td>{{ t.closed|num }}{% if t.pct is not None %} ({{ t.pct }}%){% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="mute" style="margin:6px 0 0">בשנות אדם, בתרחיש הבסיס של החישוב האחרון.</p>
+  {% endif %}
+</section>
+
+<section class="sheet">
+  <h2>המקצועות שהתוכנית נוגעת בהם ב־{{ year }}</h2>
+  <p style="margin:0 0 8px">{% for y in years %}<a class="ind-btn {% if y != year %}ind-btn-quiet{% endif %}" style="font-size:14px;padding:4px 10px" href="?year={{ y }}">{{ y }}</a> {% endfor %}</p>
+  {% if rows %}
+  <div class="table-wrap"><table class="ind-table">
+    <thead><tr><th>מקצוע</th><th>פער</th><th>התוכנית מוסיפה</th><th>פער אחרי</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td>{% if r.profession %}<a href="/industry/professions/{{ r.profession.code }}/?year={{ year }}">{{ r.profession.name_he|default:r.profession.name_en }}</a>{% endif %}</td>
+      <td>{% if r.gap is not None %}{{ r.gap|num }}{% else %}<span class="mute">עוד לא מחושב</span>{% endif %}</td>
+      <td>{{ r.adds|num }}</td>
+      <td>{% if r.after is not None %}<b>{{ r.after|num }}</b>{% if r.over %} <small style="color:var(--brown)">יותר מהמחסור</small>{% endif %}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="mute">התוכנית עוד לא מוסיפה אנשים עד {{ year }}: המחזורים הראשונים נכנסים לעבודה מאוחר יותר, או שהיא ריקה.</p>{% endif %}
+</section>
+
+{% if can %}
+<section class="sheet">
+  {% if editing %}<h2>לשנות את התוכנית</h2>{% include "industry/_plan_form.html" %}
+  {% else %}<a class="ind-btn ind-btn-quiet" href="?edit=1">לשנות את התוכנית</a>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
