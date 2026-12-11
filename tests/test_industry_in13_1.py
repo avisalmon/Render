@@ -1,5 +1,6 @@
 """IN-13.1: what if. Change an assumption about a profession and see its gap
 move, by the site's own computation, with nothing kept (spec 5.13)."""
+# ruff: noqa: F811  (pytest passes the imported fixture `w` by its name)
 import pytest
 from django.contrib.auth.models import User
 
@@ -15,12 +16,12 @@ from industry.models import (
     Scenario,
     ScenarioOverride,
 )
-from tests.test_industry_in1_9 import (  # noqa: F401  (the computation's fixture)
+from tests.test_industry_in1_9 import (
     km,
     model,
     rule,
     stock,
-    w,
+    w,  # noqa: F401  (the computation's fixture, used by name)
 )
 
 pytestmark = pytest.mark.django_db
