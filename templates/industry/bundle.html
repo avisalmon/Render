@@ -1,0 +1,24 @@
+{% extends "industry/base.html" %}
+{% block title %}דוחות לפגישה{% endblock %}
+{% block content %}
+<section class="sheet">
+  <h1>דוחות לפגישה</h1>
+  <p class="mute" style="margin:0 0 12px">אוספים מקצועות, ענפים ומוסדות בזמן הקריאה ("להוסיף לפגישה" בכל עמוד), ומורידים קובץ PDF אחד:
+    עמוד שער עם התוכן, ואחריו כל דוח כפי שהאתר מדפיס אותו, לאותה שנה. עד {{ max }} דוחות.</p>
+  {% if entries %}
+  <ol>
+    {% for e in entries %}<li style="margin:4px 0">{{ e.kind_he }}: <b>{{ e.name }}</b>
+      <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="kind" value="{{ e.kind }}"><input type="hidden" name="code" value="{{ e.code }}"><button class="ind-btn ind-btn-quiet" style="font-size:13px;padding:2px 8px" type="submit">להסיר</button></form></li>{% endfor %}
+  </ol>
+  <form method="post" class="budget" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="pdf">
+    <label style="flex:1;min-width:220px">שם הפגישה<input name="title" maxlength="120" placeholder="ועדת תכנון, ינואר 2027"></label>
+    <label>שנה<select name="year">{% for y in years %}<option value="{{ y }}" {% if y == 2030 %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+    <button class="ind-btn" type="submit">להוריד PDF אחד</button>
+  </form>
+  <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="clear"><button class="ind-btn ind-btn-quiet" type="submit">לרוקן את הרשימה</button></form>
+  {% else %}
+  <p class="mute">הרשימה ריקה. בעמוד של מקצוע, ענף או מוסד יש כפתור "להוסיף לפגישה".</p>
+  {% endif %}
+</section>
+{% endblock %}

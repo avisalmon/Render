@@ -677,3 +677,34 @@ def scenarios(request):
     """IN-12.1: the same gaps under every scenario, side by side."""
     from . import pages
     return render(request, "industry/scenarios.html", pages.scenarios_side_by_side(request.user, _year(request)))
+
+
+@members_only
+def bundle(request):
+    """IN-9.4: collect reports while reading, and download them as one PDF for a meeting."""
+    from . import bundle as B
+    from . import pages
+    if request.method == "POST":
+        action, kind, code = request.POST.get("action"), request.POST.get("kind", ""), request.POST.get("code", "")
+        if action == "add":
+            B.add(request.session, kind, code)
+        elif action == "remove":
+            B.remove(request.session, kind, code)
+        elif action == "clear":
+            request.session[B.KEY] = []
+        elif action == "pdf":
+            from django.http import HttpResponse
+            year = int(request.POST.get("year") or 2030)
+            year = year if year in pages.YEARS else 2030
+            title = (request.POST.get("title") or "").strip()[:120]
+            resp = HttpResponse(B.pdf(title, year, B.items(request.session), request.user),
+                                content_type="application/pdf")
+            resp["Content-Disposition"] = f'attachment; filename="industry-meeting-{year}.pdf"'
+            return resp
+        nxt = request.POST.get("next", "")
+        if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}) and \
+                nxt.startswith("/industry/"):
+            return redirect(nxt)
+        return redirect("industry:bundle")
+    return render(request, "industry/bundle.html", {"entries": B.resolve(B.items(request.session)),
+                                                    "years": pages.YEARS, "max": B.MAX})
