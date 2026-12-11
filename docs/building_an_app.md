@@ -2031,3 +2031,13 @@ found" per row, which the gate rejected, and held one cell because the real
 queue is ordered by metric. *Rule:* before calling an agent pipeline ready,
 run one real task end to end on production, and keep what the agent wrote
 as a fixture for the gate's tests.
+
+### 114. Size an agent's research task by its source, not by its cells
+
+industry's harvester gave each agent 5 cells; each agent spent most of its
+tokens finding the one table that held all 130 rows, and read 5. The night's
+caps were guesses that left the PC idle for eight hours, and a stopped run
+lost everything it had found. *Rule:* a research task reads a whole source
+for every subject it covers; the agent saves its answer as it goes; limits
+are measured on the first real night and set to the owner's split (what may
+run while he sleeps, what may run beside him).

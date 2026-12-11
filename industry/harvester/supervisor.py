@@ -25,7 +25,8 @@ from .usage import _sum, is_harvester, window_of, window_start
 # a margin (the first measured week was about 125M, all Avi's own); the
 # weekly ceiling is weekly_share of it. Set from measurement, in config.
 PLAN_WEEK = 250_000_000
-CELLS_PER_TASK = {"day": 2, "night": 5}  # small tasks by day, larger at night
+CELLS_PER_TASK = {"day": 10, "night": 40}  # one table answers many cells: tasks by the table (PM-137)
+MIN_ROOM = 300_000  # below this a smaller task is not worth starting
 
 
 @dataclass
@@ -89,6 +90,9 @@ def decide(now: datetime, records, folders, budgets, estimate: int, running: int
     if hour_left <= 0:
         return wait("waiting_for_window", "the hourly cap is reached")
     room = min(window_left, week_left)  # a task may run past the hour; the hour is a gate
+    cells = CELLS_PER_TASK[window]
     if estimate > room:
-        return wait("waiting_for_window", f"the next task needs about {estimate:,} tokens, {room:,} are left")
-    return Decision(True, "running", "ok", window, room=room, cells=CELLS_PER_TASK[window], used=used)
+        if room < MIN_ROOM:
+            return wait("waiting_for_window", f"the next task needs about {estimate:,} tokens, {room:,} are left")
+        cells = max(1, int(cells * room / estimate))  # a smaller task fits what is left (PM-137)
+    return Decision(True, "running", "ok", window, room=room, cells=cells, used=used)

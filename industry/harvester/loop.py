@@ -181,12 +181,13 @@ def tick(cfg, client, state: State, clock=_utcnow, records_fn=read_records, run_
     hold = state.hold(task["task"], now)
     started = now
     try:
+        kw = {"model": cfg["model"]} if cfg.get("model") else {}
         res = run_agent(task, cfg["harvest_folder"], time_limit=int(cfg["time_limit"]),
-                        max_turns=int(cfg["max_turns"]))
+                        max_turns=int(cfg["max_turns"]), **kw)
         landed, reason, note = 0, res.stop_reason, res.note
         if res.stop_reason == "usage_limit" and res.blocked_until:
             state.block(res.blocked_until)
-        if res.stop_reason == "done":
+        if res.batch:  # done, or stopped with work saved on the way (PM-137)
             try:
                 out = client.post("land/", res.batch) or {}
             except Offline as exc:

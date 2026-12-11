@@ -27,12 +27,23 @@ Find, for Israel, the numbers the cells ask for, from real sources.
   and academic work (C); a company or a news item is D.
 - **One expected number per finding.** If the source gives a range, put
   the range in `low` and `high` and the middle in `value`.
-- **One metric, several subjects:** a task usually asks one metric for
-  several professions. Look first for one table that gives them all (the
-  CBS publishes most metrics by occupation in one table), and write one
-  finding per subject and year.
-- **No source found?** Say so: `"not_found": true` and in `note` what you
-  searched and where to look next. That is a good answer, not a failure.
+- **Work by the table, not by the cell (PM-137).** A task asks one
+  metric for many professions. Find the one table that gives them all
+  (for employment: the CBS Labour Force Survey table "Employed persons, by
+  selected occupations (minor group) and sex", table 2.17/2.18 of each
+  annual LFS publication, 2022 to 2024), read the whole table once, and
+  write a finding for **every** subject of your task the table covers.
+  Do not search again for each subject.
+- **Save as you go.** Rewrite `batch.json` after every table you finish,
+  so a run that is stopped (a time or usage limit) still lands its work.
+- **Years not yet published:** say it once per subject with a
+  `"not_found": true` row and move on; do not search for it. (Annual
+  minor-group data appear in the LFS publication about a year and a half
+  after the year ends.)
+- **No source found for a subject?** A row with `"not_found": true` for
+  that subject and year, and in its `note` what was searched. It closes
+  that cell so nobody searches for it again. If nothing at all was found,
+  `"not_found": true` on the whole batch. Both are good answers.
 - **A judgement** (your own estimate) is allowed only with
   `"judgement": true` and an `assumption` that says what it rests on.
 - **The second reading:** before writing, open again a sample of your

@@ -215,8 +215,28 @@ def land(payload, by, kind=ChangeLog.AGENT):
     if task and task.status in (ResearchTask.OPEN, ResearchTask.RUNNING):
         task.status = ResearchTask.RETURNED
         task.save(update_fields=["status"])
+    if task:
+        _close_not_found(task, [r for r in rows if isinstance(r, dict) and r.get("not_found")])
     result["status"] = batch.status
     return result
+
+
+def _close_not_found(task, missing):
+    """A row that says "not found" closes its own cell, even in a batch that
+    found other things, so the cell is not researched again (PM-137). It is
+    recorded as a not-found task of its own, the way a whole batch is."""
+    keys = {(r.get("metric"), (r.get("subject") or {}).get("profession"), (r.get("subject") or {}).get("node"),
+             (r.get("subject") or {}).get("study_field")) for r in missing}
+    cells = [c for c in task.cells.select_related("metric", "profession", "node", "study_field")
+             if (c.metric.key, getattr(c.profession, "code", None), getattr(c.node, "code", None),
+                 getattr(c.study_field, "code", None)) in keys]
+    if not cells:
+        return None
+    notes = "; ".join(sorted({(r.get("note") or "")[:300] for r in missing if r.get("note")}))[:5000]
+    nf = ResearchTask.objects.create(question=f"not found, from task {task.pk}", status=ResearchTask.NOT_FOUND,
+                                     channel=task.channel, wave=task.wave, note=notes)
+    nf.cells.set(cells)
+    return nf
 
 
 @transaction.atomic
