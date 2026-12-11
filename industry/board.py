@@ -197,7 +197,9 @@ def week(at=None):
                                                                                     a=Sum("all_tokens"))
     m, a = agg["m"] or 0, agg["a"] or 0
     share = max((b.weekly_share for b in harvest.budgets()), default=0.35)
-    return {"machine": m, "all": a, "share_pct": round(100 * m / a) if a else 0, "limit_pct": round(100 * share)}
+    hb = Heartbeat.objects.filter(plan__isnull=False).order_by("-at").first()
+    return {"machine": m, "all": a, "share_pct": round(100 * m / a) if a else 0, "limit_pct": round(100 * share),
+            "plan": hb.plan if hb else None, "plan_at": hb.at if hb else None}
 
 
 def in_window(win):

@@ -17,11 +17,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-TIME_LIMIT_S = 30 * 60
-MAX_TURNS = 40
+TIME_LIMIT_S = 60 * 60  # a task reads whole tables now (PM-137)
+MAX_TURNS = 80
 TOOLS = "WebSearch,WebFetch,Read,Write,Edit,Glob,Grep"
-USAGE_LIMIT = re.compile(r"usage limit|hit your limit|limit reached|rate[_ ]limit", re.I)
+USAGE_LIMIT = re.compile(r"usage[_ ]limit|hit your (?:[\w-]+ )?limit|limit[_ ]reached|rate[_ ]limit", re.I)
 RESET_EPOCH = re.compile(r"\|(\d{10})\b")
+RESET_CLOCK = re.compile(r"resets\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:\(([^)]+)\))?", re.I)
+MODEL = "claude-opus-5-5"  # Avi 2026-12-11: the harvest runs on Opus, never the costliest model
 PROMPT = ("Read task.json in this folder and do the task as the CLAUDE.md of the harvest folder says. "
           "Write your answer to batch.json in this folder, in the batch format, and nothing else.")
 
@@ -76,11 +78,37 @@ def blocked_until_from(text, now):
     m = RESET_EPOCH.search(text or "")
     if m:
         return datetime.fromtimestamp(int(m.group(1)), tz=timezone.utc)
+    m = RESET_CLOCK.search(text or "")
+    if m:  # "resets 2:50am (Asia/Jerusalem)": the next such time after now
+        from zoneinfo import ZoneInfo
+        try:
+            tz = ZoneInfo(m.group(4) or "Asia/Jerusalem")
+        except Exception:
+            tz = ZoneInfo("Asia/Jerusalem")
+        hour = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0)
+        local = now.astimezone(tz)
+        at = local.replace(hour=hour, minute=int(m.group(2) or 0), second=0, microsecond=0)
+        if at <= local:
+            at += timedelta(days=1)
+        return at.astimezone(timezone.utc)
     return now + timedelta(hours=1)  # unknown reset: wait an hour, never a loop
 
 
+def _partial(out_file, task):
+    """What the agent saved before it was stopped: it writes batch.json as it
+    goes (one table at a time), so a stopped run still lands its work."""
+    try:
+        batch = json.loads(out_file.read_text(encoding="utf-8")) if out_file.exists() else None
+    except ValueError:
+        return None
+    if isinstance(batch, dict) and batch.get("findings"):
+        batch["task"] = task["task"]
+        return batch
+    return None
+
+
 def run_agent(task: dict, harvest_folder, now=None, run=_run, claude=None,
-              time_limit=TIME_LIMIT_S, max_turns=MAX_TURNS) -> AgentResult:
+              time_limit=TIME_LIMIT_S, max_turns=MAX_TURNS, model=MODEL) -> AgentResult:
     now = now or datetime.now(timezone.utc)
     folder = task_folder(harvest_folder, task["task"])
     folder.mkdir(parents=True, exist_ok=True)
@@ -90,11 +118,12 @@ def run_agent(task: dict, harvest_folder, now=None, run=_run, claude=None,
         out_file.unlink()  # an answer from an earlier try is not this run's answer
     claude = claude or find_claude()
     cmd = [claude, "-p", "--output-format", "json", "--max-turns", str(max_turns),
-           "--allowedTools", TOOLS, "--permission-mode", "acceptEdits"]
+           "--allowedTools", TOOLS, "--permission-mode", "acceptEdits"] + (["--model", model] if model else [])
     try:
         code, out, err = run(cmd, str(folder), time_limit, PROMPT)
     except subprocess.TimeoutExpired:
-        return AgentResult("time_limit", note=f"stopped after {time_limit // 60} minutes", folder=str(folder))
+        return AgentResult("time_limit", note=f"stopped after {time_limit // 60} minutes", folder=str(folder),
+                           batch=_partial(out_file, task))
     except OSError as exc:
         return AgentResult("failure", note=f"could not start claude: {exc}", folder=str(folder))
 
@@ -106,9 +135,10 @@ def run_agent(task: dict, harvest_folder, now=None, run=_run, claude=None,
         meta = {}
     if USAGE_LIMIT.search(str(meta.get("result", "")) + text) and (code != 0 or meta.get("is_error")):
         return AgentResult("usage_limit", note=text.strip()[-300:], blocked_until=blocked_until_from(text, now),
-                           folder=str(folder))
+                           folder=str(folder), batch=_partial(out_file, task))
     if meta.get("subtype") == "error_max_turns":
-        return AgentResult("turn_limit", note=f"stopped after {max_turns} turns", folder=str(folder))
+        return AgentResult("turn_limit", note=f"stopped after {max_turns} turns", folder=str(folder),
+                           batch=_partial(out_file, task))
     if code != 0 or meta.get("is_error"):
         return AgentResult("failure", note=text.strip()[-300:], folder=str(folder))
     if not out_file.exists():

@@ -17,6 +17,45 @@ Newest first.
 
 ---
 
+## PM-137 · 2026-12-11 · industry harvest: the first night filled 1% at full price
+
+**What happened.** The first night (23:00 to 09:00) landed 24 numbers, all
+well sourced and read twice, for 8 of 130 professions. Two tasks of 5 cells
+each cost about 1.5M tokens apiece, mostly finding the same three CBS
+tables and reading 5 rows of 130. A third task was cut by Claude's 5-hour
+limit and its work was lost; the message named the reset ("resets 2:50am")
+but the runner did not read it and waited an unknown hour. From 01:15 the
+harvester sat idle for eight hours: its own night cap (6M) had 0.84M left
+and a task was estimated at 1.5M. Cells a task did not find (the army
+groups) stayed open in a mixed batch and were researched three times. Every
+task also searched for 2025, which the CBS publishes only in 2027.
+
+**Why the process let it.** The budgets were starting guesses, never
+measured; tasks were sized by cell, not by what one source answers; the
+runner was tested on a made-up limit message, not the real one; and "not
+found" was handled for a whole batch only.
+
+**Rule.** A research task is sized by its source: one table, every subject
+it covers. A stopped run lands what it saved. A real limit message is a
+test fixture. The night uses what the plan allows; the harvester's own caps
+protect the day, not the night. Fixed: 40 cells a night task (10 by day),
+the agent saves batch.json after every table and skips unpublished years,
+a not-found row closes its own cell, the reset clock is read, a smaller
+task runs when less room is left, Opus is named explicitly, and the budgets
+follow Avi's split (night uncapped, day 300k an hour and 3M a day beside
+him). Next: a year-over-year jump of more than 40 percent goes to review.
+The same morning showed three more: the PC's default model was Fable and
+the runs named none (every run now names Opus); the scheduler killed runs at
+45 minutes while a task may now take 60 (raised to 75); and a board test
+that read the old weekly share was not in the files run before the train
+(run every test file that names a changed constant). Avi's two standing
+asks from it: keep a buffer of the plan's week for him (the harvester stops
+at 70 percent, IN-1.15) and review every day's harvest against the app's
+purpose (IN-1.16).
+
+Here: docs/building_an_app.md mistake 114; industry/harvester/agent_CLAUDE.md; tests/test_industry_in1_8.py
+BKM: FullStackBKM mistake 135 (0393bcb)
+
 ## PM-136 · 2026-12-10 · industry harvest: the first real task was thrown away
 
 **What happened.** Before calling the harvester ready, one real task was run

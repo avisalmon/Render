@@ -19,13 +19,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from .plan import WEEK_STOP  # Avi's buffer: the harvester stops at this share of the plan's week
 from .usage import _sum, is_harvester, window_of, window_start
 
 # What the plan gives in a week, in weighted tokens. A starting value with
 # a margin (the first measured week was about 125M, all Avi's own); the
 # weekly ceiling is weekly_share of it. Set from measurement, in config.
 PLAN_WEEK = 250_000_000
-CELLS_PER_TASK = {"day": 2, "night": 5}  # small tasks by day, larger at night
+CELLS_PER_TASK = {"day": 10, "night": 40}  # one table answers many cells: tasks by the table (PM-137)
+MIN_ROOM = 300_000  # below this a smaller task is not worth starting
 
 
 @dataclass
@@ -52,7 +54,8 @@ def last_avi_activity(records, folders):
 
 
 def decide(now: datetime, records, folders, budgets, estimate: int, running: int = 0,
-           blocked_until: datetime | None = None, plan_week: int = PLAN_WEEK) -> Decision:
+           blocked_until: datetime | None = None, plan_week: int = PLAN_WEEK,
+           week_pct: float | None = None) -> Decision:
     window = window_of(now)
     hour = _sum(records, folders, now - timedelta(hours=1))
     this_window = _sum(records, folders, window_start(now))
@@ -62,6 +65,8 @@ def decide(now: datetime, records, folders, budgets, estimate: int, running: int
     def wait(state, reason):
         return Decision(False, state, reason, window, used=used)
 
+    if week_pct is not None and week_pct >= WEEK_STOP:
+        return wait("waiting_for_window", f"the plan's week is {week_pct:.0f}% used: the rest is kept for Avi")
     if blocked_until and now < blocked_until:
         return wait("stopped", f"Claude Code usage limit, waiting until {blocked_until.isoformat(timespec='minutes')}")
     if any(b.get("paused") for b in budgets):
@@ -89,6 +94,9 @@ def decide(now: datetime, records, folders, budgets, estimate: int, running: int
     if hour_left <= 0:
         return wait("waiting_for_window", "the hourly cap is reached")
     room = min(window_left, week_left)  # a task may run past the hour; the hour is a gate
+    cells = CELLS_PER_TASK[window]
     if estimate > room:
-        return wait("waiting_for_window", f"the next task needs about {estimate:,} tokens, {room:,} are left")
-    return Decision(True, "running", "ok", window, room=room, cells=CELLS_PER_TASK[window], used=used)
+        if room < MIN_ROOM:
+            return wait("waiting_for_window", f"the next task needs about {estimate:,} tokens, {room:,} are left")
+        cells = max(1, int(cells * room / estimate))  # a smaller task fits what is left (PM-137)
+    return Decision(True, "running", "ok", window, room=room, cells=cells, used=used)

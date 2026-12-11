@@ -55,9 +55,11 @@ svg a:hover rect.parcel{stroke:var(--mag);stroke-width:2.5}
         {% if now.last %}<small>דופק אחרון {{ now.last }}{% if now.task %} · {{ now.task }}{% endif %}</small>{% endif %}</div>
       <div class="row"><span>{{ window.name_he }}</span><b>עד {{ window.until }}</b></div>
       <div class="row"><span>טוקנים בחלון</span><b>{{ window_used_fmt }} מתוך {{ window_cap_fmt }}</b></div>
+      <div class="row"><span>השבוע של מנוי Claude</span><b>{% if week.plan and week.plan.pct is not None %}<span{% if week.plan.pct >= week.plan.stop_at %} style="color:var(--mag)"{% endif %}>{{ week.plan.pct|floatformat:0 }}%</span> {% if week.plan.how == "read" %}נמדד{% else %}מוערך{% endif %}, המכונה עוצרת ב-{{ week.plan.stop_at }}%{% else %}עוד לא נמדד{% endif %}</b></div>
       <div class="row"><span>בשבוע, חלק המכונה</span><b{% if week.share_pct > week.limit_pct %} style="color:var(--mag)" title="מעל החלק שלה"{% endif %}>{{ week.share_pct }}% מתוך {{ week.limit_pct }}%</b></div>
       <div class="row"><span>ממצאים נקלטו השבוע</span><b>{{ pipeline.landed_findings }}</b></div>
       <div class="row"><span>מחכים לאדם</span><b>{{ pipeline.review }}</b></div>
+      <div class="row"><span>הבדיקה היומית</span><b>{% if last_review %}<a href="/industry/harvest/reviews/">{{ last_review.date|date:"j.n" }}: {% if last_review.verdict == "good" %}טובה{% elif last_review.verdict == "mixed" %}מעורבת{% else %}חלשה{% endif %}</a>{% else %}עוד לא נעשתה{% endif %}</b></div>
       <div class="scale" id="scale"></div>
       <div class="ticks"><span>לא ידוע</span><span>ממופה במלואו</span></div>
       <form method="post" action="/industry/harvest/pause/" style="margin-top:14px">{% csrf_token %}

@@ -26,12 +26,16 @@ from .models import (
 
 TOLERANCE = 0.15  # data model section 12: sources agree within 15 percent
 
-# Starting values, to be replaced by what the first nights measure (spec 3.5).
+# Avi 2026-12-11 (PM-137): the night (23:00-09:00, he sleeps) may use all the
+# plan allows: no harvester cap of its own, Claude's 5-hour limit is the one
+# that stops it (the harvester waits for the reset and goes on; a night is two
+# 5-hour windows). The day runs beside him, moderately: one agent, a gate of
+# 300k an hour, 3M a day. One weekly ceiling for the harvester as a whole.
 DEFAULT_BUDGETS = [
-    dict(window="night", start_hour=23, end_hour=9, cap_per_hour=800_000, cap_per_window=6_000_000,
-         agents_at_once=2, weekly_share=0.35, quiet_minutes=0),
-    dict(window="day", start_hour=9, end_hour=23, cap_per_hour=150_000, cap_per_window=1_000_000,
-         agents_at_once=1, weekly_share=0.35, quiet_minutes=20),
+    dict(window="night", start_hour=23, end_hour=9, cap_per_hour=50_000_000, cap_per_window=100_000_000,
+         agents_at_once=2, weekly_share=0.6, quiet_minutes=0),
+    dict(window="day", start_hour=9, end_hour=23, cap_per_hour=300_000, cap_per_window=3_000_000,
+         agents_at_once=1, weekly_share=0.6, quiet_minutes=0),
 ]
 
 
@@ -216,7 +220,8 @@ def _dt(s):
 def heartbeat(payload):
     task = ResearchTask.objects.filter(pk=payload.get("task")).first() if payload.get("task") else None
     hb = Heartbeat.objects.create(state=payload.get("state") or "running", reason=(payload.get("reason") or "")[:300],
-                                  task=task, window=payload.get("window") or "")
+                                  task=task, window=payload.get("window") or "",
+                                  plan=payload.get("plan") if isinstance(payload.get("plan"), dict) else None)
     n = 0
     for u in payload.get("usage") or []:
         UsageSample.objects.update_or_create(start=_dt(u["start"]), defaults={

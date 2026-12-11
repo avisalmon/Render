@@ -514,3 +514,18 @@ choices:
   with the moves in their subjects: a profession and what is below it, the
   professions a sector's demand includes, the professions an institution's
   fields lead to.
+
+## 21. The plan's week and the daily review (IN-1.15, IN-1.16)
+
+**Heartbeat.plan** (JSON, may be empty): the Claude plan's week as the PC
+sees it at that tick: `pct` (percent used), `how` (`read` from Avi's status
+line, `estimated` from this PC's tokens and the last calibration, or
+`unknown`), `stop_at` (70: the harvester stops there, the rest is Avi's),
+`week_tokens`, `five_pct`. The board shows the newest.
+
+**HarvestReview**: the daily post-mortem of the harvest, one per `date`
+(unique): `verdict` (good, mixed, bad), `summary`, `report` (the full text),
+`proposals` (a list, at most five), `numbers` (tasks, findings landed,
+cells closed, tokens per finding and the like). Written each morning by a
+reviewer agent on the PC through `api/harvest/review/`; read at
+`/industry/harvest/reviews/` (admin) and in the API (`harvest-reviews`).

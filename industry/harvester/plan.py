@@ -1,0 +1,64 @@
+"""Avi's Claude plan: how much of the week is used, so the harvester never
+drains it (Avi 2026-12-11: "make sure the nightly jobs don't drain me").
+
+The only documented source of the plan's percentages is the JSON Claude
+Code gives a status line command (rate_limits.five_hour / seven_day, with
+used_percentage and resets_at). Headless runs do not call the status line,
+so the reading comes from Avi's own interactive sessions: statusline.py
+saves it to plan_usage.json each time it runs.
+
+Between readings the week is estimated from this PC's own token count: each
+fresh reading calibrates tokens per percent of the week, and the estimate is
+the week's tokens divided by it. With no reading and no calibration, the
+supervisor's own weekly ceiling is the guard.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+WEEK_STOP = 70        # the harvester stops when the week is this full: the rest is Avi's
+FRESH = timedelta(hours=3)
+MIN_PCT_TO_CALIBRATE = 5
+
+
+def read(path: Path, now: datetime) -> dict | None:
+    """The saved reading, or None. `fresh` when recent and its week still runs."""
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    week = (d.get("rate_limits") or {}).get("seven_day") or {}
+    if week.get("used_percentage") is None:
+        return None
+    at = datetime.fromisoformat(d["at"])
+    resets = datetime.fromtimestamp(int(week["resets_at"]), tz=timezone.utc) if week.get("resets_at") else None
+    five = (d.get("rate_limits") or {}).get("five_hour") or {}
+    return {"week_pct": float(week["used_percentage"]), "week_resets": resets, "at": at,
+            "five_pct": five.get("used_percentage"),
+            "fresh": now - at <= FRESH and (resets is None or resets > now)}
+
+
+def week_start(reading: dict | None, now: datetime) -> datetime:
+    """The plan's week starts 7 days before its reset; without one, the last 7 days."""
+    resets = reading and reading.get("week_resets")
+    while resets and resets <= now:
+        resets += timedelta(days=7)
+    return (resets - timedelta(days=7)) if resets else now - timedelta(days=7)
+
+
+def estimate(reading, week_tokens: int, per_pct: float | None) -> tuple[float | None, str]:
+    """(percent of the week used, how it is known)."""
+    if reading and reading["fresh"]:
+        return reading["week_pct"], "read"
+    if per_pct:
+        return week_tokens / per_pct, "estimated"
+    return None, "unknown"
+
+
+def calibrate(reading, week_tokens: int) -> float | None:
+    """Tokens of this PC per percent of the week, from a fresh reading."""
+    if reading and reading["fresh"] and reading["week_pct"] >= MIN_PCT_TO_CALIBRATE and week_tokens > 0:
+        return week_tokens / reading["week_pct"]
+    return None

@@ -19,6 +19,7 @@ urlpatterns = [
     path("professions/<str:code>/", views.professions, name="profession"),
     path("harvest/", views.harvest_board, name="harvest"),
     path("harvest/pause/", views.harvest_pause, name="harvest-pause"),
+    path("harvest/reviews/", views.harvest_reviews, name="harvest-reviews"),
     path("harvest/budget/", views.harvest_budget, name="harvest-budget"),
     path("harvest/branch/<str:kind>/<str:code>/", views.harvest_branch, name="harvest-branch"),
     path("login/", views.LoginView.as_view(), name="login"),
@@ -46,5 +47,6 @@ urlpatterns = [
     path("institutions/<str:a360_id>/", views.institutions, name="institution"),
     path("api/harvest/budget/", api.harvest_budget, name="api-harvest-budget"),
     path("api/harvest/refresh/", api.harvest_refresh, name="api-harvest-refresh"),
+    path("api/harvest/review/", api.harvest_review, name="api-harvest-review"),
     path("api/", include(api.router.urls)),
 ]

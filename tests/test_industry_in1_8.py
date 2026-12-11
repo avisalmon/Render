@@ -57,8 +57,8 @@ def d(now, records=(), budgets=BUDGETS, estimate=100_000, **kw):
 
 def test_go_by_day_and_by_night_with_small_tasks_by_day():
     day, night = d(DAY), d(NIGHT)
-    assert day.go and day.window == "day" and day.cells == 2
-    assert night.go and night.window == "night" and night.cells == 5
+    assert day.go and day.window == "day" and day.cells == 10
+    assert night.go and night.window == "night" and night.cells == 40
 
 
 def test_a_usage_limit_stops_until_it_resets():
@@ -73,11 +73,12 @@ def test_paused_from_the_board():
     assert not r.go and r.state == "paused"
 
 
-def test_by_day_avi_comes_first():
-    r = d(DAY, [avi(DAY - timedelta(minutes=5))])
+def test_by_day_it_runs_beside_avi_and_a_quiet_rule_still_works():
+    assert d(DAY, [avi(DAY - timedelta(minutes=5))]).go           # Avi 2026-12-11: the day runs in parallel
+    quiet = [dict(b, quiet_minutes=20) if b["window"] == "day" else b for b in BUDGETS]
+    r = d(DAY, [avi(DAY - timedelta(minutes=5))], budgets=quiet)
     assert not r.go and r.state == "waiting_for_avi"
-    assert d(DAY, [avi(DAY - timedelta(minutes=25))]).go          # quiet for 20 minutes
-    assert d(NIGHT, [avi(NIGHT - timedelta(minutes=1))]).go       # the night has no quiet rule
+    assert d(DAY, [avi(DAY - timedelta(minutes=25))], budgets=quiet).go
 
 
 def test_agents_at_once_by_window():
@@ -86,9 +87,9 @@ def test_agents_at_once_by_window():
 
 
 def test_the_hourly_cap_is_a_gate():
-    r = d(DAY, [rec(DAY - timedelta(minutes=30), 150_000)])
+    r = d(DAY, [rec(DAY - timedelta(minutes=30), 300_000)])
     assert not r.go and "hourly" in r.reason
-    assert d(DAY, [rec(DAY - timedelta(minutes=70), 150_000)]).go
+    assert d(DAY, [rec(DAY - timedelta(minutes=70), 300_000)]).go
 
 
 def test_the_window_cap():
@@ -98,15 +99,23 @@ def test_the_window_cap():
 
 
 def test_the_weekly_ceiling():
-    week = [rec(DAY - timedelta(days=k), 30_000_000) for k in range(1, 4)]   # 90M, ceiling 0.35 x 250M
+    week = [rec(DAY - timedelta(days=k), 40_000_000) for k in range(1, 5)]   # 160M, ceiling 0.6 x 250M
     r = d(NIGHT + timedelta(days=1), week)
     assert not r.go and "weekly" in r.reason
 
 
-def test_a_big_task_waits_for_the_night():
-    r = d(DAY, estimate=2_000_000)
-    assert not r.go and r.state == "waiting_for_window" and "2,000,000" in r.reason
-    assert d(NIGHT, estimate=2_000_000).go
+def test_a_big_task_shrinks_to_what_is_left_and_waits_only_when_almost_nothing_is():
+    r = d(DAY, estimate=6_000_000)          # 3M left in the day: half the cells
+    assert r.go and r.cells == 5
+    used = [rec(DAY - timedelta(minutes=90), 2_800_000)]   # 200k left: not worth a task
+    r = d(DAY, used, estimate=6_000_000)
+    assert not r.go and r.state == "waiting_for_window" and "6,000,000" in r.reason
+    assert d(NIGHT, estimate=6_000_000).cells == 40
+
+
+def test_the_night_has_no_cap_of_its_own():
+    night = [rec(NIGHT - timedelta(minutes=30), 12_000_000)]
+    assert d(NIGHT, night, estimate=2_000_000).go
 
 
 def test_avis_own_tokens_do_not_count_against_the_harvester_caps():
@@ -123,10 +132,10 @@ def fake(code=0, out='{"is_error": false, "subtype": "success"}', err="", write=
 
     def run(cmd, cwd, timeout, prompt):
         seen.update(cmd=cmd, cwd=cwd, timeout=timeout, prompt=prompt)
+        if write is not None:   # written during the run, so a stopped run may have saved it
+            (runner.Path(cwd) / "batch.json").write_text(write, encoding="utf-8")
         if raise_:
             raise raise_
-        if write is not None:
-            (runner.Path(cwd) / "batch.json").write_text(write, encoding="utf-8")
         return code, out, err
     return run, seen
 
@@ -155,6 +164,30 @@ def test_a_usage_limit_is_recognised_with_its_reset(tmp_path):
     assert r.stop_reason == "usage_limit" and r.blocked_until == datetime.fromtimestamp(1796990400, tz=timezone.utc)
     run, _ = fake(code=1, out="", err="You've hit your limit")
     assert runner.run_agent(TASK, tmp_path, run=run, claude="c", now=now).blocked_until == now + timedelta(hours=1)
+
+
+def test_the_reset_clock_in_the_message_is_read():
+    """PM-137: the real message, "resets 2:50am (Asia/Jerusalem)", was waited out as one unknown hour."""
+    now = datetime(2026, 12, 10, 22, 10, tzinfo=timezone.utc)      # 00:10 in Israel
+    run, _ = fake(code=1, out='{"is_error": true, "api_error": "usage_limit_reached", '
+                              '"result": "You\'ve hit your 5-hour limit \u00b7 resets 2:50am (Asia/Jerusalem)"}')
+    r = runner.run_agent(TASK, tmp_path_factory_dir(), run=run, claude="c", now=now)
+    assert r.stop_reason == "usage_limit" and r.blocked_until == datetime(2026, 12, 11, 0, 50, tzinfo=timezone.utc)
+
+
+def tmp_path_factory_dir():
+    import tempfile
+    return runner.Path(tempfile.mkdtemp())
+
+
+def test_a_stopped_run_keeps_what_it_saved_and_runs_on_opus(tmp_path):
+    saved = json.dumps({"findings": [{"metric": "employed_count", "value": 1}]})
+    run, seen = fake(code=1, out='{"is_error": true, "result": "You\'ve hit your limit"}', write=saved)
+    r = runner.run_agent(TASK, tmp_path, run=run, claude="c")
+    assert r.stop_reason == "usage_limit" and r.batch["task"] == 7 and len(r.batch["findings"]) == 1
+    assert seen["cmd"][seen["cmd"].index("--model") + 1] == "claude-opus-5-5"
+    run, _ = fake(raise_=runner.subprocess.TimeoutExpired("claude", 60), write=saved)
+    assert runner.run_agent(TASK, tmp_path, run=run, claude="c").batch is not None
 
 
 def test_no_batch_a_bad_batch_and_an_old_batch(tmp_path):
@@ -387,4 +420,24 @@ def test_an_answered_cell_leaves_the_queue_at_once(w, client):
                           "year_from": 2022, "not_found": True} for c in ("2511", "2512")]}
     assert api(client, "post", "land/", body).json()["status"] == "not_found"
     assert {c.state for c in Cell.objects.filter(pk__in=ids)} == {Cell.NOT_FOUND}
+    assert set(ids).isdisjoint({c.pk for c in harvest.next_cells(50)})
+
+
+def test_a_not_found_row_in_a_mixed_batch_closes_its_own_cell(w, client):
+    """PM-137: the army groups were researched three times because only a whole not-found batch closed cells."""
+    ids = [c.pk for c in Cell.objects.filter(wave=w["wave"], metric=w["emp"]).order_by("pk")]
+    task = api(client, "post", "harvest/claim/", {"cells": ids, "minutes": 40}).json()["task"]
+    body = {"task": task, "note": "LFS minor groups",
+            "sources": [{"ref": "s1", "kind": "official_statistics", "title": "LFS 2024", "publisher": "CBS",
+                         "url": "https://www.cbs.gov.il/", "tier": "A"}],
+            "findings": [{"source": "s1", "metric": "employed_count", "unit": "people",
+                          "subject": {"profession": "2511"}, "value": 5000, "year_from": 2024,
+                          "locator": "table 2.17", "quote": "5.0"},
+                         {"metric": "employed_count", "subject": {"profession": "2512"}, "value": None,
+                          "year_from": 2024, "not_found": True, "note": "not published"}],
+            "second_reading": {"checked": 1, "passed": 1}}
+    out = api(client, "post", "land/", body).json()
+    assert out["landed"] == 1 and out["not_found_rows"] == 1
+    states = {c.profession.code: c.state for c in Cell.objects.filter(pk__in=ids).select_related("profession")}
+    assert states["2512"] == Cell.NOT_FOUND and states["2511"] != Cell.EMPTY
     assert set(ids).isdisjoint({c.pk for c in harvest.next_cells(50)})
