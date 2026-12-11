@@ -1,4 +1,5 @@
 {% extends "industry/base.html" %}
+{% load industry_tags %}
 {% block title %}לוח הקציר · מפת הצרכים של המשק{% endblock %}
 {% block head %}
 <style>
@@ -93,6 +94,19 @@ svg a:hover rect.parcel{stroke:var(--mag);stroke-width:2.5}
     <div id="waves">{% for w in waves %}<div class="w"><div><b>{{ w.name }}</b><small>{{ w.cells }} תאים · יעד {{ w.exit_pct }}%</small></div><div></div><div class="pc">{{ w.filled_pct }}%</div></div>{% endfor %}</div>
     <div class="key" id="wave-key"></div>
   </div>
+</section>
+
+<section class="sheet" data-known>
+  <h2>מה כבר ידוע</h2>
+  <p class="mute" style="margin:0 0 6px">המספרים שהקציר כבר הפך לנתוני חישוב. מתעדכן כל בוקר, לפני הסקירה היומית.</p>
+  <div class="cells">
+    <div class="cell"><small>מקצועות עם מספר מועסקים{% if known.year %}, {{ known.year }}{% endif %}</small><strong>{{ known.professions|num }}</strong><small><a href="/industry/professions/">לכל המקצועות</a></small></div>
+    <div class="cell"><small>מועסקים שנספרו</small><strong>{% if known.employed %}{{ known.employed|num }}{% else %}·{% endif %}</strong><small>{{ known.stocks|num }} נתוני היצע</small></div>
+    <div class="cell gap"><small>מקצועות עם פער מחושב</small><strong>{{ known.gaps|num }}</strong><small>{% if known.run %}חישוב מ־{{ known.run.started_at|date:"d.m.Y H:i" }} · <a href="/industry/gaps/">מפת הפערים</a>{% else %}עוד לא רץ חישוב{% endif %}</small></div>
+  </div>
+  {% for w in known.waiting %}<p class="mute" style="margin:6px 0 0;border-right:3px solid var(--mag);padding-right:8px">מחכה ל{{ w }}.</p>{% endfor %}
+  {% if known.top %}<h2 style="font-size:17px;margin-top:12px">הגדולים ביותר</h2>
+  {% for t in known.top %}<div class="row"><span><a href="/industry/professions/{{ t.code }}/">{{ t.name }}</a> <small class="mute">· {{ t.code }}</small></span><b>{{ t.heads|num }}</b></div>{% endfor %}{% endif %}
 </section>
 
 <section class="three">

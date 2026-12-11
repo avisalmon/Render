@@ -391,6 +391,21 @@ def compute_now(request):
                     status=201)
 
 
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
+def harvest_close(request):
+    """The day's close (called by the PC before the daily review): the
+    harvest's findings become the computation's inputs, then one
+    computation runs, so the pages show what the harvest knows."""
+    from . import compute as compute_mod
+    from . import inputs
+    stocks = inputs.sync_stocks()
+    run = compute_mod.compute(2025, 2040, by=request.user if request.user.is_authenticated else None,
+                              actor_kind=changelog.actor_kind(request))
+    return Response({"stocks": stocks, "run": run.pk, "notes": run.notes}, status=201)
+
+
 @api_view(["GET"])
 @authentication_classes(AUTH)
 @permission_classes([MembersRead])

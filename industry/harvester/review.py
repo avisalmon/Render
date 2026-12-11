@@ -95,8 +95,15 @@ def review(cfg, client, state_dir: Path, now: datetime, run=runner_mod._run, cla
     folder = Path(cfg["harvest_folder"]) / "review" / day
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copy(HERE / "review_CLAUDE.md", folder / "CLAUDE.md")
-    (folder / "packet.json").write_text(json.dumps(packet(cfg, client, state_dir, now), ensure_ascii=False,
-                                                   indent=1, default=str), encoding="utf-8")
+    # the day's close first: findings become stocks and one computation runs, so the review sees results
+    try:
+        close = client.post("harvest/close/", {})
+    except Offline as exc:
+        close = {"error": str(exc)}
+    pk = packet(cfg, client, state_dir, now)
+    pk["close"] = close
+    (folder / "packet.json").write_text(json.dumps(pk, ensure_ascii=False, indent=1, default=str),
+                                        encoding="utf-8")
     out = folder / "review.json"
     out.unlink(missing_ok=True)
     cmd = [claude or runner_mod.find_claude(), "-p", "--output-format", "json", "--max-turns", str(MAX_TURNS),

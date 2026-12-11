@@ -31,6 +31,10 @@ years) and land findings through a gate.
   count or wage that moved more than 30 percent a year): check each against
   both sources and say whether it is real, a reclassification, or a misread.
 
+- `close`: the day's close, run just before you: how many supply stocks
+  the accepted counts became (`stocks`), and the computation's `notes`
+  (demand, supply and gap rows, flags). No demand rows means no gap yet.
+
 ## What to do
 
 1. **The numbers.** Tasks run, findings landed, cells closed, tokens per
@@ -45,8 +49,11 @@ years) and land findings through a gate.
    purpose: are the professions that matter for the gaps being filled, or
    is effort going to cells that cannot be found (say which)? Is the
    order of work right?
-5. **Did yesterday's proposals happen,** and did they help?
-6. **Proposals.** At most 5, concrete, each with what it would change and
+5. **The results.** From `close`: did the stocks grow with the findings?
+   Are there gap rows yet; if not, what is missing for the first gap
+   (demand models, graduates)? Say it in one line.
+6. **Did yesterday's proposals happen,** and did they help?
+7. **Proposals.** At most 5, concrete, each with what it would change and
    why (for example: "skip armed-forces cells: the IDF does not publish",
    "a task per table for wages, table 3.x"). The developer acts on them.
 

@@ -77,7 +77,8 @@ def test_a_review_runs_one_agent_on_opus_and_posts_its_answer(tmp_path):
     assert res == {"posted": True, "review": 1, "verdict": "mixed"}
     assert seen["cwd"].endswith("2026-12-11") and "--model" in seen["cmd"]
     assert (review.Path(seen["cwd"]) / "CLAUDE.md").read_text(encoding="utf-8").startswith("# The daily review")
-    path, body = client.posted[0]
+    assert client.posted[0][0] == "harvest/close/"  # the day's close comes first (IN-1.19)
+    path, body = client.posted[-1]
     assert path == "harvest/review/" and body["date"] == "2026-12-11" and body["verdict"] == "mixed"
 
 
@@ -85,7 +86,7 @@ def test_no_answer_posts_nothing(tmp_path):
     cfg, state = setup(tmp_path)
     client = FakeClient()
     res = review.review(cfg, client, state, NOW, run=lambda *a: (0, "", ""), claude="c")
-    assert not res["posted"] and client.posted == []
+    assert not res["posted"] and [p for p, _ in client.posted] == ["harvest/close/"]
 
 
 @pytest.mark.django_db
