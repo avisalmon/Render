@@ -530,17 +530,18 @@ cells closed, tokens per finding and the like). Written each morning by a
 reviewer agent on the PC through `api/harvest/review/`; read at
 `/industry/harvest/reviews/` (admin) and in the API (`harvest-reviews`).
 
-## 22. Plans (IN-14)
+## 22. Plans (IN-14): built as section 8 says
 
-**Plan**: a set of programs, assembled to see the national gap with and
-without it. `name`, `note`, `programs` (ManagedProgram, any status but
-dropped: a proposed one can be tried in a plan), `recommendations` (open
-Recommendation rows of the latest computation), `made_by`, `made_at`,
-`updated_at`. A plan adds people the way a program does (cohorts entering
-after the degree and the graduate lag); a recommendation counts with its
-people a year from its first intake. The totals never let a surplus in one
+Plan and PlanAction are built as section 8 defines them (first shipped on
+2026-12-11 as a basket of links and corrected the same day, PM-138). Two
+additions to PlanAction, as traces only: `managed_program` and
+`recommendation`, set when an action is added from one of them. When an
+action starts to count: a degree program after the degree (3 years) and the
+graduate lag; a practical engineers' track after 2 years and the lag; an AI
+track or a conversion route after one year; immigration and other at once;
+a dropped action counts for nothing. The totals never let a surplus in one
 profession cancel a shortage in another. Members read; a domain expert or
-the admin builds and changes. API: `plans`.
+the admin builds. API: `plans`, `plan-actions`.
 
 What-if (IN-13) has no table of its own: it builds a scenario with its
 overrides and computes it inside a transaction that is rolled back.

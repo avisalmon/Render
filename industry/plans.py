@@ -1,13 +1,16 @@
-"""IN-14: the plan builder (spec 5.13): assemble programs and recommendations,
-and see the national gap with and without them.
+"""IN-14: the plan builder (spec 5.13, data model section 8): a plan is a set
+of actions; its page shows the national gap with and without it.
 
-A plan adds people to a profession the way a program does (programs.py):
-cohorts entering from the first intake plus DEGREE_YEARS plus the graduate
-lag. A managed program counts with its target; an open recommendation with
-the people a year it calls for, from its first intake. The gap is the
-national one of the latest computation (baseline), summed over levels; a
-plan never makes a gap go below zero in the totals (a surplus elsewhere does
-not cancel a shortage).
+An action adds people a year to a profession from its first year, after a
+delay that depends on its kind (stated on the page, so a reader can check):
+    a degree program (open or grow)     DEGREE_YEARS of study + the graduate lag
+    a practical engineers' track        PRACTICAL_YEARS + the graduate lag
+    an AI track, a conversion route     one year
+    immigration, other                  at once
+until its last year's people have entered. A dropped action counts for
+nothing. The gap is the national one of the latest computation (the plan's
+scenario, or the baseline), summed over levels; in the totals a surplus in
+one profession never cancels a shortage in another.
 """
 from __future__ import annotations
 
@@ -17,23 +20,34 @@ from django.db.models import Sum
 
 from .models import GapResult, Profession
 from .pages import YEARS, baseline, latest_run
-from .programs import DEGREE_YEARS, _lag, contribution
+from .programs import DEGREE_YEARS, _lag
+
+PRACTICAL_YEARS = 2
+
+
+def delay(kind):
+    return {"open_program": DEGREE_YEARS + _lag(), "grow_program": DEGREE_YEARS + _lag(),
+            "practical_engineer_track": PRACTICAL_YEARS + _lag(), "ai_track": 1,
+            "conversion_route": 1}.get(kind, 0)
+
+
+def action_adds(a, year):
+    """People an action has added by the year."""
+    if a.status == "dropped":
+        return 0.0
+    first = a.year_from + delay(a.kind)
+    last = min(year, (a.year_to + delay(a.kind)) if a.year_to else year)
+    return a.people_per_year * max(0, last - first + 1)
+
 
 PLAN_YEARS = tuple(y for y in YEARS if y >= 2030)
-
-
-def rec_contribution(rec, year):
-    first = rec.start_year + DEGREE_YEARS + _lag()
-    return rec.people_per_year * max(0, year - first + 1)
 
 
 def adds(plan, year) -> dict:
     """{profession: people the plan adds by the year}."""
     out = defaultdict(float)
-    for mp in plan.programs.all():
-        out[mp.profession_id] += contribution(mp, year)
-    for rec in plan.recommendations.all():
-        out[rec.profession_id] += rec_contribution(rec, year)
+    for a in plan.actions.all():
+        out[a.profession_id] += action_adds(a, year)
     return out
 
 
@@ -43,7 +57,7 @@ def national_gaps(run, scen, year) -> dict:
 
 
 def evaluate(plan, year=2035) -> dict:
-    run, scen = latest_run(), baseline()
+    run, scen = latest_run(), plan.scenario or baseline()
     out = {"plan": plan, "year": year, "years": PLAN_YEARS, "rows": [], "totals": [], "run": run}
     if run is None:
         return out

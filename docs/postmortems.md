@@ -36,6 +36,27 @@ only. Older apps stay where they are unless the disk gets tight.
 Here: `docs/building_an_app.md` (Rule 7), `.claude/skills/building-an-app/SKILL.md`
 BKM: FullStackBKM 9c73ffa
 
+## PM-138 · 2026-12-11 · industry IN-14: a model built past its approved design
+
+**What happened.** The plan builder shipped with a Plan model of its own (a
+basket of links to programs and recommendations). The approved data model
+already defined Plan and PlanAction in section 8: actions of seven kinds
+with level, region, status and cost. Found an hour later while planning the
+next sprints; rebuilt on section 8 the same day (one migration; no real
+plans existed yet).
+
+**Why the process let it.** The sprint started from the spec's one line
+("assembling a plan and computing the gap with and without it") and from
+the code that existed, not from the data model document; the backlog row
+did not point to section 8.
+
+**Rule.** Before adding a model, search the app's data model document for
+its name and build what it says; a backlog row names the data model
+section it builds (mistake 115).
+
+Here: docs/building_an_app.md mistake 115; docs/industry/data_model.md section 22
+BKM: FullStackBKM mistake 136 (e0b4032)
+
 ## PM-137 · 2026-12-11 · industry harvest: the first night filled 1% at full price
 
 **What happened.** The first night (23:00 to 09:00) landed 24 numbers, all

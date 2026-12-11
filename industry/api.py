@@ -458,7 +458,8 @@ for _m, _name in [(Level, "levels"), (Region, "regions"), (StudyField, "study-fi
                   (PopulationGroup, "population-groups"), (Source, "sources"), (MetricKind, "metric-kinds"),
                   (ResearchTask, "tasks"), (ProfessionSkill, "profession-skills"),
                   (Feed, "feeds"), (HarvestBudget, "budgets"), (HarvestRun, "runs"), (ReviewItem, "review"),
-                  (models.HarvestReview, "harvest-reviews"), (models.Plan, "plans")]:
+                  (models.HarvestReview, "harvest-reviews"), (models.Plan, "plans"),
+                  (models.PlanAction, "plan-actions")]:
     router.register(_name, _simple(_m), basename=_name)
 
 
