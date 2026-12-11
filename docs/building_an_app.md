@@ -143,6 +143,34 @@ not the pattern to repeat. ustrip itself has not been retrofitted to DRF
 as of this rule being written; that is a known gap, not an oversight, and
 only gets closed if and when it is actually asked for.
 
+**Rule 7: Files and media go to the shared Google Cloud Storage bucket, not
+the Render disk (Avi, 2026-12-11).**
+
+Any file a person uploads or the app makes (pictures, PDFs, STLs, videos,
+exports, generated images) is stored in **the site's one shared GCS bucket,
+under the app's own prefix** (`<app>/...`), never under `MEDIA_ROOT` or a
+`*_PRIVATE_DIR` on the persistent disk. The disk is 1 GB, shared with the
+SQLite database, and it is the database's place; every new app that writes
+files there takes room from every other app. A bucket costs cents, grows
+without a resize, and lets the browser fetch files straight from Google
+(see mistake 42) instead of through the one web worker.
+
+- **One bucket, one prefix per app.** Encapsulation still holds: an app
+  reads and writes only under its own prefix and never lists another's.
+- **Private by default.** Files are served by short-lived signed links,
+  checked against the app's own permissions; a public file is a deliberate,
+  written exception.
+- **The disk stays a dev fallback only.** Unset bucket settings mean the
+  local folder in dev, and a logged warning in production, never a silent
+  fallback (the Books pattern, `books/storage.py`).
+- **Nothing at import time** touches the bucket or the disk (mistake 17).
+- The data model document names every file field and its prefix.
+
+Apps built before this rule keep their files where they are (on the disk or
+their own bucket); that is a recorded gap, moved only if the disk gets
+tight or Avi asks. Books and academia360 already follow the idea with
+buckets of their own; ustrip uses Google Drive (`app/drive.py`).
+
 ---
 
 ## Starting a new app: the kickoff sequence
