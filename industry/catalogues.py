@@ -49,6 +49,8 @@ METRIC_KINDS = [
     ("heads_per_person_year", "ראשים לשנת אדם", "Heads per person-year", "ratio", "profession"),
     ("eligible_share", "שיעור הזכאים", "Eligible share", "share", "profession"),
     ("ai_effect", "השפעת AI על הביקוש", "AI effect on demand", "percent", "profession"),
+    # Not a number: a cell of this kind asks the agent to draft a demand model for a node (IN-1.20).
+    ("demand_model", "מודל ביקוש", "Demand model", "model", "node"),
 ]
 
 # Population groups: data model section 14, as the statistics bureau names them.
@@ -88,4 +90,12 @@ WAVES = [
          goal="for every profession highly exposed to AI: by how many percent AI changes the demand for it "
               "by 2030 and 2035, and whether it augments or automates, from published research or as a "
               "judgement that says its assumption"),
+    # Standing (IN-1.20, Avi 2026-12-11): demand, so the first gaps appear. One cell per ISIC section; the
+    # agent drafts a top-down model (the section's employment by year times its occupation mix), each number
+    # from a finding in the same batch; the machine activates a draft whose checks pass.
+    dict(order=91, name="מודלי ביקוש לכל ענף", subject_kind="node", subject_depth=0, subject_root="",
+         standing=True, metrics=["demand_model"], year_from=2025, year_to=2040, exit_share=0.9,
+         goal="a demand model for every section of the economy: its employment by year to 2040 from a published "
+              "forecast or the trend, and the mix of occupations in it from the bureau's occupation-by-industry "
+              "table, so every profession has a national demand and the first gaps can be computed"),
 ]

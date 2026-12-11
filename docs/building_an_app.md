@@ -2086,3 +2086,13 @@ would have dropped that demand from all of them. *Rule:* before filling a
 field that has always been empty, list every reader of the model and what
 it assumes; prefer extra rows or a new value over changing what existing
 rows mean.
+
+### 117. A pipeline is done when its output reaches the user's page
+
+industry's harvest ran two days, tuned and reviewed, while nothing turned
+its findings into the computation's inputs: every result page stayed
+empty until Avi asked where the numbers were. *Rule:* after a pipeline's
+first real run, follow one item from its source to the page the user
+reads; the daily check judges the end result, not only the stage's own
+counters. And a subquery used with `NOT IN` excludes NULLs, or one empty
+row matches nothing.

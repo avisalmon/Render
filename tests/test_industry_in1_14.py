@@ -71,12 +71,17 @@ def test_standing_wave_never_closes_nor_starts_the_next(w):
     assert w["ai"].status == Wave.RUNNING and nxt.status == Wave.PLANNED
 
 
-def test_standing_cells_come_first_in_the_next_cells(w):
+def test_standing_cells_get_their_turn_in_the_next_cells(w):  # IN-1.20: the waves take turns
     plan = Wave.objects.create(name="plan", order=1, subject_kind="profession", subject_depth=1,
                                status=Wave.RUNNING)
     plan.metrics.set([w["expo"]])
     exposure(w, w["clerks"], 0.9)
     harvest.refresh()
+    from industry.models import ResearchTask
+    mine = harvest.next_cells(limit=1)
+    assert mine[0].wave == plan                       # before any task, the plan first
+    t = ResearchTask.objects.create(question="q", wave=plan)
+    t.cells.set(mine)
     first = harvest.next_cells(limit=1)[0]
     assert first.wave == w["ai"]
 

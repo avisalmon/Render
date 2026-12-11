@@ -113,6 +113,54 @@ profession or node that has none on the site, add it under `"names"`:
 "locator": "p. 40"}`. Only empty names are filled. Take the name as the
 source writes it; never translate one yourself.
 
+## A cell of metric `demand_model`
+
+It asks for a demand model of one section of the economy (an ISIC
+section, its code in the cell's subject): how many people the section
+will need, by profession, every year from 2025 to 2040. Build it
+top-down, in one batch:
+
+1. **The section's employment by year.** The latest employed persons of
+   the section from the CBS labour force survey (employed persons by
+   industry), as findings: metric `employed_count`, subject `{"node":
+   "<section>"}`. For the years ahead, a published forecast (the Bank of
+   Israel, the Ministry of Finance, the OECD, a ministry plan) when one
+   exists; otherwise the trend of the last years, as a judgement that says
+   the trend and the years it came from. Every year 2025 to 2040 needs a
+   value.
+2. **The mix of occupations in the section.** The bureau's table of
+   employed persons by occupation and industry: for each occupation group
+   in the section, a finding `employed_count` with subject `{"node":
+   "<section>", "profession": "<ISCO code>"}`. Use the deepest ISCO level
+   the table gives (three digits when it can). Its share is its count over
+   the section's total; the shares must add up to 1 (put the rest in the
+   major group's code, as a judgement, when the table hides small groups).
+3. **The model**, under `"models"`, pointing at the findings above by
+   their index in `"findings"` (0 is the first):
+
+```json
+"models": [
+  {"node": "F", "name": "בינוי: מלמעלה למטה", "method": "top_down",
+   "year_from": 2025, "year_to": 2040,
+   "description": "the section's employment times its occupation mix",
+   "drivers": [{"key": "employment", "name": "employed in the section",
+                "unit": "people",
+                "values": [{"year": 2025, "value": 260000, "finding": 0},
+                           {"year": 2026, "value": 266000, "judgement": true,
+                            "assumption": "the 2019-2024 trend, 2.3% a year"}]}],
+   "rules": [{"driver": "employment", "people_per_unit": 1, "finding": 0,
+              "assumption": "every employed person is one person needed"}],
+   "mix": [{"profession": "214", "share": 0.031, "finding": 3,
+            "assumption": "8,100 of 260,000 in table 2.20"}]}
+]
+```
+
+A rule with no profession is split by the mix. A model lands as a
+draft; the site activates it when its checks pass (every input rests on
+something, the mix adds up to 1, every year has a value). If the section
+has an active model already, yours lands as a check on it. One model per
+task; save the batch as you go, the employment first.
+
 ## A cell of metric `ai_effect`
 
 It asks: by how many percent does AI change the demand for this

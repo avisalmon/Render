@@ -132,6 +132,9 @@ def samples(records, folders, now, hours=SAMPLE_HOURS):
     return out
 
 
+ONE_PER_TASK = {"demand_model"}   # a model is a whole piece of research (IN-1.20)
+
+
 def pick(cells, per_task):
     """Cells of one metric, the first cell's metric first, up to per_task: one
     table of the CBS usually gives a metric for many professions at once, so a
@@ -139,6 +142,8 @@ def pick(cells, per_task):
     if not cells:
         return []
     key = cells[0].get("metric")
+    if key in ONE_PER_TASK:
+        per_task = 1
     return [c["id"] for c in cells if c.get("metric") == key][:per_task]
 
 
