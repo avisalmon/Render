@@ -2069,3 +2069,11 @@ lost everything it had found. *Rule:* a research task reads a whole source
 for every subject it covers; the agent saves its answer as it goes; limits
 are measured on the first real night and set to the owner's split (what may
 run while he sleeps, what may run beside him).
+
+### 115. Before adding a model, read what the data model says about it
+
+industry's plan builder got a Plan model of its own while the approved data
+model already defined Plan and PlanAction; the sprint started from the
+spec's one-line summary and the existing code. *Rule:* before adding a
+model, search the app's data model document for its name and build what it
+says; every backlog row names the data model section it builds.

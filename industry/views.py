@@ -460,30 +460,69 @@ def programs(request):
 
 def _plan_choices():
     from . import pages
-    from .models import ManagedProgram, Recommendation
+    from .models import Level, ManagedProgram, PlanAction, Recommendation, Region
     run, scen = pages.latest_run(), pages.baseline()
     recs = (Recommendation.objects.filter(run=run, scenario=scen, status=Recommendation.OPEN)
             .select_related("profession").order_by("-gap")[:40]) if run and scen else []
     return {"all_programs": ManagedProgram.objects.exclude(status="dropped").select_related("profession"),
-            "all_recs": recs}
+            "all_recs": recs, "kinds": PlanAction.KINDS, "action_statuses": PlanAction.STATUSES,
+            "levels": Level.objects.order_by("order"), "regions": Region.objects.order_by("name_he")}
 
 
-def _plan_save(request, plan):
-    from .models import ManagedProgram, Recommendation
-    plan.name = (request.POST.get("name") or "").strip()[:200] or plan.name or "תוכנית"
-    plan.note = (request.POST.get("note") or "").strip()
-    plan.save()
-    plan.programs.set(ManagedProgram.objects.filter(pk__in=[x for x in request.POST.getlist("programs")
-                                                             if x.isdigit()]))
-    plan.recommendations.set(Recommendation.objects.filter(pk__in=[x for x in request.POST.getlist("recs")
-                                                                     if x.isdigit()]))
+def _num(v, cast=float):
+    try:
+        return cast(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _plan_act(request, plan):
+    """One change to a plan's actions or status, from the plan page's forms."""
+    from .models import Level, ManagedProgram, PlanAction, Profession, Recommendation, Region
+    act = request.POST.get("act")
+    if act == "status" and request.POST.get("status") in dict(plan.STATUSES):
+        plan.status = request.POST["status"]
+        plan.save(update_fields=["status", "updated_at"])
+    elif act == "remove":
+        PlanAction.objects.filter(plan=plan, pk=_num(request.POST.get("action"), int)).delete()
+    elif act == "from_program":
+        mp = ManagedProgram.objects.filter(pk=_num(request.POST.get("program"), int)).first()
+        if mp:
+            PlanAction.objects.create(plan=plan, kind="grow_program" if mp.a360_program else "open_program",
+                                      profession=mp.profession, a360_institution=mp.a360_institution,
+                                      a360_program=mp.a360_program, people_per_year=mp.target_per_year,
+                                      year_from=mp.year_from, year_to=mp.year_to, managed_program=mp,
+                                      status={"agreed": "agreed", "funded": "agreed", "running": "in_progress",
+                                              "done": "done"}.get(mp.status, "proposed"), note=mp.name)
+    elif act == "from_rec":
+        rec = Recommendation.objects.filter(pk=_num(request.POST.get("rec"), int)).first()
+        if rec:
+            PlanAction.objects.create(plan=plan, kind="open_program", profession=rec.profession,
+                                      people_per_year=rec.people_per_year, year_from=rec.start_year,
+                                      recommendation=rec, status="idea",
+                                      note=f"המלצה: מחסור {rec.gap:,.0f} ב־{rec.year}")
+    elif act == "add":
+        prof = Profession.objects.filter(code=(request.POST.get("profession") or "").strip()).first()
+        ppy, y0 = _num(request.POST.get("people_per_year")), _num(request.POST.get("year_from"), int)
+        kind = request.POST.get("kind")
+        if prof and ppy and ppy > 0 and y0 and 2000 <= y0 <= 2100 and kind in dict(PlanAction.KINDS):
+            PlanAction.objects.create(
+                plan=plan, kind=kind, profession=prof, people_per_year=ppy, year_from=y0,
+                year_to=_num(request.POST.get("year_to"), int),
+                level=Level.objects.filter(pk=_num(request.POST.get("level"), int)).first(),
+                region=Region.objects.filter(pk=_num(request.POST.get("region"), int)).first(),
+                status=request.POST.get("status") if request.POST.get("status") in dict(PlanAction.STATUSES)
+                else "idea",
+                cost=_num(request.POST.get("cost")), note=(request.POST.get("note") or "").strip()[:2000])
+        else:
+            return "פעולה צריכה מקצוע קיים (קוד ISCO), אנשים בשנה ושנת התחלה."
     changelog.record(plan, "update", request.user)
-    return plan
+    return None
 
 
 @members_only
 def plans(request):
-    """IN-14: plans assembled from programs and recommendations."""
+    """IN-14: plans of actions against the gaps (data model section 8)."""
     from . import plans as PL
     from .models import Plan
     can = access.can_propose(request.user)
@@ -492,10 +531,12 @@ def plans(request):
             return render(request, "industry/error.html", {"status": 403, "title": "אין הרשאה",
                                                             "text": "מומחה תחום או מנהל יכולים להרכיב תוכנית."},
                           status=403)
-        plan = _plan_save(request, Plan(made_by=request.user))
+        plan = Plan.objects.create(name=(request.POST.get("name") or "").strip()[:200] or "תוכנית",
+                                   description=(request.POST.get("description") or "").strip(), owner=request.user)
+        changelog.record(plan, "create", request.user)
         return redirect("industry:plan", pk=plan.pk)
     items = [(p, PL.evaluate(p, 2035)["totals"]) for p in Plan.objects.all()[:50]]
-    return render(request, "industry/plans.html", {"items": items, "can": can, **_plan_choices()})
+    return render(request, "industry/plans.html", {"items": items, "can": can})
 
 
 @members_only
@@ -504,17 +545,24 @@ def plan_page(request, pk):
     from .models import Plan
     plan = get_object_or_404(Plan, pk=pk)
     can = access.can_propose(request.user)
-    if request.method == "POST" and can:
-        _plan_save(request, plan)
-        return redirect("industry:plan", pk=plan.pk)
-    year = _year(request) if request.GET.get("year") else 2035
+    error = None
+    if request.method == "POST":
+        if not can:
+            return render(request, "industry/error.html", {"status": 403, "title": "אין הרשאה",
+                                                            "text": "מומחה תחום או מנהל יכולים לשנות תוכנית."},
+                          status=403)
+        error = _plan_act(request, plan)
+        if error is None:
+            return redirect("industry:plan", pk=plan.pk)
+    year = _num(request.GET.get("year"), int) or 2035
     if year not in PL.PLAN_YEARS:
         year = 2035
     data = PL.evaluate(plan, year)
-    return render(request, "industry/plan.html", {**data, "can": can, "editing": request.GET.get("edit") == "1",
-                                                  "chosen_programs": set(plan.programs.values_list("pk", flat=True)),
-                                                  "chosen_recs": set(plan.recommendations.values_list("pk", flat=True)),
-                                                  **_plan_choices()})
+    actions = [(a, round(PL.action_adds(a, year)), PL.delay(a.kind)) for a in
+               plan.actions.select_related("profession", "level", "region")]
+    return render(request, "industry/plan.html", {**data, "can": can, "error": error, "actions": actions,
+                                                  "degree_years": PL.DEGREE_YEARS,
+                                                  "practical_years": PL.PRACTICAL_YEARS, **_plan_choices()})
 
 
 @members_only

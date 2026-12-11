@@ -935,15 +935,16 @@ class Follow(models.Model):
 
 
 class Plan(models.Model):
-    """IN-14: a plan assembled from programs (managed ones, proposed included)
-    and open recommendations, to see the national gap with and without it."""
+    """Data model section 8 (IN-14): a set of actions meant to close gaps;
+    its page shows the national gap with and without it."""
 
+    STATUSES = [(s, h) for s, h in [("draft", "טיוטה"), ("proposed", "הוצעה"), ("agreed", "סוכמה")]]
     name = models.CharField(max_length=200)
-    note = models.TextField(blank=True)
-    programs = models.ManyToManyField(ManagedProgram, blank=True, related_name="plans")
-    recommendations = models.ManyToManyField(Recommendation, blank=True, related_name="plans")
-    made_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
-                                related_name="+")
+    description = models.TextField(blank=True)
+    scenario = models.ForeignKey(Scenario, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    status = models.CharField(max_length=10, choices=STATUSES, default="draft")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="+")
     made_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -952,3 +953,36 @@ class Plan(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class PlanAction(models.Model):
+    """Data model section 8: one action of a plan. People a year are heads;
+    when they start to count depends on the kind (industry/plans.py)."""
+
+    KINDS = [(k, h) for k, h in [("open_program", "תוכנית לימודים חדשה"), ("grow_program", "הגדלת תוכנית"),
+                                 ("ai_track", "מסלול AI"), ("conversion_route", "מסלול הסבה"),
+                                 ("practical_engineer_track", "מסלול הנדסאים"), ("immigration", "עלייה והגירה"),
+                                 ("other", "אחר")]]
+    STATUSES = [(s, h) for s, h in [("idea", "רעיון"), ("proposed", "הוצעה"), ("agreed", "סוכמה"),
+                                    ("in_progress", "בביצוע"), ("done", "הסתיימה"), ("dropped", "בוטלה")]]
+    plan = models.ForeignKey(Plan, on_delete=models.CASCADE, related_name="actions")
+    kind = models.CharField(max_length=26, choices=KINDS)
+    profession = models.ForeignKey(Profession, on_delete=models.PROTECT, related_name="+")
+    level = models.ForeignKey(Level, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    a360_institution = models.CharField(max_length=40, blank=True)
+    a360_program = models.CharField(max_length=40, blank=True)
+    region = models.ForeignKey(Region, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    people_per_year = models.FloatField()
+    year_from = models.PositiveSmallIntegerField()
+    year_to = models.PositiveSmallIntegerField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=STATUSES, default="idea")
+    cost = models.FloatField(null=True, blank=True)  # ILS, optional
+    note = models.TextField(blank=True)
+    # where it came from, when it came from the site (not in section 8's list; a trace, not a source of truth)
+    managed_program = models.ForeignKey(ManagedProgram, null=True, blank=True, on_delete=models.SET_NULL,
+                                        related_name="+")
+    recommendation = models.ForeignKey(Recommendation, null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="+")
+
+    class Meta:
+        ordering = ["pk"]
