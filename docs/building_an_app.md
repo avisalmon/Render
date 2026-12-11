@@ -149,7 +149,7 @@ the Render disk (Avi, 2026-12-11).**
 Any file a person uploads or the app makes (pictures, PDFs, STLs, videos,
 exports, generated images) is stored in **the site's one shared GCS bucket,
 under the app's own prefix** (`<app>/...`), never under `MEDIA_ROOT` or a
-`*_PRIVATE_DIR` on the persistent disk. The disk is 1 GB, shared with the
+`*_PRIVATE_DIR` on the persistent disk. The disk is small (4 GB since 2026-12-11), shared with the
 SQLite database, and it is the database's place; every new app that writes
 files there takes room from every other app. A bucket costs cents, grows
 without a resize, and lets the browser fetch files straight from Google

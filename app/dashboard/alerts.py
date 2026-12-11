@@ -20,6 +20,7 @@ DEFAULT_RULES = {
     "report_queue": ("Open moderation reports", 10.0, "engagement"),
     "unanswered_age_hours": ("Oldest unanswered question (hours)", 48.0, "engagement"),
     "backup_stale_hours": ("Backup age (hours)", 48.0, "system"),
+    "disk_used_pct": ("Render disk used (%)", 50.0, "system"),
 }
 
 # Rules where a LOW value is the problem (fire when value <= threshold), the
@@ -69,6 +70,16 @@ def _backup_age_hours():
         return None
 
 
+def _disk_used_pct():
+    """% of the persistent disk in use; None in dev, where there is no own disk."""
+    from .metrics import disk_usage
+
+    try:
+        return disk_usage()["disk_used_pct"]
+    except Exception:
+        return None
+
+
 def evaluate_alerts(spend_total=None, engagement=None, notify_admins=True):
     """Check every enabled rule; raise + notify on fresh breaches.
 
@@ -106,6 +117,7 @@ def evaluate_alerts(spend_total=None, engagement=None, notify_admins=True):
         "report_queue": float(engagement.get("open_reports", 0)),
         "unanswered_age_hours": _oldest_unanswered_age_hours(),
         "backup_stale_hours": _backup_age_hours(),
+        "disk_used_pct": _disk_used_pct(),
     }
 
     created = []
@@ -132,6 +144,9 @@ def evaluate_alerts(spend_total=None, engagement=None, notify_admins=True):
             level = "critical" if value <= 3 else "warning"
             renew = f" - renew at {domain_renew_url}" if domain_renew_url else ""
             message = f"Domain babook.co.il expires in {value:g} days{renew}"
+        elif rule.key == "disk_used_pct":
+            message = (f"The Render disk is {value:g}% full (alert at {rule.threshold:g}%): "
+                       "grow it in render.yaml (sizeGB) or move files to the bucket")
         event = AlertEvent.objects.create(
             rule_key=rule.key,
             section=rule.section,
