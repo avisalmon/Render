@@ -1,0 +1,16 @@
+{% load industry_tags %}
+<form method="post" class="budget plan-form" style="display:grid;gap:12px">{% csrf_token %}
+  <label>שם התוכנית<input name="name" required maxlength="200" value="{{ plan.name|default:'' }}" placeholder="תשתיות תחבורה 2035"></label>
+  <label>הערה<input name="note" value="{{ plan.note|default:'' }}"></label>
+  <fieldset style="border:1px solid var(--line);padding:10px"><legend>תוכניות שנלקחו (גם מוצעות)</legend>
+    {% for mp in all_programs %}<label style="display:flex;gap:8px;align-items:baseline"><input type="checkbox" name="programs" value="{{ mp.pk }}" {% if mp.pk in chosen_programs %}checked{% endif %}>
+      <span>{{ mp.name }} · {{ mp.profession.name_he|default:mp.profession.name_en }} · {{ mp.target_per_year|num }} בשנה מ־{{ mp.year_from }} <small class="mute">({{ mp.get_status_display }})</small></span></label>
+    {% empty %}<p class="mute" style="margin:0">עוד אין תוכניות שנלקחו.</p>{% endfor %}
+  </fieldset>
+  <fieldset style="border:1px solid var(--line);padding:10px"><legend>המלצות פתוחות (הגדולות קודם)</legend>
+    {% for r in all_recs %}<label style="display:flex;gap:8px;align-items:baseline"><input type="checkbox" name="recs" value="{{ r.pk }}" {% if r.pk in chosen_recs %}checked{% endif %}>
+      <span>{{ r.profession.name_he|default:r.profession.name_en }}: {{ r.people_per_year|num }} בשנה מ־{{ r.start_year }} <small class="mute">(מחסור {{ r.gap|num }} ב־{{ r.year }})</small></span></label>
+    {% empty %}<p class="mute" style="margin:0">אין המלצות פתוחות בחישוב האחרון.</p>{% endfor %}
+  </fieldset>
+  <div><button class="ind-btn" type="submit">לשמור ולחשב</button></div>
+</form>

@@ -932,3 +932,23 @@ class Follow(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "profession", "node", "a360_institution"],
                                                name="one_follow_per_subject")]
+
+
+class Plan(models.Model):
+    """IN-14: a plan assembled from programs (managed ones, proposed included)
+    and open recommendations, to see the national gap with and without it."""
+
+    name = models.CharField(max_length=200)
+    note = models.TextField(blank=True)
+    programs = models.ManyToManyField(ManagedProgram, blank=True, related_name="plans")
+    recommendations = models.ManyToManyField(Recommendation, blank=True, related_name="plans")
+    made_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="+")
+    made_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return self.name
