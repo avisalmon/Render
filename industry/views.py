@@ -181,7 +181,8 @@ def harvest_board(request):
     chart["now"] = data["now"]
     from .models import HarvestReview
     return render(request, "industry/harvest.html", {**data, "chart": chart, "state_he": board.STATE_HE,
-                                                     "last_review": HarvestReview.objects.first()})
+                                                     "last_review": HarvestReview.objects.first(),
+                                                     "known": board.results()})
 
 
 @admin_only

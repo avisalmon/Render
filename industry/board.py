@@ -266,3 +266,31 @@ def everything(at=None):
         "hours": tokens_by_hour(at), "days": tokens_by_day(at), "pipeline": pipeline(at), "quality": quality(),
         "runs": runs(), "budgets": harvest.budgets(),
     }
+
+
+def results():
+    """What the harvest already knows, as numbers (the board's "what is
+    known" row): the supply stocks the accepted counts became, the latest
+    computation, and what the first gap still waits for."""
+    from django.db.models import Max, Sum
+
+    from .models import ComputeRun, DemandModel, GapResult, SupplyStock
+    nat = SupplyStock.objects.filter(node=None, region=None, population_group=None, level=None)
+    year = nat.aggregate(y=Max("year"))["y"]
+    out = {"stocks": SupplyStock.objects.count(), "year": year, "professions": 0, "employed": None, "top": [],
+           "run": ComputeRun.objects.filter(status=ComputeRun.DONE).order_by("-started_at").first(),
+           "models": DemandModel.objects.filter(status=DemandModel.ACTIVE).count(), "gaps": 0, "waiting": []}
+    if year:
+        at = nat.filter(year=year)
+        out["professions"] = at.values("profession").distinct().count()
+        out["employed"] = round(at.aggregate(s=Sum("heads"))["s"] or 0)
+        out["top"] = [{"code": s.profession.code, "name": s.profession.name_he or s.profession.name_en,
+                       "heads": round(s.heads)} for s in at.select_related("profession").order_by("-heads")[:8]]
+    if out["run"]:
+        out["gaps"] = GapResult.objects.filter(run=out["run"], node=None, region=None).values(
+            "profession").distinct().count()
+    if not out["models"]:
+        out["waiting"].append("מודלי ביקוש: אין עדיין אף מודל פעיל, ולכן אין ביקוש ואין פער")
+    if not out["stocks"]:
+        out["waiting"].append("מספרי מועסקים: עוד לא נחתו")
+    return out
