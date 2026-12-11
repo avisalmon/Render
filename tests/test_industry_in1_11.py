@@ -38,7 +38,7 @@ def test_a_second_run_keeps_the_plan_as_it_is_in_the_app():
     Wave.objects.filter(order=2).update(status=Wave.RUNNING)
     cells = Cell.objects.count()
     call_command("industry_seed_catalogues")
-    assert Wave.objects.count() == 4                                      # the plan's 3 and the standing AI wave
+    assert Wave.objects.count() == 5          # the plan's 3, the standing AI wave and the demand models (IN-1.20)
     w1.refresh_from_db()
     assert w1.name == "renamed in the app" and w1.exit_share == 0.7 and w1.status == Wave.COMPLETE
     assert Cell.objects.count() == cells + 9                              # the running wave 2 got its cells

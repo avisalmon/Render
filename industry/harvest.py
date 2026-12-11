@@ -102,7 +102,22 @@ def _findings_for(cell):
     return list(q.select_related("source"))
 
 
+def _model_state(cell):
+    """A demand-model cell (IN-1.20): confirmed once the node has an active
+    model, one source while it has a draft, else empty or not found."""
+    from .models import DemandModel
+    ms = list(DemandModel.objects.filter(node=cell.node).exclude(status=DemandModel.RETIRED))
+    if any(m.status == DemandModel.ACTIVE for m in ms):
+        return Cell.CONFIRMED, cell.year_to, ""
+    if ms:
+        return Cell.ONE_SOURCE, cell.year_to, ""
+    nf = cell.tasks.filter(status=ResearchTask.NOT_FOUND).exists() if cell.pk else False
+    return (Cell.NOT_FOUND if nf else Cell.EMPTY), None, ""
+
+
 def state_of(cell):
+    if cell.metric.key == "demand_model":
+        return _model_state(cell)
     fs = _findings_for(cell)
     if not fs:
         nf = cell.tasks.filter(status=ResearchTask.NOT_FOUND).exists() if cell.pk else False
@@ -200,11 +215,20 @@ def _busy_tasks(now=None):
 
 
 def next_cells(limit=20):
-    """The weakest cells of the running waves, first wave first; a cell a task
-    is already working on is left alone (spec 3.3)."""
-    busy = _busy_tasks().values("cells")
+    """The weakest cells of the running waves; a cell a task is already
+    working on is left alone (spec 3.3). The waves take turns (IN-1.20): the
+    one whose last task is oldest goes first, so the plan's supply, the AI
+    effects and the demand models all move; before any task, the plan's
+    wave first."""
+    from django.db.models import Max, Q
+    # a task with no cells gives a NULL, and NOT IN with a NULL matches nothing: it froze every cell
+    busy = _busy_tasks().exclude(cells=None).values("cells")
     out = []
-    for wave in Wave.objects.filter(status=Wave.RUNNING).order_by("-standing", "order"):
+    waves = list(Wave.objects.filter(status=Wave.RUNNING))
+    last = {w.pk: ResearchTask.objects.filter(Q(wave=w) | Q(cells__wave=w)).aggregate(t=Max("opened_at"))["t"]
+            for w in waves}
+    waves.sort(key=lambda w: (last[w.pk] is not None, last[w.pk] or 0, w.standing, w.order))
+    for wave in waves:
         for st in ORDER:
             qs = (wave.cells.filter(state=st).exclude(pk__in=busy)
                   .select_related("metric", "profession", "node", "study_field").order_by("pk"))

@@ -17,6 +17,34 @@ Newest first.
 
 ---
 
+## PM-141 · 2026-12-11 · industry: two days of harvest, and no number reached a page
+
+**What happened.** Avi asked whether the harvest board should show final
+numbers. It had none to show: 480 accepted findings, and no supply stock,
+no demand model, no computation run, so every result page was empty. The
+harvest was built and tuned (tasks, budgets, landing, the daily review),
+but nothing turned a finding into an input of the computation, and the
+plan had no wave that would ever produce demand. Built the same day: the
+findings become stocks by the machine, a daily close runs the computation,
+the board shows what is known, and a standing wave drafts demand models.
+Writing its test also found an older bug: one open task with no cells put
+a NULL into a `NOT IN` list and would have frozen every cell.
+
+**Why the process let it.** Each stage was tested and reviewed on its own
+(the agent, the landing, the board, the review), and "is the pipeline
+working" was judged by its own counters (findings landed, cells filled).
+Nobody followed one finding to the screen the user reads. The daily
+review judged the harvest's quality, not whether its output arrived.
+
+**Rule.** A pipeline is done when its output reaches the page its user
+reads: after the first real run, follow one item from the source to that
+page, and make the daily review check the end result, not only the
+stage's counters (mistake 117). Exclude NULLs from any subquery used with
+`NOT IN`.
+
+Here: docs/building_an_app.md mistake 117; industry/harvester/review_CLAUDE.md (the results step); docs/industry/data_model.md section 24
+BKM: FullStackBKM mistake 138 (26adda8)
+
 ## PM-140 · 2026-12-11 · industry: a field that was always empty starts to fill
 
 **What happened.** Regional gaps needed the region on demand results, a

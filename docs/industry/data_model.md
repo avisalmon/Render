@@ -564,3 +564,24 @@ with its source and locator in its description and the change log.
 Hebrew names (IN-1.13) are filled only where empty, from a batch's `names`
 or the bureau's file through `industry_names`; the change log keeps where
 each came from.
+
+## 24. From the harvest to the inputs (IN-1.19, IN-1.20)
+
+No new model. The harvest lands findings; two bridges turn them into the
+computation's inputs, by the machine:
+
+- **Stocks.** Every accepted `employed_count` with a profession becomes a
+  `SupplyStock` for its year and scope (level, node, region, group as the
+  finding names them), resting on that finding. One finding per stock:
+  preferred, then sourced over judgement, then tier, then newest. Only the
+  deepest profession with a number in a scope gets a stock. A stock with no
+  finding, or one resting on another metric, is a person's and is kept.
+- **Demand models.** A batch may draft `DemandModel`s whose drivers, rules,
+  mix and taken findings rest on findings of the same batch. They land as
+  `draft` with `drafted_by: agent`; `activate_ready_models` makes them
+  active when `check_model` passes. A cell of metric `demand_model` (unit
+  `model`, about a node) is answered by a model on its node, not by a
+  finding.
+
+The day's close (`POST api/harvest/close/`, called by the PC before the
+daily review) syncs the stocks and runs one computation.

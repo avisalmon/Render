@@ -153,6 +153,109 @@ def _name(spec, sources, by, kind, batch_id):
     return True
 
 
+def _evidence(spec, by_index, what):
+    """The finding (by its index in this batch's findings) or the judgement an input rests on."""
+    if spec.get("finding") is not None:
+        f = by_index.get(spec["finding"]) if isinstance(spec["finding"], int) else None
+        if f is None:
+            raise Rejected(f"{what}: finding {spec['finding']!r} did not land in this batch")
+        return {"finding": f, "judgement": False, "assumption": (spec.get("assumption") or "")}
+    if spec.get("judgement") and (spec.get("assumption") or "").strip():
+        return {"finding": None, "judgement": True, "assumption": spec["assumption"].strip()}
+    raise Rejected(f"{what}: rests on nothing (a finding of this batch, or a judgement with its assumption)")
+
+
+def _model(spec, by_index, by, kind, batch_id):
+    """A demand model the harvest drafted (IN-1.20): drivers by year and
+    staffing rules or an occupation mix, every number resting on a finding
+    of this batch or a judgement. It lands as a draft; the machine activates
+    it at the next computation when its checks pass."""
+    from .models import (
+        DemandModel,
+        DemandModelSource,
+        DriverSeries,
+        DriverValue,
+        MixShare,
+        StaffingRule,
+    )
+    node = EconomyNode.objects.filter(code=spec.get("node") or "").first()
+    if node is None:
+        raise Rejected(f"model: no node with code {spec.get('node')!r}")
+    name = (spec.get("name") or "").strip()
+    if not name:
+        raise Rejected(f"model on {node.code}: no name")
+    if DemandModel.objects.filter(node=node, name=name).exclude(status=DemandModel.RETIRED).exists():
+        raise Rejected(f"model on {node.code}: {name!r} exists; a person decides whether to replace it")
+    if spec.get("method") not in dict(DemandModel.METHODS):
+        raise Rejected(f"model on {node.code}: method must be one of {sorted(dict(DemandModel.METHODS))}")
+    role = spec.get("role") or DemandModel.PRIMARY
+    if role not in dict(DemandModel.ROLES):
+        raise Rejected(f"model on {node.code}: role must be primary, alternative or check")
+    try:
+        y0, y1 = int(spec["year_from"]), int(spec["year_to"])
+    except (KeyError, TypeError, ValueError):
+        raise Rejected(f"model on {node.code}: year_from and year_to are needed")
+    if role == DemandModel.PRIMARY and DemandModel.objects.filter(
+            role=DemandModel.PRIMARY, status=DemandModel.ACTIVE, node=node).exists():
+        role = DemandModel.CHECK      # the node has its primary already: this one checks it
+    m = DemandModel.objects.create(node=node, name=name[:200], method=spec["method"], role=role, year_from=y0,
+                                   year_to=y1, drafted_by=kind, description=(spec.get("description") or "").strip())
+    drivers = {}
+    for d in spec.get("drivers") or []:
+        key = (d.get("key") or "").strip()
+        if not key or key in drivers:
+            raise Rejected(f"model on {node.code}: a driver needs a key of its own")
+        ds = DriverSeries.objects.create(model=m, key=key[:60], name=(d.get("name") or key)[:200],
+                                         unit=(d.get("unit") or "")[:60])
+        drivers[key] = ds
+        for v in d.get("values") or []:
+            try:
+                year, value = int(v["year"]), float(v["value"])
+            except (KeyError, TypeError, ValueError):
+                raise Rejected(f"model on {node.code}: driver {key} has a value without a year or a number")
+            DriverValue.objects.create(series=ds, year=year, month=v.get("month"), value=value,
+                                       **_evidence(v, by_index, f"driver {key} {year}"))
+    profs = {}
+
+    def prof(code, what):
+        if code in (None, ""):
+            return None
+        if code not in profs:
+            profs[code] = Profession.objects.filter(code=code).first()
+        if profs[code] is None:
+            raise Rejected(f"model on {node.code}: {what}: no profession {code}")
+        return profs[code]
+    for r in spec.get("rules") or []:
+        if r.get("driver") and r["driver"] not in drivers:
+            raise Rejected(f"model on {node.code}: a rule names driver {r['driver']!r} that the model has not")
+        try:
+            ppu = float(r["people_per_unit"])
+        except (KeyError, TypeError, ValueError):
+            raise Rejected(f"model on {node.code}: a rule without people_per_unit")
+        StaffingRule.objects.create(model=m, driver=drivers.get(r.get("driver")),
+                                    driver_profession=prof(r.get("driver_profession"), "rule"),
+                                    profession=prof(r.get("profession"), "rule"),
+                                    level=Level.objects.filter(key=r.get("level") or "").first(),
+                                    people_per_unit=ppu, shift_factor=float(r.get("shift_factor") or 1),
+                                    cover_factor=float(r.get("cover_factor") or 1),
+                                    **_evidence(r, by_index, f"rule {r.get('profession') or 'all'}"))
+    for x in spec.get("mix") or []:
+        try:
+            share = float(x["share"])
+        except (KeyError, TypeError, ValueError):
+            raise Rejected(f"model on {node.code}: a mix share without a number")
+        MixShare.objects.create(model=m, profession=prof(x.get("profession"), "mix"),
+                                level=Level.objects.filter(key=x.get("level") or "").first(), share=share,
+                                **_evidence(x, by_index, f"mix {x.get('profession')}"))
+    for i in spec.get("takes") or []:
+        f = by_index.get(i) if isinstance(i, int) else None
+        if f is None:
+            raise Rejected(f"model on {node.code}: takes finding {i!r} that did not land")
+        DemandModelSource.objects.create(model=m, finding=f)
+    changelog.record(m, "create", by, kind, batch=str(batch_id), reason="drafted by the harvest")
+    return m
+
+
 def _check_row(row, sources):
     metric = MetricKind.objects.filter(key=row.get("metric")).first()
     if metric is None:
@@ -312,6 +415,7 @@ def land(payload, by, kind=ChangeLog.AGENT):
             result["rejected"].append({"node": (spec or {}).get("code") if isinstance(spec, dict) else None,
                                        "reason": str(exc)})
 
+    by_index = {}
     for i, row in enumerate(payload.get("findings") or []):
         if isinstance(row, dict) and row.get("not_found"):
             result["not_found_rows"] = result.get("not_found_rows", 0) + 1  # an honest gap, not a bad row
@@ -321,6 +425,10 @@ def land(payload, by, kind=ChangeLog.AGENT):
             metric, value, src, judgement = _check_row(row, sources)
             if _is_duplicate(metric, value, src, subj, row):
                 result["duplicates"] += 1
+                q = Finding.objects.filter(metric=metric, source=src, value=value, year_from=row.get("year_from"))
+                for k in SUBJECT_KEYS:
+                    q = q.filter(**{k: subj.get(k)})
+                by_index[i] = q.exclude(status=Finding.REJECTED).first()
                 continue
             if _is_outlier(metric, value, subj, row):
                 raise Rejected("outlier: far from what accepted sources say; check it")
@@ -336,6 +444,7 @@ def land(payload, by, kind=ChangeLog.AGENT):
             quote=row.get("quote") or "", judgement=judgement, assumption=row.get("assumption") or "",
             status=Finding.ACCEPTED, batch=batch, recorded_by=by, actor_kind=kind, **subj)
         changelog.record(f, "create", by, kind, batch=str(batch.pk))
+        by_index[i] = f
         if _flag_jump(f, subj, batch):
             result["jumps"] = result.get("jumps", 0) + 1
         if metric.key == "ai_effect":
@@ -346,9 +455,20 @@ def land(payload, by, kind=ChangeLog.AGENT):
             changelog.record(eff, "create", by, kind, batch=str(batch.pk))
         result["landed"] += 1
 
+    for spec in payload.get("models") or []:
+        try:
+            with transaction.atomic():
+                m = _model(spec if isinstance(spec, dict) else {}, by_index, by, kind, batch.pk)
+            result["models"] = result.get("models", 0) + 1
+            result.setdefault("model_ids", []).append(m.pk)
+        except Rejected as exc:
+            result["rejected"].append({"node": (spec or {}).get("node") if isinstance(spec, dict) else None,
+                                       "reason": str(exc)})
+
     batch.findings_count, batch.sources_count = result["landed"], len(created)
     batch.check_results = "; ".join(f"{r.get('index', r.get('source', r.get('node')))}: {r['reason']}" for r in result["rejected"])[:5000]
-    batch.status = (ResearchBatch.LANDED if result["landed"] or result.get("nodes") or result.get("names") or not result["rejected"]
+    batch.status = (ResearchBatch.LANDED if result["landed"] or result.get("nodes") or result.get("names") or result.get("models")
+                    or not result["rejected"]
                     else ResearchBatch.FAILED)
     batch.landed_at = timezone.now() if batch.status == ResearchBatch.LANDED else None
     batch.save()
