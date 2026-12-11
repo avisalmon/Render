@@ -386,6 +386,15 @@ def compute(year_from, year_to, scenarios=None, by=None, actor_kind=ChangeLog.MA
     run.scenarios.set(scenarios)
     profs = Tree(Profession)
     nodes = Tree(EconomyNode)
+    node_region = {pk: r for pk, r in EconomyNode.objects.exclude(region=None).values_list("pk", "region_id")}
+
+    def region_of(node):
+        """Where a model's demand sits: the nearest node up the tree that names a region (IN-4.4)."""
+        for n in nodes.up(node):
+            if n in node_region:
+                return node_region[n]
+        return None
+
     models_ = list(DemandModel.objects.exclude(status=DemandModel.RETIRED)
                    .prefetch_related("rules", "mix", "drivers__values", "taken"))
     flags = []
@@ -396,6 +405,7 @@ def compute(year_from, year_to, scenarios=None, by=None, actor_kind=ChangeLog.MA
         ai_cache = {}
         # demand: per model, profession, level, year
         added = defaultdict(float)          # (prof, lvl, node, year) -> person-years, active primary only
+        placed = defaultdict(float)         # (prof, lvl, region, year) -> the same, for models placed in a region
         totals = defaultdict(float)         # (model, year) -> person-years, for checks
         for m in models_:
             for y in range(max(year_from, m.year_from), min(year_to, m.year_to) + 1):
@@ -405,8 +415,17 @@ def compute(year_from, year_to, scenarios=None, by=None, actor_kind=ChangeLog.MA
                                                     before_ai=before, ai_effect=eff, person_years=after,
                                                     assumption=note, peak=peak))
                     totals[(m.pk, y)] += after
+                    region = region_of(m.node_id)
+                    if region is not None:
+                        # a regional copy: national views read region=None and are unchanged
+                        demand_rows.append(DemandResult(run=run, model=m, node_id=m.node_id, region_id=region,
+                                                        profession_id=prof, level_id=lvl, scenario=sc, year=y,
+                                                        before_ai=before, ai_effect=eff, person_years=after,
+                                                        assumption=note, peak=peak))
                     if m.status == DemandModel.ACTIVE and m.role == DemandModel.PRIMARY:
                         added[(prof, lvl, m.node_id, y)] += after
+                        if region is not None:
+                            placed[(prof, lvl, region, y)] += after
 
         # supply
         series = supply_series(year_from, year_to, sc, ov, settings_, flags)
@@ -462,6 +481,30 @@ def compute(year_from, year_to, scenarios=None, by=None, actor_kind=ChangeLog.MA
                 flags.append(_flag(run, "partial_coverage", profs.code.get(p, str(p)),
                                    f"demand models cover {coverage:.0%} of where this profession works; "
                                    "the national gap counts only that part of the demand", profession=p))
+        # regional gaps (IN-4.4): demand placed in a region against the region's own stock.
+        # People move and commute, so every regional gap is indicative and flagged so.
+        reg_sup = {(p, lv, r, y): v[1] for (p, lv, n, r), ys in series.items()
+                   if r is not None and n is None for y, v in ys.items()}
+        reg_profs = defaultdict(set)
+        for (p, lv, r, y) in reg_sup:
+            reg_profs[r].add((p, lv))
+        regional = defaultdict(float)
+        for (prof, lvl, region, y), v in placed.items():
+            p = next((q for q in profs.up(prof) if (q, lvl) in reg_profs[region]), None)
+            if p is not None:
+                regional[(p, lvl, region, y)] += v
+        mobility = set()
+        for (p, lvl, region, y), dem in regional.items():
+            s = reg_sup.get((p, lvl, region, y), 0.0)
+            gap_rows.append(GapResult(run=run, profession_id=p, level_id=lvl, node_id=None, region_id=region,
+                                      scenario=sc, year=y, demand=dem, supply=s, gap=dem - s, coverage=None,
+                                      assumption="indicative: demand of the models placed in this region "
+                                                 "against the people counted here; people move and commute"))
+            mobility.add((p, region))
+        for p, region in sorted(mobility, key=lambda x: (x[0], x[1])):
+            flags.append(_flag(run, "regional_mobility", profs.code.get(p, str(p)),
+                               f"a regional gap (region {region}) is indicative only: "
+                               "people can move or commute to work there", profession=p))
         for prof in unmapped:
             flags.append(_flag(run, "unmapped_supply", profs.code.get(prof, str(prof)),
                                "a profession with demand and no national supply stock", profession=prof))

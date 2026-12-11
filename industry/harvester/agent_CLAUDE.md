@@ -84,6 +84,35 @@ academic, international_index, company, interview, our_research.
 Subject keys: profession, node, level, region, study_field,
 population_group. The metric's `unit` must be the one in `task.json`.
 
+## New nodes below ISIC
+
+When a source names a part of the economy finer than ISIC that a demand
+forecast needs (a national program, a project, a phase of it, a
+sub-sector), add it under `"nodes"` in the same batch, before the
+findings that use it:
+
+```json
+"nodes": [
+  {"code": "F42-rail-tlv-purple", "parent": "F42-rail", "kind": "project",
+   "name_he": "...", "name_en": "...", "region": "5", "start_year": 2025,
+   "end_year": 2032, "source": "s1", "locator": "page 14",
+   "description": "one line: what it is"}
+]
+```
+
+Kind is one of sub_sector, program, project, phase, activity. The
+parent must exist already (an ISIC code or one of ours), or come earlier
+in the same list. A code that exists is left alone. Add a node only when
+a source names it; never to tidy the tree.
+
+## Hebrew names
+
+When the source you are reading gives the official Hebrew name of a
+profession or node that has none on the site, add it under `"names"`:
+`{"tree": "profession", "code": "2142", "name_he": "...", "source": "s1",
+"locator": "p. 40"}`. Only empty names are filled. Take the name as the
+source writes it; never translate one yourself.
+
 ## A cell of metric `ai_effect`
 
 It asks: by how many percent does AI change the demand for this

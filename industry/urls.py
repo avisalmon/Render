@@ -52,5 +52,6 @@ urlpatterns = [
     path("api/harvest/budget/", api.harvest_budget, name="api-harvest-budget"),
     path("api/harvest/refresh/", api.harvest_refresh, name="api-harvest-refresh"),
     path("api/harvest/review/", api.harvest_review, name="api-harvest-review"),
+    path("api/a360/institutions/<str:a360_id>/gaps/", api.a360_gaps, name="api-a360-gaps"),
     path("api/", include(api.router.urls)),
 ]

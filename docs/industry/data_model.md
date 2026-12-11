@@ -533,7 +533,7 @@ reviewer agent on the PC through `api/harvest/review/`; read at
 ## 22. Plans (IN-14): built as section 8 says
 
 Plan and PlanAction are built as section 8 defines them (first shipped on
-2026-12-11 as a basket of links and corrected the same day, PM-138). Two
+2026-12-11 as a basket of links and corrected the same day, PM-139). Two
 additions to PlanAction, as traces only: `managed_program` and
 `recommendation`, set when an action is added from one of them. When an
 action starts to count: a degree program after the degree (3 years) and the
@@ -545,3 +545,22 @@ the admin builds. API: `plans`, `plan-actions`.
 
 What-if (IN-13) has no table of its own: it builds a scenario with its
 overrides and computes it inside a transaction that is rolled back.
+
+## 23. Regions in the results (IN-4.4, IN-3.3)
+
+No new model. A demand model's demand sits in the region of its node, or
+of the nearest node above it that names one. The computation writes the
+national demand rows as before (region empty) and, for a placed model, a
+second copy of each row with the region set. Every national reading
+filters on an empty region, so the copies never count twice; a regional
+reading filters on its region. A regional gap is demand placed in the
+region against the region's own stock (a `SupplyStock` with that region),
+at the nearest profession up the tree where the region has a stock. Every
+regional gap carries the `regional_mobility` flag and an assumption that
+says it is indicative.
+
+Nodes below ISIC come from the harvest (IN-2.2): a batch's `nodes`, each
+with its source and locator in its description and the change log.
+Hebrew names (IN-1.13) are filled only where empty, from a batch's `names`
+or the bureau's file through `industry_names`; the change log keeps where
+each came from.

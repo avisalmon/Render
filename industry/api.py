@@ -426,6 +426,53 @@ def harvest_refresh(request):
     return Response({"ok": True, "jumps": landing.flag_old_jumps()})
 
 
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([])
+def a360_gaps(request, a360_id):
+    """IN-11.2: what Academia360 shows on an institution's page, read from
+    here: the shortages its fields feed, where its graduates go with the gap
+    in each, and where it is strong. Closed (404) unless a token is set and
+    presented: INDUSTRY_A360_TOKEN for Academia360, or the agent's. Opening
+    it to the public is the leads' decision, not this code's."""
+    from django.conf import settings
+    from django.contrib.auth.models import AnonymousUser
+    from django.utils.crypto import constant_time_compare
+
+    from . import pages
+    from .agent_auth import presented_token
+    from .models import A360Institution
+    given = presented_token(request)
+    import os
+    a360 = getattr(settings, "INDUSTRY_A360_TOKEN", "") or os.environ.get("INDUSTRY_A360_TOKEN", "")
+    keys = [k for k in (a360, getattr(settings, "INDUSTRY_AGENT_TOKEN", "")) if k]
+    if not given or not any(constant_time_compare(given, k) for k in keys):
+        return Response({"error": "not found"}, status=404)
+    inst = A360Institution.objects.filter(a360_id=a360_id).first()
+    if inst is None:
+        return Response({"error": "not found"}, status=404)
+    try:
+        year = int(request.GET.get("year") or pages.YEARS[1])
+    except ValueError:
+        return Response({"error": "year must be a number"}, status=400)
+    d = pages.institution_page(inst, AnonymousUser(), year)
+    run = d["run"]
+    return Response({
+        "institution": inst.a360_id, "year": year,
+        "computed_at": run.finished_at.isoformat() if run and run.finished_at else None,
+        "scenario": pages.baseline().name if run else None,
+        "unit": "person-years; gap = demand minus supply, positive is a shortage",
+        "shortages": [{"code": p["code"], "name": p["name"], "gap": p["gap"], "graduates_to_it": p["people"],
+                       "fields": p["fields"]} for p in d["shortages"]],
+        "professions": [{"code": p["code"], "name": p["name"], "gap": p["gap"], "graduates_to_it": p["people"],
+                         "share": p["share"], "fields": p["fields"]} for p in d["professions"]],
+        "strength": [{"field": r["field"].code, "name": r["field"].name_he, "graduates": r["graduates"],
+                      "national": r["national"], "share_pct": r["share"], "ratio": r["ratio"]}
+                     for r in d["strength"]["rows"]],
+        "page": f"/industry/institutions/{inst.a360_id}/",
+    })
+
+
 router = routers.DefaultRouter()
 router.register("members", MemberViewSet)
 router.register("requests", AccessRequestViewSet)

@@ -172,3 +172,94 @@ def accuracy(edition, scen, user=None):
     rows.sort(key=lambda r: -abs(r["error"]))
     mean = round(sum(abs(r["error"]) for r in rows) / len(rows), 1) if rows else None
     return {"rows": rows, "mean_error": mean}
+
+
+def _observed(metric, run):
+    """{(profession, year): finding}: accepted after the run, for a year it covered; the newest wins."""
+    out = {}
+    for f in (Finding.objects.filter(metric__key=metric, status=Finding.ACCEPTED, created_at__gt=run.started_at,
+                                     profession__isnull=False, year_from__gte=run.year_from,
+                                     year_from__lte=run.year_to)
+              .select_related("profession").order_by("created_at")):
+        out[(f.profession_id, f.year_from)] = f
+    return out
+
+
+def demand_accuracy(edition, scen, full=0.9):
+    """IN-10.3: the edition's demand against the market that came after.
+    Observed demand for a profession and year is the employed plus the open
+    vacancies, both accepted after the run. Where the demand models covered
+    less than `full` of where the profession works, the forecast counts only
+    part of the demand: the row is shown without an error and not averaged.
+    Wages are the direction check: a forecast shortage with wages rising
+    faster than the median of the professions measured agrees; one with
+    wages falling behind it does not."""
+    run = edition.run
+    emp, vac = _observed("employed_count", run), _observed("vacancies", run)
+    keys = [k for k in vac if k in emp]
+    rows = []
+    if keys:
+        pids = {p for p, _ in keys}
+        dem = {(p, y): v for p, y, v in DemandResult.objects.filter(
+            run=run, scenario=scen, region=None, profession_id__in=pids)
+            .values_list("profession", "year").annotate(v=Sum("person_years"))}
+        cov = {(p, y): c for p, y, c in GapResult.objects.filter(
+            run=run, scenario=scen, region=None, node=None, profession_id__in=pids)
+            .values_list("profession", "year", "coverage")}
+        for k in keys:
+            if k not in dem:
+                continue
+            observed = emp[k].value + vac[k].value
+            c = cov.get(k)
+            partial = c is not None and c < full
+            err = None if partial or not observed else round(100 * (dem[k] - observed) / observed, 1)
+            prof = emp[k].profession
+            rows.append({"code": prof.code, "name": prof.name_he or prof.name_en, "year": k[1],
+                         "forecast": round(dem[k]), "observed": round(observed), "vacancies": round(vac[k].value),
+                         "error": err, "coverage": round(100 * c) if c is not None else None})
+    rows.sort(key=lambda r: (r["error"] is None, -abs(r["error"] or 0)))
+    scored = [r for r in rows if r["error"] is not None]
+    mean = round(sum(abs(r["error"]) for r in scored) / len(scored), 1) if scored else None
+    return {"rows": rows, "mean_error": mean, "wages": wage_check(edition, scen)}
+
+
+def wage_check(edition, scen):
+    """A forecast shortage or surplus against the wage trend measured after
+    the edition: the yearly change of a profession's wage between its two
+    newest accepted findings, set against the median change of all
+    professions measured."""
+    from statistics import median
+
+    run = edition.run
+    series = defaultdict(dict)
+    for f in (Finding.objects.filter(metric__key="wage", status=Finding.ACCEPTED, profession__isnull=False)
+              .exclude(year_from=None).select_related("profession").order_by("created_at")):
+        series[f.profession_id][f.year_from] = f
+    change = {}
+    for pid, by_year in series.items():
+        ys = sorted(by_year)
+        if len(ys) < 2 or by_year[ys[-1]].created_at <= run.started_at or not by_year[ys[-2]].value:
+            continue
+        a, b = by_year[ys[-2]], by_year[ys[-1]]
+        change[pid] = ((b.value / a.value) ** (1 / (ys[-1] - ys[-2])) - 1, b)
+    if not change:
+        return {"rows": [], "median": None}
+    mid = median(c for c, _ in change.values())
+    gaps = {}
+    for pid, y, g in (GapResult.objects.filter(run=run, scenario=scen, region=None, node=None,
+                                               profession_id__in=list(change))
+                      .values_list("profession", "year", "gap")):
+        target = change[pid][1].year_from
+        if pid not in gaps or abs(y - target) < abs(gaps[pid][0] - target):
+            gaps[pid] = (y, g)
+    rows = []
+    for pid, (c, f) in change.items():
+        if pid not in gaps:
+            continue
+        g = gaps[pid][1]
+        rising = c > mid
+        agrees = None if abs(g) < 1 else (g > 0) == rising
+        rows.append({"code": f.profession.code, "name": f.profession.name_he or f.profession.name_en,
+                     "wage_change": round(100 * c, 1), "gap": round(g), "gap_year": gaps[pid][0], "agrees": agrees})
+    rows.sort(key=lambda r: (r["agrees"] is not False, r["code"]))
+    return {"rows": rows, "median": round(100 * mid, 1)}
