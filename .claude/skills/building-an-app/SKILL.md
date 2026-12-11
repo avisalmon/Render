@@ -69,6 +69,9 @@ themselves and the reasoning behind each one.
 6. Every app gets a full, documented CRUD REST API built on Django REST Framework —
    standard infrastructure from the start, not added later for the screens that
    happen to need it.
+7. Files and media go to the site's one shared GCS bucket under the app's own
+   prefix, private with signed links by default, never `MEDIA_ROOT` or a private
+   folder on the Render disk (the disk belongs to SQLite). Disk = dev fallback only.
 
 If any of the above seems to conflict with what a specific app already does (ustrip,
 built before some of these rules existed, is the known case), that is a recorded gap,

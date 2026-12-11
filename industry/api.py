@@ -310,6 +310,7 @@ def land(request):
     task = ResearchTask.objects.filter(pk=request.data.get("task")).first() if request.data.get("task") else None
     if task is not None:  # the answered cells leave the queue at once (PM-136)
         harvest.refresh_cells(task.cells.select_related("metric", "profession", "node", "study_field"))
+    harvest.refresh_cells(harvest.cells_named(request.data.get("findings")))  # a whole table answers more (PM-137)
     return Response(result, status=201)
 
 

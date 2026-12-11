@@ -17,6 +17,25 @@ Newest first.
 
 ---
 
+## PM-138 · 2026-12-11 · Files were landing on the 1 GB disk the database lives on
+
+**What happened.** A SQLite health check (the database is 80 MB, healthy,
+growing 10 to 18 MB a week) found that most apps save uploads on the Render
+disk: `media/` and seven private folders. Only Books and academia360 had a
+bucket, and ustrip used Drive. Avi's intent was always that files live in
+Google storage, not on the server.
+
+**Why the process let it.** The methodology said nothing about where files
+go, so every app took Django's default, `MEDIA_ROOT`, and each new app added
+its own private folder on the same disk.
+
+**Rule.** Core Rule 7: files and media go to the one shared GCS bucket under
+the app's own prefix, private with signed links; the disk is a dev fallback
+only. Older apps stay where they are unless the disk gets tight.
+
+Here: `docs/building_an_app.md` (Rule 7), `.claude/skills/building-an-app/SKILL.md`
+BKM: FullStackBKM 9c73ffa
+
 ## PM-137 · 2026-12-11 · industry harvest: the first night filled 1% at full price
 
 **What happened.** The first night (23:00 to 09:00) landed 24 numbers, all

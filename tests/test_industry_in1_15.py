@@ -70,9 +70,14 @@ def test_a_reading_calibrates_and_later_the_week_is_estimated(tmp_path):
     assert not decide(later, [], [], BUDGETS, 100_000, week_pct=week["pct"]).go
 
 
-def test_no_reading_no_calibration_is_unknown(tmp_path):
+def test_no_reading_no_calibration_guesses_from_all_tokens(tmp_path):
+    """Avi's own work counts too: 153M of a 250M guess is 61 percent before the harvester takes any."""
     week = plan_week_of(State(tmp_path / "s"), recs(1_000_000), NOW, path=tmp_path / "none.json")
     assert week["pct"] is None and week["how"] == "unknown"
+    week = plan_week_of(State(tmp_path / "s"), recs(180_000_000), NOW, path=tmp_path / "none.json",
+                        plan_week=250_000_000)
+    assert week["how"] == "guessed" and week["pct"] == 72.0
+    assert not decide(NOW, [], [], BUDGETS, 100_000, week_pct=week["pct"]).go
 
 
 @pytest.mark.django_db
