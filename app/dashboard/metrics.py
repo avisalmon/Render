@@ -313,6 +313,9 @@ def collect_system():
     m["db_bytes"] = os.path.getsize(db_path) if db_path and os.path.exists(db_path) else None
     m["media_bytes"] = _dir_size(getattr(settings, "MEDIA_ROOT", None))
 
+    # the persistent disk as a whole, and what fills it, folder by folder
+    m.update(disk_usage())
+
     # backup status (REQ-8.5.2) - read a marker if the backup job writes one
     m["last_backup_at"] = _last_backup_marker()
 
@@ -339,6 +342,68 @@ def _git_head():
         return out.stdout.strip() or None
     except Exception:
         return None
+
+
+def _on_own_disk():
+    """True when PERSISTENT_ROOT is a mount of its own (Render's /var/data).
+
+    In dev PERSISTENT_ROOT falls back to the repo folder, whose "disk" is the
+    developer's whole drive: reporting that would be noise, not a measurement.
+    """
+    from pathlib import Path
+
+    root = getattr(settings, "PERSISTENT_ROOT", None)
+    return bool(root) and Path(root).resolve() != Path(settings.BASE_DIR).resolve()
+
+
+def disk_usage():
+    """The persistent disk: total, used, % used, and the size of each folder on it.
+
+    On Render every top-level entry under PERSISTENT_ROOT is listed, so a folder a
+    new app adds shows up without anyone remembering to register it. In dev only
+    the known folders are measured (the root there is the whole repo).
+    Returns disk_total_bytes / disk_used_bytes / disk_used_pct (None in dev) and
+    disk_folders: [(name, bytes), ...], largest first.
+    """
+    import os
+    import shutil
+    from pathlib import Path
+
+    out = {"disk_total_bytes": None, "disk_used_bytes": None, "disk_used_pct": None,
+           "disk_folders": []}
+    root = getattr(settings, "PERSISTENT_ROOT", None)
+    if not root:
+        return out
+    root = Path(root)
+    own = _on_own_disk()
+    if own and root.is_dir():
+        try:
+            du = shutil.disk_usage(root)
+            out["disk_total_bytes"] = du.total
+            out["disk_used_bytes"] = du.used
+            out["disk_used_pct"] = round(du.used * 100.0 / du.total, 1) if du.total else None
+        except OSError:
+            pass
+        entries = list(root.iterdir())
+    else:
+        entries = [Path(getattr(settings, n)) for n in (
+            "DATA_DIR", "MEDIA_DIR", "MATAZIM_PRIVATE_DIR", "COHORT_PRIVATE_DIR",
+            "GALLERY_FILES_DIR", "DESIGN3D_PRIVATE_DIR", "ACADEMIA360_PRIVATE_DIR",
+            "BREAKOUT_PRIVATE_DIR", "SECURITY_SNAPSHOT_DIR") if getattr(settings, n, None)]
+    folders = []
+    for p in entries:
+        try:
+            if p.is_dir():
+                size = _dir_size(str(p)) or 0
+            elif p.is_file():
+                size = os.path.getsize(p)
+            else:
+                continue
+        except OSError:
+            continue
+        folders.append((p.name, size))
+    out["disk_folders"] = sorted(folders, key=lambda f: -f[1])
+    return out
 
 
 def _dir_size(path):

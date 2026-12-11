@@ -199,6 +199,25 @@
       <div class="col-6 col-md-3"><div class="card-surface p-3 text-center"><div class="h5 mb-0">{% if sys.media_bytes %}{{ sys.media_bytes|filesizeformat }}{% else %}-{% endif %}</div><div class="small text-muted">מדיה</div></div></div>
       <div class="col-6 col-md-3"><div class="card-surface p-3 text-center"><div class="h5 mb-0">{% if sys.last_backup_at %}{{ sys.last_backup_at }}{% else %}לא ידוע{% endif %}</div><div class="small text-muted">גיבוי אחרון</div></div></div>
     </div>
+    <div class="card-surface p-3 mt-2" data-disk>
+      <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+        <div class="fw-semibold">הדיסק של Render</div>
+        <div data-disk-used>{% if sys.disk_used_pct is not None %}{{ sys.disk_used_bytes|filesizeformat }} מתוך {{ sys.disk_total_bytes|filesizeformat }} ({{ sys.disk_used_pct }}%){% else %}נמדד רק בשרת{% endif %}</div>
+      </div>
+      {% if sys.disk_used_pct is not None %}
+      <div class="progress mb-3" style="height:8px" role="progressbar" aria-valuenow="{{ sys.disk_used_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar {% if sys.disk_used_pct >= 50 %}bg-danger{% else %}bg-success{% endif %}" style="width:{{ sys.disk_used_pct }}%"></div>
+      </div>
+      {% endif %}
+      {% if sys.disk_folders %}
+      <table class="table table-sm mb-0 small">
+        <thead><tr><th>תיקייה</th><th class="text-end">גודל</th></tr></thead>
+        <tbody>
+          {% for name, size in sys.disk_folders %}<tr><td><code dir="ltr">{{ name }}</code></td><td class="text-end">{{ size|filesizeformat }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
   </section>
 
 </div>

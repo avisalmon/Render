@@ -104,4 +104,4 @@ services:
     disk:
       name: mysite-disk
       mountPath: /var/data
-      sizeGB: 1
+      sizeGB: 4
