@@ -436,9 +436,31 @@ class Heartbeat(models.Model):
     task = models.ForeignKey(ResearchTask, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     run = models.ForeignKey(HarvestRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     window = models.CharField(max_length=10, blank=True)
+    plan = models.JSONField(null=True, blank=True)  # the plan's week as the PC sees it (PM-137)
 
     class Meta:
         ordering = ["-at"]
+
+
+class HarvestReview(models.Model):
+    """The daily post-mortem of the harvest (Avi 2026-12-11): each morning an
+    agent on the PC reviews the last day's work against the app's purpose,
+    spot-checks findings against their sources, and proposes tweaks."""
+    GOOD, MIXED, BAD = "good", "mixed", "bad"
+    VERDICTS = [(v, v) for v in [GOOD, MIXED, BAD]]
+    date = models.DateField(unique=True)
+    verdict = models.CharField(max_length=8, choices=VERDICTS)
+    summary = models.CharField(max_length=500)
+    report = models.TextField()
+    proposals = models.JSONField(default=list, blank=True)
+    numbers = models.JSONField(default=dict, blank=True)
+    made_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date"]
+
+    def __str__(self):
+        return f"{self.date} {self.verdict}"
 
 
 class UsageSample(models.Model):

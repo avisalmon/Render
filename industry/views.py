@@ -179,8 +179,16 @@ def harvest_board(request):
     data = board.everything()
     chart = {k: data[k] for k in ("coverage", "hours", "days", "waves", "pipeline")}
     chart["now"] = data["now"]
-    return render(request, "industry/harvest.html", {**data, "chart": chart,
-                                                     "state_he": board.STATE_HE})
+    from .models import HarvestReview
+    return render(request, "industry/harvest.html", {**data, "chart": chart, "state_he": board.STATE_HE,
+                                                     "last_review": HarvestReview.objects.first()})
+
+
+@admin_only
+def harvest_reviews(request):
+    """The daily post-mortems of the harvest, newest first."""
+    from .models import HarvestReview
+    return render(request, "industry/harvest_reviews.html", {"reviews": HarvestReview.objects.all()[:60]})
 
 
 @admin_only

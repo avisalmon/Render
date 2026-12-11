@@ -44,6 +44,14 @@ a not-found row closes its own cell, the reset clock is read, a smaller
 task runs when less room is left, Opus is named explicitly, and the budgets
 follow Avi's split (night uncapped, day 300k an hour and 3M a day beside
 him). Next: a year-over-year jump of more than 40 percent goes to review.
+The same morning showed three more: the PC's default model was Fable and
+the runs named none (every run now names Opus); the scheduler killed runs at
+45 minutes while a task may now take 60 (raised to 75); and a board test
+that read the old weekly share was not in the files run before the train
+(run every test file that names a changed constant). Avi's two standing
+asks from it: keep a buffer of the plan's week for him (the harvester stops
+at 70 percent, IN-1.15) and review every day's harvest against the app's
+purpose (IN-1.16).
 
 Here: docs/building_an_app.md mistake 114; industry/harvester/agent_CLAUDE.md; tests/test_industry_in1_8.py
 BKM: FullStackBKM mistake 135 (0393bcb)

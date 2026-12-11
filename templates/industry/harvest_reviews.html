@@ -1,0 +1,20 @@
+{% extends "industry/base.html" %}
+{% block title %}הבדיקה היומית של הקציר{% endblock %}
+{% block content %}
+<section class="sheet">
+  <h1>הבדיקה היומית של הקציר</h1>
+  <p class="mute" style="margin:0">כל בוקר סוכן בודק את מה שנאסף ביממה האחרונה: כמה נקלט ובכמה טוקנים, האם הממצאים נכונים מול המקורות שלהם (בדיקה מדגמית),
+    והאם מה שנאסף מקדם את מטרת האפליקציה. בסוף: מה לשנות בתהליך.</p>
+  {% for r in reviews %}
+  <article class="review" style="border-top:1px solid var(--line);margin-top:18px;padding-top:12px">
+    <h2 style="margin:0 0 4px">{{ r.date|date:"j.n.Y" }} · <span style="color:{% if r.verdict == 'good' %}var(--known){% elif r.verdict == 'bad' %}var(--mag){% else %}var(--brown){% endif %}">{% if r.verdict == "good" %}טובה{% elif r.verdict == "mixed" %}מעורבת{% else %}חלשה{% endif %}</span></h2>
+    <p style="margin:0 0 8px"><b>{{ r.summary }}</b></p>
+    {% if r.numbers %}<div class="row" style="flex-wrap:wrap;gap:14px">{% for k, v in r.numbers.items %}<span class="mute">{{ k }}: <b>{{ v }}</b></span>{% endfor %}</div>{% endif %}
+    {% if r.proposals %}<h3 style="margin:12px 0 4px">מה לשנות</h3><ul>{% for p in r.proposals %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+    <details><summary>הדוח המלא</summary><div dir="auto" style="white-space:pre-wrap">{{ r.report }}</div></details>
+  </article>
+  {% empty %}
+  <p class="mute">עוד אין בדיקות. הראשונה תיעשה בבוקר שאחרי הלילה הראשון של הקציר.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -403,6 +403,23 @@ def harvest_budget(request):
 @api_view(["POST"])
 @authentication_classes(AUTH)
 @permission_classes([AdminOnly])
+def harvest_review(request):
+    """The PC posts the day's review (the daily post-mortem); one per date."""
+    from .models import HarvestReview
+    d = request.data if isinstance(request.data, dict) else {}
+    verdict = d.get("verdict")
+    if verdict not in dict(HarvestReview.VERDICTS) or not d.get("date") or not (d.get("report") or "").strip():
+        return Response({"error": "date, verdict (good/mixed/bad) and report are needed"}, status=400)
+    r, _ = HarvestReview.objects.update_or_create(date=d["date"], defaults={
+        "verdict": verdict, "summary": (d.get("summary") or "")[:500], "report": d["report"],
+        "proposals": d.get("proposals") if isinstance(d.get("proposals"), list) else [],
+        "numbers": d.get("numbers") if isinstance(d.get("numbers"), dict) else {}})
+    return Response({"review": r.pk}, status=201)
+
+
+@api_view(["POST"])
+@authentication_classes(AUTH)
+@permission_classes([AdminOnly])
 def harvest_refresh(request):
     harvest.refresh()
     return Response({"ok": True})
@@ -439,7 +456,8 @@ for _m, _name in [(models.ComputeRun, "compute-runs"), (models.DemandResult, "de
 for _m, _name in [(Level, "levels"), (Region, "regions"), (StudyField, "study-fields"), (Skill, "skills"),
                   (PopulationGroup, "population-groups"), (Source, "sources"), (MetricKind, "metric-kinds"),
                   (ResearchTask, "tasks"), (ProfessionSkill, "profession-skills"),
-                  (Feed, "feeds"), (HarvestBudget, "budgets"), (HarvestRun, "runs"), (ReviewItem, "review")]:
+                  (Feed, "feeds"), (HarvestBudget, "budgets"), (HarvestRun, "runs"), (ReviewItem, "review"),
+                  (models.HarvestReview, "harvest-reviews")]:
     router.register(_name, _simple(_m), basename=_name)
 
 

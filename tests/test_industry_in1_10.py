@@ -127,7 +127,7 @@ def test_tokens_of_the_week_and_the_machines_share(w):
                                window="night", harvester=200, all_tokens=1000)
     week = board.week(now)
     assert week["machine"] == 200 and week["all"] == 1000 and week["share_pct"] == 20
-    assert week["limit_pct"] == 35
+    assert week["limit_pct"] == 60
 
 
 def test_pipeline_counts_each_station(w):
