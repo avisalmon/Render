@@ -7,7 +7,17 @@ name, logged with the batch, and can be undone exactly."""
 import pytest
 from django.contrib.auth.models import User
 
-from industry.models import ChangeLog, EconomyNode, Finding, Level, MetricKind, Profession, ResearchBatch, ResearchTask, Source
+from industry.models import (
+    ChangeLog,
+    EconomyNode,
+    Finding,
+    Level,
+    MetricKind,
+    Profession,
+    ResearchBatch,
+    ResearchTask,
+    Source,
+)
 
 pytestmark = pytest.mark.django_db
 J = "application/json"
