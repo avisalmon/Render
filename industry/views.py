@@ -337,7 +337,9 @@ def gaps(request):
         scen = pages.scenarios_for(request.user).filter(pk=int(request.GET["scenario"])).first()
     from .models import Level
     level = Level.objects.filter(key=request.GET.get("level") or "").first()
-    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen, level=level,
+    from .models import Region
+    region = Region.objects.filter(code=request.GET.get("region") or "\0").first()
+    data = pages.gap_map(request.user, _year(request), scope=scope, scenario=scen, level=level, region=region,
                          limit=10_000 if request.GET.get("format") == "csv" else 25)
     if request.GET.get("format") == "csv":
         from . import exports
@@ -351,7 +353,9 @@ def ai(request):
     from . import pages
     from .models import EconomyNode
     scope = EconomyNode.objects.filter(code=request.GET.get("scope") or "").first()
-    data = pages.ai_page(request.user, _year(request), scope=scope)
+    from .models import Level
+    level = Level.objects.filter(key=request.GET.get("level") or "\0").first()
+    data = pages.ai_page(request.user, _year(request), scope=scope, level=level)
     if request.GET.get("format") == "csv":
         from . import exports
         return exports.ai(data)
@@ -690,8 +694,9 @@ def edition_page(request, pk):
     prev, scen, year = E.previous(ed), pages.baseline(), _year(request)
     moves = E.compare(prev.run, ed.run, scen, year) if prev and scen else []
     acc = E.accuracy(ed, scen) if scen else {"rows": [], "mean_error": None}
+    dacc = E.demand_accuracy(ed, scen) if scen else {"rows": [], "mean_error": None, "wages": {"rows": []}}
     return render(request, "industry/edition.html", {"ed": ed, "prev": prev, "moves": moves, "year": year,
-                                                     "years": pages.YEARS, "accuracy": acc})
+                                                     "years": pages.YEARS, "accuracy": acc, "demand": dacc})
 
 
 @members_only

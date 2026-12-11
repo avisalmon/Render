@@ -82,6 +82,77 @@ def _subject(spec):
     return out
 
 
+OUR_KINDS = {"sub_sector", "program", "project", "phase", "activity"}   # below ISIC (IN-2.2)
+
+
+def _node(spec, sources, by, kind, batch_id):
+    """A node the harvest found below ISIC: a sub-sector, a national program,
+    a project or its phase. Its parent must exist (ISIC or ours, or a node
+    earlier in the same batch); it carries its source in its description.
+    A code that exists already is left as it is (prod edits win)."""
+    code = (spec.get("code") or "").strip()
+    if not code:
+        raise Rejected("node: no code")
+    if EconomyNode.objects.filter(code=code).exists():
+        return None
+    if spec.get("kind") not in OUR_KINDS:
+        raise Rejected(f"node {code}: kind must be one of {sorted(OUR_KINDS)}")
+    parent = EconomyNode.objects.filter(code=spec.get("parent") or "").first()
+    if parent is None:
+        raise Rejected(f"node {code}: no parent with code {spec.get('parent')!r}")
+    if not (spec.get("name_he") or spec.get("name_en")):
+        raise Rejected(f"node {code}: no name")
+    src = sources.get(spec.get("source"))
+    if src is None:
+        raise Rejected(f"node {code}: its source {spec.get('source')!r} is not in the batch")
+    if not (spec.get("locator") or "").strip():
+        raise Rejected(f"node {code}: say where in the source it is named")
+    region = None
+    if spec.get("region"):
+        region = Region.objects.filter(code=spec["region"]).first()
+        if region is None:
+            raise Rejected(f"node {code}: no region with code {spec['region']}")
+    years = []
+    for k in ("start_year", "end_year"):
+        v = spec.get(k)
+        try:
+            years.append(int(v) if v not in (None, "") else None)
+        except (TypeError, ValueError):
+            raise Rejected(f"node {code}: {k} is not a year")
+    desc = (spec.get("description") or "").strip()
+    line = f"מקור: {src.title}, {spec['locator'].strip()}"
+    n = EconomyNode.objects.create(code=code[:40], parent=parent, origin=EconomyNode.OURS, kind=spec["kind"],
+                                   name_he=(spec.get("name_he") or "")[:300], name_en=(spec.get("name_en") or "")[:300],
+                                   description=f"{desc}\n{line}".strip(), region=region,
+                                   start_year=years[0], end_year=years[1])
+    changelog.record(n, "create", by, kind, reason=line[:300], batch=str(batch_id))
+    return n
+
+
+def _name(spec, sources, by, kind, batch_id):
+    """A Hebrew name a source gives for a profession or a node (IN-1.13).
+    Fills an empty name only: a name a person wrote is never replaced."""
+    model = {"profession": Profession, "node": EconomyNode}.get(spec.get("tree"))
+    if model is None:
+        raise Rejected("name: tree must be profession or node")
+    obj = model.objects.filter(code=spec.get("code") or "").first()
+    if obj is None:
+        raise Rejected(f"name: no {spec.get('tree')} with code {spec.get('code')!r}")
+    he = (spec.get("name_he") or "").strip()
+    if not he:
+        raise Rejected(f"name {obj.code}: empty")
+    if sources.get(spec.get("source")) is None or not (spec.get("locator") or "").strip():
+        raise Rejected(f"name {obj.code}: needs its source in the batch and where in it")
+    if obj.name_he:
+        return False
+    before = changelog.snapshot(obj)
+    obj.name_he = he[:300]
+    obj.save(update_fields=["name_he"])
+    changelog.record(obj, "update", by, kind, before=before, batch=str(batch_id),
+                     reason=f"{sources[spec['source']].title}, {spec['locator'].strip()}"[:300])
+    return True
+
+
 def _check_row(row, sources):
     metric = MetricKind.objects.filter(key=row.get("metric")).first()
     if metric is None:
@@ -225,6 +296,22 @@ def land(payload, by, kind=ChangeLog.AGENT):
         except Rejected as exc:
             result["rejected"].append({"source": spec.get("ref"), "reason": str(exc)})
 
+    for spec in payload.get("nodes") or []:
+        try:
+            if _node(spec if isinstance(spec, dict) else {}, sources, by, kind, batch.pk) is not None:
+                result["nodes"] = result.get("nodes", 0) + 1
+        except Rejected as exc:
+            result["rejected"].append({"node": (spec or {}).get("code") if isinstance(spec, dict) else None,
+                                       "reason": str(exc)})
+
+    for spec in payload.get("names") or []:
+        try:
+            if _name(spec if isinstance(spec, dict) else {}, sources, by, kind, batch.pk):
+                result["names"] = result.get("names", 0) + 1
+        except Rejected as exc:
+            result["rejected"].append({"node": (spec or {}).get("code") if isinstance(spec, dict) else None,
+                                       "reason": str(exc)})
+
     for i, row in enumerate(payload.get("findings") or []):
         if isinstance(row, dict) and row.get("not_found"):
             result["not_found_rows"] = result.get("not_found_rows", 0) + 1  # an honest gap, not a bad row
@@ -260,8 +347,9 @@ def land(payload, by, kind=ChangeLog.AGENT):
         result["landed"] += 1
 
     batch.findings_count, batch.sources_count = result["landed"], len(created)
-    batch.check_results = "; ".join(f"{r.get('index', r.get('source'))}: {r['reason']}" for r in result["rejected"])[:5000]
-    batch.status = ResearchBatch.LANDED if result["landed"] or not result["rejected"] else ResearchBatch.FAILED
+    batch.check_results = "; ".join(f"{r.get('index', r.get('source', r.get('node')))}: {r['reason']}" for r in result["rejected"])[:5000]
+    batch.status = (ResearchBatch.LANDED if result["landed"] or result.get("nodes") or result.get("names") or not result["rejected"]
+                    else ResearchBatch.FAILED)
     batch.landed_at = timezone.now() if batch.status == ResearchBatch.LANDED else None
     batch.save()
     if task and task.status in (ResearchTask.OPEN, ResearchTask.RUNNING):

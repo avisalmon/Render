@@ -24,4 +24,16 @@
   {% for r in accuracy.rows %}<div class="row"><span><a href="/industry/professions/{{ r.code }}/">{{ r.name }}</a> <small class="mute">· {{ r.year }}</small></span><b>חזתה {{ r.forecast|num }} · נמדד {{ r.observed|num }} · {% if r.error > 0 %}+{% endif %}{{ r.error }}%</b></div>{% endfor %}
   {% else %}<p class="empty">עוד לא נמדד דבר שהמהדורה הזו חזתה. ההשוואה תתמלא כשהקציר יביא נתונים חדשים לשנים שהיא כיסתה.</p>{% endif %}
 </section>
+<section class="sheet" data-demand-accuracy>
+  <h2>הביקוש שחזתה מול השוק</h2>
+  <p class="mute" style="margin:0 0 6px">ביקוש שנמדד: המועסקים ועוד המשרות הפנויות, שניהם אושרו אחרי שהמהדורה הוקפאה. כשמודלי הביקוש כיסו פחות מ־90% ממקומות העבודה של המקצוע, התחזית סופרת רק חלק מהביקוש, והשורה מוצגת בלי טעות.</p>
+  {% if demand.rows %}
+  {% if demand.mean_error is not None %}<div class="cells" style="grid-template-columns:minmax(0,1fr)"><div class="cell"><small>טעות ממוצעת בביקוש (בערך מוחלט)</small><strong>{{ demand.mean_error }}%</strong></div></div>{% endif %}
+  {% for r in demand.rows %}<div class="row"><span><a href="/industry/professions/{{ r.code }}/">{{ r.name }}</a> <small class="mute">· {{ r.year }}</small></span><b>חזתה {{ r.forecast|num }} · נמדד {{ r.observed|num }} (מהם {{ r.vacancies|num }} משרות פנויות) · {% if r.error is None %}כיסוי {{ r.coverage }}%, בלי טעות{% else %}{% if r.error > 0 %}+{% endif %}{{ r.error }}%{% endif %}</b></div>{% endfor %}
+  {% else %}<p class="empty">מחכה לנתוני משרות פנויות: כשהקציר יביא משרות פנויות ומועסקים לאותו מקצוע ושנה, הביקוש שנחזה יושווה אליהם כאן.</p>{% endif %}
+  <h2 style="margin-top:18px">השכר כבדיקת כיוון</h2>
+  {% if demand.wages.rows %}<p class="mute" style="margin:0 0 6px">מחסור שנחזה אמור להיראות בשכר שעולה מהר מהחציון ({{ demand.wages.median }}% בשנה).</p>
+  {% for r in demand.wages.rows %}<div class="row"><span><a href="/industry/professions/{{ r.code }}/">{{ r.name }}</a></span><b>שכר {% if r.wage_change > 0 %}+{% endif %}{{ r.wage_change }}% בשנה · פער {{ r.gap|num }} ב־{{ r.gap_year }} · {% if r.agrees is None %}אין פער{% elif r.agrees %}מתיישב{% else %}<span style="color:var(--mag)">לא מתיישב</span>{% endif %}</b></div>{% endfor %}
+  {% else %}<p class="empty">מחכה לנתוני שכר: צריך שתי מדידות שכר למקצוע, האחרונה אחרי שהמהדורה הוקפאה.</p>{% endif %}
+</section>
 {% endblock %}

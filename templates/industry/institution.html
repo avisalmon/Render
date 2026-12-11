@@ -44,6 +44,15 @@
   {% for m in managed %}<div class="row"><span><a href="/industry/programs/{{ m.pk }}/">{{ m.name }}</a> <small class="mute">· {{ m.profession.name_he|default:m.profession.name_en }}</small></span><b>{{ m.target_per_year|num }} בשנה · {{ m.get_status_display }}</b></div>{% endfor %}
 </section>{% endif %}
 
+<section class="sheet" data-strength>
+  <h2>איפה הוא חזק</h2>
+  {% if strength.waiting %}<p class="empty">מחכה למספרי בוגרים מ־Academia360: כשיגיעו, כאן יופיע לכל תחום החלק של המוסד בבוגרי התחום בארץ, מול החלק שלו בכל הבוגרים.</p>
+  {% else %}<p class="mute" style="margin:0 0 6px">המוסד מוציא {{ strength.overall }}% מכל הבוגרים שנספרו. יחס מעל 1: התחום שוקל כאן יותר מאשר במוסד כולו.</p>
+  <table class="ind-table"><thead><tr><th>תחום</th><th>בוגרים כאן</th><th>בארץ</th><th>החלק כאן</th><th>יחס</th></tr></thead><tbody>
+  {% for r in strength.rows %}<tr><td>{{ r.field.name_he }}</td><td>{{ r.graduates|num }}</td><td>{{ r.national|num }}</td><td>{{ r.share }}%</td><td{% if r.ratio >= 1.5 %} style="font-weight:700;color:var(--known)"{% endif %}>{{ r.ratio }}</td></tr>{% endfor %}
+  </tbody></table>{% endif %}
+</section>
+
 <section class="sheet">
   <h2>התוכניות לפי תחום</h2>
   {% for f in fields %}

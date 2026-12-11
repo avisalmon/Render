@@ -4,7 +4,7 @@ nothing here writes, and nothing calls a model."""
 
 from collections import Counter, defaultdict
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from . import access
 from .models import (
@@ -184,14 +184,46 @@ def profession_series(run, scen, under):
              "gap": round(gap[y]) if y in gap else None} for y in sorted(set(dem) | set(sup))]
 
 
+def profession_split(run, scen, under, year, by):
+    """The year's demand, supply and gap of a profession split by level or
+    by region (IN-3.3). By level the scope is national; by region each row
+    is the region's own (indicative: people move)."""
+    from .models import Level, Region
+    field = {"level": "level", "region": "region"}[by]
+    nat = {"region": None} if by == "level" else {}
+    dem = defaultdict(float)
+    q = DemandResult.objects.filter(run=run, scenario=scen, profession_id__in=under, year=year, **nat)
+    for k, v in q.exclude(**{field: None}).values_list(field).annotate(s=Sum("person_years")):
+        dem[k] = v
+    sup = defaultdict(float)
+    q = SupplyResult.objects.filter(run=run, scenario=scen, profession_id__in=under, year=year, node=None, **nat)
+    for k, v in q.exclude(**{field: None}).values_list(field).annotate(s=Sum("person_years")):
+        sup[k] = v
+    q = GapResult.objects.filter(run=run, scenario=scen, profession_id__in=under, year=year, node=None, **nat)
+    gap = dict(q.exclude(**{field: None}).values_list(field).annotate(s=Sum("gap")))
+    keys = set(dem) | set(sup) | set(gap)
+    if not keys:
+        return []
+    model = Level if by == "level" else Region
+    names = {o.pk: o for o in model.objects.filter(pk__in=keys)}
+    rows = [{"what": names.get(k), "demand": round(dem[k]) if k in dem else None,
+             "supply": round(sup[k]) if k in sup else None, "gap": round(gap[k]) if k in gap else None}
+            for k in keys]
+    order = (lambda r: getattr(r["what"], "order", 0)) if by == "level" else (lambda r: -(r["gap"] or 0))
+    return sorted(rows, key=order)
+
+
 def profession_page(prof, user, year):
     run, scen = latest_run(), baseline()
     tree = Tree(Profession)
     under = tree.below(prof.pk)
     series = []
     sectors = []
+    by_level, by_region = [], []
     if run and scen:
         series = profession_series(run, scen, under)
+        by_level = profession_split(run, scen, under, year, "level")
+        by_region = profession_split(run, scen, under, year, "region")
         sectors = list(DemandResult.objects.filter(run=run, scenario=scen, profession_id__in=under, region=None,
                                                    year=year)
                        .values("node__code", "node__name_he", "node__name_en")
@@ -201,6 +233,7 @@ def profession_page(prof, user, year):
     return {
         "prof": prof, "trail": list(reversed(prof.ancestors())), "children": parcels("profession", prof),
         "year": year, "years": YEARS, "series": series, "at": at, "sectors": sectors,
+        "by_level": by_level if len(by_level) > 1 else [], "by_region": by_region,
         "evidence": [e for e in evidence(user, profession=prof) if e["key"] not in ("ai_exposure", "ai_effect")],
         "exposure": exposure,
         "ai_effects": AiEffect.objects.filter(profession=prof).select_related("finding__source").order_by("year"),
@@ -244,15 +277,26 @@ def gap_levels(run):
     return list(Level.objects.filter(pk__in=ids).order_by("order"))
 
 
-def gap_map(user, year, scope=None, scenario=None, limit=25, level=None):
+def gap_regions(run):
+    """The regions the run computed a gap for (IN-4.4)."""
+    from .models import Region
+    if run is None:
+        return []
+    ids = GapResult.objects.filter(run=run).exclude(region=None).values_list("region", flat=True).distinct()
+    return list(Region.objects.filter(pk__in=ids).order_by("code"))
+
+
+def gap_map(user, year, scope=None, scenario=None, limit=25, level=None, region=None):
     run = latest_run()
     scen = scenario or baseline()
+    if region is not None:
+        scope = None    # a regional gap is national in scope: all of the region's people
     out = {"run": run, "scenario": scen, "scenarios": list(scenarios_for(user)), "scopes": gap_scopes(run),
            "scope": scope, "year": year, "years": YEARS, "shortages": [], "surpluses": [], "total": None,
-           "levels": gap_levels(run), "level": level}
+           "levels": gap_levels(run), "level": level, "regions": gap_regions(run), "region": region}
     if run is None or scen is None:
         return out
-    base = GapResult.objects.filter(run=run, scenario=scen, region=None, node=scope)
+    base = GapResult.objects.filter(run=run, scenario=scen, region=region, node=scope)
     if level is not None:
         base = base.filter(level=level)
     by_year = defaultdict(lambda: defaultdict(float))
@@ -270,7 +314,7 @@ def gap_map(user, year, scope=None, scenario=None, limit=25, level=None):
     for pid, c in base.filter(year=year, profession_id__in=pids).exclude(coverage=None).values_list(
             "profession_id", "coverage"):
         cov[pid].append(c)
-    dem = DemandResult.objects.filter(run=run, scenario=scen, region=None, profession_id__in=pids)
+    dem = DemandResult.objects.filter(run=run, scenario=scen, region=region, profession_id__in=pids)
     if level is not None:
         dem = dem.filter(level=level)
     if scope is not None:
@@ -281,7 +325,7 @@ def gap_map(user, year, scope=None, scenario=None, limit=25, level=None):
     for pid, b, a in dem.filter(year=year).values_list("profession_id", "before_ai", "person_years"):
         ai[pid] += b - a
     retire = defaultdict(float)
-    sup = SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None, profession_id__in=pids,
+    sup = SupplyResult.objects.filter(run=run, scenario=scen, region=region, node=None, profession_id__in=pids,
                                       year__lte=year)
     if level is not None:
         sup = sup.filter(level=level)
@@ -295,7 +339,8 @@ def gap_map(user, year, scope=None, scenario=None, limit=25, level=None):
     flags = Counter(Flag.objects.filter(status="open", profession_id__in=pids).values_list("profession_id",
                                                                                            flat=True))
     from .programs import plan_by_profession
-    plan = plan_by_profession(year, pids) if level is None else {}  # a program has no level yet
+    # a program has no level yet, and its graduates are national
+    plan = plan_by_profession(year, pids) if level is None and region is None else {}
     items = []
     for pid, r in rows.items():
         c = cov.get(pid)
@@ -331,22 +376,36 @@ def _newest(metric_key):
     return {p: v for p, (_, v) in newest.items()}
 
 
-def _ai_needs(year):
+def _ai_needs(year, level=None):
     """{(profession, ai level): share}: per profession and level the need of
     the latest year up to `year`, else the earliest after it (one per pair,
-    never summed over years)."""
+    never summed over years). With an education level (IN-7.3) a need
+    researched for that level wins over the profession-wide one."""
     from .models import AiSkillNeed
     best = {}
-    for n in AiSkillNeed.objects.all():
+    qs = AiSkillNeed.objects.filter(level=None) if level is None else AiSkillNeed.objects.filter(
+        Q(level=None) | Q(level=level))
+    for n in qs:
         k = (n.profession_id, n.ai_level)
         cur = best.get(k)
-        rank = (n.year <= year, n.year if n.year <= year else -n.year)
+        rank = (n.level_id is not None, n.year <= year, n.year if n.year <= year else -n.year)
         if cur is None or rank > cur[0]:
             best[k] = (rank, n.share)
     return {k: v for k, (_, v) in best.items()}
 
 
-def ai_page(user, year, scope=None):
+def ai_levels(run):
+    """The education levels the AI page can be read by: those the run
+    computed supply for, and those a skill need was researched for."""
+    from .models import AiSkillNeed, Level
+    ids = set(AiSkillNeed.objects.exclude(level=None).values_list("level", flat=True))
+    if run is not None:
+        ids |= set(SupplyResult.objects.filter(run=run).exclude(level=None).values_list("level", flat=True)
+                   .distinct())
+    return list(Level.objects.filter(pk__in=ids).order_by("order"))
+
+
+def ai_page(user, year, scope=None, level=None):
     from .models import ComputeSettings
     bar = ComputeSettings.get().high_exposure
     exposure = _newest("ai_exposure")
@@ -355,12 +414,20 @@ def ai_page(user, year, scope=None):
     for e in AiEffect.objects.filter(scenario=None, level=None).order_by("year"):
         if e.year <= year or e.profession_id not in effects:
             effects[e.profession_id] = e
+    if level is not None:   # an effect researched for the level replaces the profession-wide one
+        own = {}
+        for e in AiEffect.objects.filter(scenario=None, level=level).order_by("year"):
+            if e.year <= year or e.profession_id not in own:
+                own[e.profession_id] = e
+        effects.update(own)
     run, scen = latest_run(), baseline()
     in_scope = None
     if scope is not None and run and scen:
-        in_scope = dict(DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year,
-                                                    node_id__in=Tree(EconomyNode).below(scope.pk))
-                        .values_list("profession_id").annotate(s=Sum("person_years")))
+        sd = DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year,
+                                         node_id__in=Tree(EconomyNode).below(scope.pk))
+        if level is not None:
+            sd = sd.filter(level=level)
+        in_scope = dict(sd.values_list("profession_id").annotate(s=Sum("person_years")))
         exposure = {p: x for p, x in exposure.items() if p in in_scope}
     names = {p.pk: p for p in Profession.objects.filter(pk__in=set(exposure) | set(effects))}
     points = []
@@ -377,6 +444,8 @@ def ai_page(user, year, scope=None):
         dq = DemandResult.objects.filter(run=run, scenario=scen, region=None, year=year)
         if scope is not None:
             dq = dq.filter(node_id__in=Tree(EconomyNode).below(scope.pk))
+        if level is not None:
+            dq = dq.filter(level=level)
         for r in (dq.values("profession__code", "profession__name_he", "profession__name_en")
                   .annotate(before=Sum("before_ai"), after=Sum("person_years"))):
             change = r["after"] - r["before"]
@@ -388,11 +457,13 @@ def ai_page(user, year, scope=None):
     skills, entrants = defaultdict(float), defaultdict(float)
     if run and scen:
         sq = SupplyResult.objects.filter(run=run, scenario=scen, region=None, node=None, year=year)
+        if level is not None:
+            sq = sq.filter(level=level)
         stock = dict(sq.values_list("profession_id").annotate(s=Sum("heads")))
         inflow = dict(sq.values_list("profession_id").annotate(s=Sum("inflow")))
         if in_scope is not None:
             stock, inflow = in_scope, {}  # a sector has its demand, not its own supply flows
-        for (pid, lv), share in _ai_needs(year).items():
+        for (pid, lv), share in _ai_needs(year, level).items():
             skills[lv] += share * stock.get(pid, 0)
             entrants[lv] += share * inflow.get(pid, 0)
     missing = [p for p in points if p["high"] and p["effect"] is None]
@@ -403,7 +474,7 @@ def ai_page(user, year, scope=None):
                         "entrants": round(entrants[lv]) if in_scope is None and lv in entrants else None,
                         "retrain": round(skills.get(lv, 0) - entrants.get(lv, 0)) if in_scope is None else None}
                        for lv, n in [(1, "אוריינות AI"), (2, "AI בתוך המקצוע"), (3, "בניית AI")]],
-            "run": run, "scope": scope, "scopes": gap_scopes(run)}
+            "run": run, "scope": scope, "scopes": gap_scopes(run), "level": level, "levels": ai_levels(run)}
 
 
 # ---------------------------------------------------------------- IN-5
@@ -435,6 +506,37 @@ def institutions():
     order = list(KINDS_HE)
     return [{"kind": k, "label": KINDS_HE.get(k, k or "אחר"), "items": v}
             for k, v in sorted(groups.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99)]
+
+
+def strength(inst, grads=None):
+    """Where an institution is strong (IN-5.3): per study field, its share of
+    the country's graduates in the field against its share of all graduates.
+    A ratio above 1 means the field weighs more here than its weight in the
+    institution overall. Empty until Academia360 has graduate counts."""
+    from .models import ProgramMapping
+    grads = grads if grads is not None else _graduates_by_program()
+    by_field = defaultdict(float)       # national graduates per field
+    here = defaultdict(float)           # this institution's graduates per field
+    names = {}
+    for m in ProgramMapping.objects.filter(profession=None).exclude(a360_program="").select_related("study_field"):
+        g = grads.get(m.a360_program)
+        if not g:
+            continue
+        by_field[m.study_field_id] += g[1]
+        names[m.study_field_id] = m.study_field
+        if m.a360_institution == inst.a360_id:
+            here[m.study_field_id] += g[1]
+    all_n, all_here = sum(by_field.values()), sum(here.values())
+    if not all_here or not all_n:
+        return {"rows": [], "waiting": True}
+    overall = all_here / all_n
+    rows = []
+    for fid, h in here.items():
+        share = h / by_field[fid]
+        rows.append({"field": names[fid], "graduates": round(h), "national": round(by_field[fid]),
+                     "share": round(100 * share, 1), "ratio": round(share / overall, 2)})
+    rows.sort(key=lambda r: (-r["ratio"], -r["graduates"]))
+    return {"rows": rows, "waiting": False, "overall": round(100 * overall, 1)}
 
 
 def institution_page(inst, user, year):
@@ -507,7 +609,7 @@ def institution_page(inst, user, year):
     return {"inst": inst, "year": year, "years": YEARS, "fields": field_rows, "programs": len(maps),
             "graduates": sum(r["graduates"] or 0 for r in field_rows) or None,
             "professions": professions[:30], "shortages": shortages[:15], "ai": ai_rows,
-            "region_gaps": region_gaps, "run": run,
+            "region_gaps": region_gaps, "run": run, "strength": strength(inst, grads),
             "managed": list(ManagedProgram.objects.filter(a360_institution=inst.a360_id).select_related("profession")),
             "evidence": evidence(user, a360_institution=inst.a360_id)}
 

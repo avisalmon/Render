@@ -17,26 +17,27 @@ Newest first.
 
 ---
 
-## PM-138 · 2026-12-11 · Files were landing on the 1 GB disk the database lives on
+## PM-140 · 2026-12-11 · industry: a field that was always empty starts to fill
 
-**What happened.** A SQLite health check (the database is 80 MB, healthy,
-growing 10 to 18 MB a week) found that most apps save uploads on the Render
-disk: `media/` and seven private folders. Only Books and academia360 had a
-bucket, and ustrip used Drive. Avi's intent was always that files live in
-Google storage, not on the server.
+**What happened.** Regional gaps needed the region on demand results, a
+field the computation had always left empty. Setting it on the existing
+rows would have silently dropped that demand from every national page,
+because those pages read "region is empty" to mean "national". Caught
+while reading the readers before writing, so it never shipped: regional
+rows are written as extra copies and every reader filters on region.
 
-**Why the process let it.** The methodology said nothing about where files
-go, so every app took Django's default, `MEDIA_ROOT`, and each new app added
-its own private folder on the same disk.
+**Why the process let it nearly happen.** Nothing says that an always-empty
+field is an unwritten contract: every query written while it was empty
+treats empty as a meaning, not as missing data.
 
-**Rule.** Core Rule 7: files and media go to the one shared GCS bucket under
-the app's own prefix, private with signed links; the disk is a dev fallback
-only. Older apps stay where they are unless the disk gets tight.
+**Rule.** Before filling a field that has always been empty, list every
+reader of the model and see what each assumes about it; prefer new rows or
+a new value over changing what existing rows mean (mistake 116).
 
-Here: `docs/building_an_app.md` (Rule 7), `.claude/skills/building-an-app/SKILL.md`
-BKM: FullStackBKM 9c73ffa
+Here: docs/building_an_app.md mistake 116; docs/industry/data_model.md section 23
+BKM: FullStackBKM mistake 137 (9167d70)
 
-## PM-138 · 2026-12-11 · industry IN-14: a model built past its approved design
+## PM-139 · 2026-12-11 · industry IN-14: a model built past its approved design
 
 **What happened.** The plan builder shipped with a Plan model of its own (a
 basket of links to programs and recommendations). The approved data model
@@ -56,6 +57,25 @@ section it builds (mistake 115).
 
 Here: docs/building_an_app.md mistake 115; docs/industry/data_model.md section 22
 BKM: FullStackBKM mistake 136 (e0b4032)
+
+## PM-138 · 2026-12-11 · Files were landing on the 1 GB disk the database lives on
+
+**What happened.** A SQLite health check (the database is 80 MB, healthy,
+growing 10 to 18 MB a week) found that most apps save uploads on the Render
+disk: `media/` and seven private folders. Only Books and academia360 had a
+bucket, and ustrip used Drive. Avi's intent was always that files live in
+Google storage, not on the server.
+
+**Why the process let it.** The methodology said nothing about where files
+go, so every app took Django's default, `MEDIA_ROOT`, and each new app added
+its own private folder on the same disk.
+
+**Rule.** Core Rule 7: files and media go to the one shared GCS bucket under
+the app's own prefix, private with signed links; the disk is a dev fallback
+only. Older apps stay where they are unless the disk gets tight.
+
+Here: `docs/building_an_app.md` (Rule 7), `.claude/skills/building-an-app/SKILL.md`
+BKM: FullStackBKM 9c73ffa
 
 ## PM-137 · 2026-12-11 · industry harvest: the first night filled 1% at full price
 

@@ -2077,3 +2077,12 @@ model already defined Plan and PlanAction; the sprint started from the
 spec's one-line summary and the existing code. *Rule:* before adding a
 model, search the app's data model document for its name and build what it
 says; every backlog row names the data model section it builds.
+
+### 116. A field that was always empty is a contract
+
+industry's results had a region field the computation never filled; every
+national page read "empty" as "national". Filling it on the existing rows
+would have dropped that demand from all of them. *Rule:* before filling a
+field that has always been empty, list every reader of the model and what
+it assumes; prefer extra rows or a new value over changing what existing
+rows mean.

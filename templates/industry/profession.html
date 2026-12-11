@@ -61,6 +61,25 @@
   </div>
 </section>
 
+{% if by_level or by_region %}
+<section class="split" data-split>
+  {% if by_level %}<div class="sheet" data-by-level>
+    <h2>לפי רמה, {{ year }}</h2>
+    <p class="mute" style="margin:0 0 6px">בשנות אדם, בכל הארץ.</p>
+    <table class="ind-table"><thead><tr><th>רמה</th><th>ביקוש</th><th>היצע</th><th>פער</th></tr></thead><tbody>
+    {% for r in by_level %}<tr><td>{{ r.what.name_he|default:"?" }}</td><td>{{ r.demand|num|default:"·" }}</td><td>{{ r.supply|num|default:"·" }}</td><td{% if r.gap and r.gap > 0 %} style="color:var(--mag)"{% endif %}>{{ r.gap|num|default:"·" }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>{% endif %}
+  {% if by_region %}<div class="sheet" data-by-region>
+    <h2>לפי מחוז, {{ year }}</h2>
+    <p class="mute" style="margin:0 0 6px">אינדיקציה בלבד: ביקוש של מודלים שממוקמים במחוז מול האנשים שנספרו בו. אנשים עוברים ונוסעים לעבודה.</p>
+    <table class="ind-table"><thead><tr><th>מחוז</th><th>ביקוש</th><th>היצע</th><th>פער</th></tr></thead><tbody>
+    {% for r in by_region %}<tr><td>{% if r.what %}<a href="/industry/gaps/?region={{ r.what.code }}&amp;year={{ year }}">{{ r.what.name_he }}</a>{% else %}?{% endif %}</td><td>{{ r.demand|num|default:"·" }}</td><td>{{ r.supply|num|default:"·" }}</td><td{% if r.gap and r.gap > 0 %} style="color:var(--mag)"{% endif %}>{{ r.gap|num|default:"·" }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>{% endif %}
+</section>
+{% endif %}
+
 <section class="split">
   <div class="sheet">
     <h2>מה ידוע עליו</h2>
