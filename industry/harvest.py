@@ -166,6 +166,19 @@ def refresh_cells(cells):
     return len(changed)
 
 
+def cells_named(findings):
+    """The cells of running waves that a batch's rows speak about (metric and
+    profession), beyond its own task: one table answers many cells."""
+    pairs = {(r.get("metric"), (r.get("subject") or {}).get("profession"))
+             for r in (findings or []) if isinstance(r, dict) and (r.get("subject") or {}).get("profession")}
+    if not pairs:
+        return []
+    qs = (Cell.objects.filter(wave__status=Wave.RUNNING, metric__key__in={m for m, _ in pairs},
+                              profession__code__in={p for _, p in pairs})
+          .select_related("metric", "profession", "node", "study_field"))
+    return [c for c in qs if (c.metric.key, c.profession.code) in pairs]
+
+
 ORDER = [Cell.EMPTY, Cell.JUDGEMENT, Cell.DISPUTED]
 
 

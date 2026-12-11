@@ -108,7 +108,7 @@ class State:
         return f
 
 
-def plan_week_of(state, records, now, path=None):
+def plan_week_of(state, records, now, path=None, plan_week=None):
     """How full the plan's week is (plan.py): read when Avi's status line saved
     it lately, else estimated from this PC's tokens and the last calibration."""
     reading = plan_mod.read(path or state.root / "plan_usage.json", now)
@@ -117,7 +117,7 @@ def plan_week_of(state, records, now, path=None):
     per = plan_mod.calibrate(reading, tokens)
     if per:
         state._set(tokens_per_week_pct=per)
-    pct, how = plan_mod.estimate(reading, tokens, per or state._data().get("tokens_per_week_pct"))
+    pct, how = plan_mod.estimate(reading, tokens, per or state._data().get("tokens_per_week_pct"), plan_week)
     return {"pct": None if pct is None else round(pct, 1), "how": how, "stop_at": plan_mod.WEEK_STOP,
             "week_tokens": tokens, "five_pct": reading and reading.get("five_pct")}
 
@@ -167,7 +167,7 @@ def tick(cfg, client, state: State, clock=_utcnow, records_fn=read_records, run_
         pull_a360(cfg, client, state, now)
     stale = timedelta(seconds=int(cfg["time_limit"])) + timedelta(minutes=10)
     estimate = int(state.estimate() or cfg.get("estimate") or 200_000)
-    week = plan_week_of(state, records, now)
+    week = plan_week_of(state, records, now, plan_week=int(cfg["plan_week"]))
     d = decide(now, records, folders, budgets, estimate, running=state.running(now, stale),
                blocked_until=state.blocked_until(), plan_week=int(cfg["plan_week"]), week_pct=week["pct"])
     beat = {"state": d.state, "reason": d.reason, "window": d.window, "usage": samples(records, folders, now),

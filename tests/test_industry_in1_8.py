@@ -441,3 +441,20 @@ def test_a_not_found_row_in_a_mixed_batch_closes_its_own_cell(w, client):
     states = {c.profession.code: c.state for c in Cell.objects.filter(pk__in=ids).select_related("profession")}
     assert states["2512"] == Cell.NOT_FOUND and states["2511"] != Cell.EMPTY
     assert set(ids).isdisjoint({c.pk for c in harvest.next_cells(50)})
+
+
+def test_findings_beyond_the_task_take_their_cells_out_of_the_queue(w, client):
+    """PM-137: the agent reads a whole table and answers cells its task did not name."""
+    mine = [c.pk for c in cells_of(w, "2511") if c.metric_id == w["emp"].pk]
+    task = api(client, "post", "harvest/claim/", {"cells": mine, "minutes": 40}).json()["task"]
+    row = {"source": "s1", "metric": "employed_count", "unit": "people", "year_from": 2024,
+           "locator": "table 2.17", "quote": "x"}
+    body = {"task": task, "note": "LFS",
+            "sources": [{"ref": "s1", "kind": "official_statistics", "title": "LFS 2024", "publisher": "CBS",
+                         "url": "https://www.cbs.gov.il/", "tier": "A"}],
+            "findings": [dict(row, subject={"profession": "2511"}, value=5000),
+                         dict(row, subject={"profession": "2512"}, value=7000)],
+            "second_reading": {"checked": 2, "passed": 2}}
+    assert api(client, "post", "land/", body).json()["landed"] == 2
+    other = Cell.objects.get(wave=w["wave"], metric=w["emp"], profession__code="2512")
+    assert other.state != Cell.EMPTY and other.pk not in {c.pk for c in harvest.next_cells(50)}

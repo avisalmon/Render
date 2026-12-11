@@ -48,12 +48,17 @@ def week_start(reading: dict | None, now: datetime) -> datetime:
     return (resets - timedelta(days=7)) if resets else now - timedelta(days=7)
 
 
-def estimate(reading, week_tokens: int, per_pct: float | None) -> tuple[float | None, str]:
-    """(percent of the week used, how it is known)."""
+def estimate(reading, week_tokens: int, per_pct: float | None,
+             plan_week: int | None = None) -> tuple[float | None, str]:
+    """(percent of the week used, how it is known). With no reading and no
+    calibration, all of this PC's tokens over the configured plan week: a
+    rough guess, but one that counts Avi's own work, so the buffer holds."""
     if reading and reading["fresh"]:
         return reading["week_pct"], "read"
     if per_pct:
         return week_tokens / per_pct, "estimated"
+    if plan_week:
+        return 100 * week_tokens / plan_week, "guessed"
     return None, "unknown"
 
 
