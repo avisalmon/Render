@@ -8,7 +8,8 @@
   <p class="mute" style="margin:0 0 10px">{% if inst.city %}{{ inst.city }}{% endif %}{% if inst.region %} · {{ inst.region.name_he }}{% endif %} · נקרא מ־Academia360 {{ inst.pulled_at|date:"d.m.Y" }}</p>
   {% include "industry/_years.html" %}
   <p style="margin:8px 0 0"><a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=pdf" download>דוח להדפסה (PDF)</a>
-    {% include "industry/_follow.html" with kind="institution" code=inst.a360_id %}</p>
+    {% include "industry/_follow.html" with kind="institution" code=inst.a360_id %}
+    {% include "industry/_bundle_add.html" with kind="institution" code=inst.a360_id %}</p>
   <div class="cells">
     <div class="cell"><small>תוכניות לימוד</small><strong>{{ programs }}</strong></div>
     <div class="cell"><small>בוגרים בשנה, לפי הספירה האחרונה</small><strong>{% if graduates %}{{ graduates|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא נספרו</span>{% endif %}</strong></div>
