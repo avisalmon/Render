@@ -7,7 +7,17 @@ name, logged with the batch, and can be undone exactly."""
 import pytest
 from django.contrib.auth.models import User
 
-from industry.models import ChangeLog, EconomyNode, Finding, Level, MetricKind, Profession, ResearchBatch, ResearchTask, Source
+from industry.models import (
+    ChangeLog,
+    EconomyNode,
+    Finding,
+    Level,
+    MetricKind,
+    Profession,
+    ResearchBatch,
+    ResearchTask,
+    Source,
+)
 
 pytestmark = pytest.mark.django_db
 J = "application/json"
@@ -163,3 +173,32 @@ def test_the_agents_first_real_batch_lands(client, w):
     real["task"] = w["task"].pk
     out = post(client, real).json()
     assert out["status"] == "not_found" and out["rejected"] == []
+
+
+def test_a_jump_between_years_lands_and_opens_a_review(client, w):
+    """PM-137: sales managers went 31,500 -> 23,300 -> 15,700; a move over 30 percent a year is checked."""
+    from industry.models import ReviewItem
+    out = post(client, batch(w, [good(value=23300, year_from=2023, quote="23.3"),
+                                 good(value=15700, year_from=2024, quote="15.7", locator="table 2.17")])).json()
+    assert out["landed"] == 2 and out["jumps"] == 1
+    item = ReviewItem.objects.get(kind="jump")
+    assert item.finding.value == 15700 and "-33%" in item.note and item.status == "open"
+    assert item.finding.status == Finding.ACCEPTED        # in use meanwhile
+
+
+def test_a_small_move_or_a_share_is_not_a_jump(client, w):
+    from industry.models import ReviewItem
+    post(client, batch(w, [good(value=19800, year_from=2023), good(value=21000, year_from=2024, quote="21")]))
+    MetricKind.objects.create(key="retirement_rate", name_he="פרישה", unit="share per year")
+    post(client, batch(w, [good(metric="retirement_rate", unit="share per year", value=0.02, year_from=2023),
+                           good(metric="retirement_rate", unit="share per year", value=0.05, year_from=2024)]))
+    assert not ReviewItem.objects.filter(kind="jump").exists()
+
+
+def test_old_findings_are_checked_for_jumps_once(client, w):
+    from industry import landing
+    from industry.models import ReviewItem
+    post(client, batch(w, [good(value=23300, year_from=2023, quote="23.3"),
+                           good(value=15700, year_from=2024, quote="15.7")]))
+    ReviewItem.objects.all().delete()                     # as if they landed before the rule
+    assert landing.flag_old_jumps() == 1 and landing.flag_old_jumps() == 0

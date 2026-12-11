@@ -11,6 +11,7 @@
       {% include "industry/_years.html" %}
   <p style="margin:8px 0 0"><a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=csv" download>הורדה לאקסל</a>
     <a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="?{{ request.GET.urlencode }}&amp;format=pdf" download>דוח להדפסה (PDF)</a>
+    <a class="ind-btn ind-btn-quiet" style="font-size:14px;padding:5px 12px" href="/industry/professions/{{ prof.code }}/whatif/">מה אם?</a>
     {% include "industry/_follow.html" with kind="profession" code=prof.code %}</p>
       <div class="cells" style="grid-template-columns:repeat(2,minmax(0,1fr))">
         <div class="cell"><small>ביקוש ב־{{ year }}</small><strong>{% if at %}{{ at.demand|num }}{% else %}<span class="mute" style="font-size:18px">עוד לא מחושב</span>{% endif %}</strong></div>

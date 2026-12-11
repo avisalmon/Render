@@ -423,7 +423,7 @@ def harvest_review(request):
 @permission_classes([AdminOnly])
 def harvest_refresh(request):
     harvest.refresh()
-    return Response({"ok": True})
+    return Response({"ok": True, "jumps": landing.flag_old_jumps()})
 
 
 router = routers.DefaultRouter()

@@ -308,6 +308,24 @@ def professions(request, code=None):
 
 
 @members_only
+def whatif(request, code):
+    """IN-13: change one assumption about a profession and see its gap move."""
+    from . import pages
+    from . import whatif as W
+    from .models import AiEffect, FlowRate, Profession
+    prof = get_object_or_404(Profession, code=code)
+    under = pages.Tree(Profession).below(prof.pk)
+    changes = W.parse(request.GET)
+    res = W.run(prof, under, changes)
+    ai_now = AiEffect.objects.filter(profession_id__in=under, scenario=None).order_by("-year").first()
+    return render(request, "industry/whatif.html", {
+        "prof": prof, "changes": changes, "rows": W.table(res), "asked": bool(changes),
+        "computed": res["what_if"] is not None, "ai_now": ai_now,
+        "outflows": FlowRate.objects.filter(profession_id__in=under, direction="out").count(),
+        "form": {k: request.GET.get(k, "") for k in W.LIMITS}})
+
+
+@members_only
 def gaps(request):
     from . import pages
     from .models import EconomyNode

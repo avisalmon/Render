@@ -1,0 +1,49 @@
+{% extends "industry/base.html" %}
+{% load industry_tags %}
+{% block title %}מה אם: {{ prof.name_he|default:prof.name_en }}{% endblock %}
+{% block content %}
+<section class="sheet">
+  <p class="mute" style="margin:0"><a href="/industry/professions/{{ prof.code }}/">{{ prof.name_he|default:prof.name_en }}</a> · ISCO-08 {{ prof.code }}</p>
+  <h1>מה אם?</h1>
+  <p class="mute" style="margin:0 0 12px">משנים הנחה אחת או כמה, והפער מחושב מחדש באותו חישוב של האתר. שום דבר לא נשמר: זה תרגיל, לא מהדורה.
+    שדה ריק פירושו בלי שינוי.</p>
+  <form method="get" class="budget" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end">
+    <label>השפעת AI על הביקוש עד 2035 (%)
+      <input name="ai_effect" inputmode="decimal" value="{{ form.ai_effect }}" placeholder="{% if ai_now %}היום: {{ ai_now.effect|floatformat:0 }}%{% else %}היום: אין{% endif %}">
+      <small class="mute">מינוס: פחות אנשים. מחצית מזה עד 2030.</small></label>
+    <label>שינוי בביקוש (%)
+      <input name="demand_pct" inputmode="decimal" value="{{ form.demand_pct }}" placeholder="למשל 10">
+      <small class="mute">כל כללי האיוש של המקצוע</small></label>
+    <label>שינוי ביוצאים כל שנה (%)
+      <input name="out_pct" inputmode="decimal" value="{{ form.out_pct }}" placeholder="למשל -20">
+      <small class="mute">פרישה, הגירה ועזיבה{% if not outflows %} (עוד אין נתוני יציאה למקצוע){% endif %}</small></label>
+    <label>נכנסים נוספים בשנה (אנשים)
+      <input name="entrants" inputmode="numeric" value="{{ form.entrants }}" placeholder="למשל 300">
+      <small class="mute">בוגרים או הסבה, מהשנה הבאה</small></label>
+    <div style="display:flex;gap:8px"><button class="ind-btn" type="submit">לחשב</button>
+      {% if asked %}<a class="ind-btn ind-btn-quiet" href="?">לנקות</a>{% endif %}</div>
+  </form>
+
+  {% if not rows %}
+    <p class="mute" style="margin-top:18px">למקצוע הזה עוד אין חישוב. כשהקציר ימלא את הנתונים שלו, אפשר יהיה לשאול כאן.</p>
+  {% else %}
+  <div class="table-wrap" style="margin-top:18px">
+  <table class="ind-table">
+    <thead><tr><th>שנה</th><th>ביקוש</th><th>היצע</th><th>פער היום</th>{% if computed %}<th>ביקוש אם</th><th>היצע אם</th><th>פער אם</th><th>השינוי בפער</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ r.year }}</td>
+        <td>{{ r.base.demand|num }}</td><td>{{ r.base.supply|num }}</td>
+        <td>{% if r.base.gap is not None %}{{ r.base.gap|num }}{% else %}<span class="mute">עוד לא מחושב</span>{% endif %}</td>
+        {% if computed %}<td>{{ r.what_if.demand|num }}</td><td>{{ r.what_if.supply|num }}</td>
+        <td><b>{% if r.what_if.gap is not None %}{{ r.what_if.gap|num }}{% else %}<span class="mute">עוד לא מחושב</span>{% endif %}</b></td>
+        <td>{% if r.moved is not None %}<b style="color:{% if r.moved < 0 %}var(--known){% elif r.moved > 0 %}var(--mag){% else %}var(--mute){% endif %}">{% if r.moved > 0 %}+{% endif %}{{ r.moved|num }}</b>{% endif %}</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="mute" style="margin:8px 0 0">פער: ביקוש פחות היצע, בשנות אדם. חיובי הוא מחסור.{% if computed %} שינוי שלילי (ירוק) מקטין את המחסור.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

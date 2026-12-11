@@ -26,7 +26,7 @@ from .usage import _sum, is_harvester, window_of, window_start
 # a margin (the first measured week was about 125M, all Avi's own); the
 # weekly ceiling is weekly_share of it. Set from measurement, in config.
 PLAN_WEEK = 250_000_000
-CELLS_PER_TASK = {"day": 10, "night": 40}  # one table answers many cells: tasks by the table (PM-137)
+CELLS_PER_TASK = {"day": 40, "night": 130}  # a whole table in one task (PM-137, review of 2026-12-11)
 MIN_ROOM = 300_000  # below this a smaller task is not worth starting
 
 

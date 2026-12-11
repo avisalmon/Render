@@ -24,7 +24,8 @@ class FakeClient:
                           {"task": 1, "started": "2026-12-09T17:04:12Z", "stop_reason": "bad_batch", "landed": 0}],
                 "harvest-reviews/": [],
                 "cells/": [{"wave": 1, "state": "one_source"}, {"wave": 1, "state": "empty"},
-                           {"wave": 1, "state": "empty"}]}[path]
+                           {"wave": 1, "state": "empty"}],
+                "review/": [{"kind": "jump", "status": "open"}, {"kind": "hole", "status": "answered"}]}[path]
 
     def post(self, path, body):
         self.posted.append((path, body))
@@ -60,6 +61,7 @@ def test_the_packet_holds_the_day(tmp_path):
     assert p["batches"][0]["task"] == "task-2" and p["batches"][0]["findings"][0]["value"] == 4700
     assert not any("old line" in ln for ln in p["log"]) and "   (the line above 2 more times)" in p["log"]
     assert p["coverage"] == {"wave 1": {"one_source": 1, "empty": 2}}
+    assert p["open_review_items"] == [{"kind": "jump", "status": "open"}]
 
 
 def test_a_review_runs_one_agent_on_opus_and_posts_its_answer(tmp_path):

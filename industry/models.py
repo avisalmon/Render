@@ -494,7 +494,7 @@ class ReviewItem(models.Model):
     """A last resort, at low priority (spec 3.3): the machine carries on with
     its best assumption meanwhile."""
 
-    KINDS = [(k, k) for k in ["contradiction", "hole", "failed_batch", "expert_mark"]]
+    KINDS = [(k, k) for k in ["contradiction", "hole", "failed_batch", "expert_mark", "jump"]]
     kind = models.CharField(max_length=20, choices=KINDS)
     subject = models.CharField(max_length=300)
     finding = models.ForeignKey(Finding, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")

@@ -57,8 +57,9 @@ def packet(cfg, client, state_dir: Path, now: datetime, days: float = 1.0) -> di
         runs = [r for r in (client.get("runs/") or []) if (r.get("started") or "") >= since.isoformat()[:19]]
         reviews = client.get("harvest-reviews/") or []
         cells = client.get("cells/") or []
+        items = [i for i in (client.get("review/") or []) if i.get("status") == "open"]
     except Offline:
-        runs, reviews, cells = [], [], []
+        runs, reviews, cells, items = [], [], [], []
     coverage = {}
     for c in cells:
         key = f"wave {c.get('wave')}"
@@ -85,7 +86,8 @@ def packet(cfg, client, state_dir: Path, now: datetime, days: float = 1.0) -> di
     if up.exists():
         plan["last_reading"] = json.loads(up.read_text(encoding="utf-8"))
     return {"from": since.isoformat(), "to": now.isoformat(), "runs": runs, "batches": batches, "log": log,
-            "plan": plan, "coverage": coverage, "previous": reviews[0] if reviews else None}
+            "plan": plan, "coverage": coverage, "previous": reviews[0] if reviews else None,
+            "open_review_items": items[:50]}
 
 
 def review(cfg, client, state_dir: Path, now: datetime, run=runner_mod._run, claude=None) -> dict:

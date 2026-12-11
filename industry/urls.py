@@ -17,6 +17,7 @@ urlpatterns = [
     path("economy/<str:code>/", views.economy, name="node"),
     path("professions/", views.professions, name="professions"),
     path("professions/<str:code>/", views.professions, name="profession"),
+    path("professions/<str:code>/whatif/", views.whatif, name="whatif"),
     path("harvest/", views.harvest_board, name="harvest"),
     path("harvest/pause/", views.harvest_pause, name="harvest-pause"),
     path("harvest/reviews/", views.harvest_reviews, name="harvest-reviews"),

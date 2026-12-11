@@ -4,6 +4,7 @@ the next cells for the PC to work on, and the PC's heartbeat and token
 samples. Nothing here costs tokens."""
 
 from datetime import datetime, timedelta
+from statistics import median
 
 from django.db import transaction
 from django.utils import timezone
@@ -327,8 +328,9 @@ def finish(payload, now=None):
     return {"run": run.pk, "parked": parked, "failures": failures(task) if task else 0}
 
 
-def estimate(default=200_000, last=10):
-    """Tokens a task is expected to take, from the latest finished runs."""
-    used = list(HarvestRun.objects.filter(stop_reason="done", tokens_harvester__gt=0)
-                .order_by("-started").values_list("tokens_harvester", flat=True)[:last])
-    return int(sum(used) / len(used)) if used else default
+def estimate(default=200_000, last=5):
+    """Tokens a task is expected to take: the median of the latest finished
+    runs, so one costly run does not stop a night (review of 2026-12-11)."""
+    used = sorted(HarvestRun.objects.filter(stop_reason="done", tokens_harvester__gt=0)
+                  .order_by("-started").values_list("tokens_harvester", flat=True)[:last])
+    return int(median(used)) if used else default
