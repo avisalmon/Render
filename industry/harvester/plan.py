@@ -40,9 +40,30 @@ def read(path: Path, now: datetime) -> dict | None:
             "fresh": now - at <= FRESH and (resets is None or resets > now)}
 
 
-def week_start(reading: dict | None, now: datetime) -> datetime:
-    """The plan's week starts 7 days before its reset; without one, the last 7 days."""
-    resets = reading and reading.get("week_resets")
+def week_stop(cfg: dict, now: datetime) -> float:
+    """The share of the week the harvester may use. Avi may lift it for a while
+    (config "week_stop": {"pct": 100, "until": "<iso>"}); past "until" the
+    buffer is WEEK_STOP again by itself (Avi 2026-12-12)."""
+    o = cfg.get("week_stop") or {}
+    try:
+        until = datetime.fromisoformat(o["until"])
+    except (KeyError, TypeError, ValueError):
+        return WEEK_STOP
+    return float(o.get("pct", WEEK_STOP)) if now < until else WEEK_STOP
+
+
+def known_reset(cfg: dict) -> datetime | None:
+    """The plan's weekly reset as Avi gave it (config "week_resets", any past one)."""
+    try:
+        return datetime.fromisoformat(cfg["week_resets"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def week_start(reading: dict | None, now: datetime, reset: datetime | None = None) -> datetime:
+    """The plan's week starts 7 days before its reset (read, else the one in the
+    config); without one, the last 7 days."""
+    resets = (reading and reading.get("week_resets")) or reset
     while resets and resets <= now:
         resets += timedelta(days=7)
     return (resets - timedelta(days=7)) if resets else now - timedelta(days=7)
