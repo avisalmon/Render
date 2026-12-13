@@ -1,0 +1,62 @@
+# The education pilot (from 2026-12-13)
+
+Avi, 2026-12-13: stop the general harvest and take one domain, education,
+from top to bottom, so we know the whole method works before the rest of
+the economy. The pilot tests three things at every step, and the work
+stops after each step until all three are checked:
+
+1. **The harvest:** did the agents bring the right numbers from the right
+   sources? A post-mortem after every step, and the agent's instructions
+   (industry/harvester/agent_CLAUDE.md) are corrected from it.
+2. **The site:** are the numbers shown in a way that is friendly and useful?
+3. **The analysis:** is the computation correct?
+
+## The principles
+
+- **Pareto at every level.** At each level we cover the parts that hold
+  about 80% of the quantity, and drill down only into them; inside each
+  of those, again its 80%. The rest is one "other" row, so the sums still
+  close. Not a fully detailed tree: the big masses, right.
+- **No double counting.** Each pupil and each teacher is counted once.
+  The parts add up to the whole, and this is checked, not assumed.
+  - Teachers are counted in **heads** (people). Posts (full-time
+    equivalents) are a separate number, never added to heads; the ratio
+    between them is its own finding (heads_per_person_year).
+  - A teacher who teaches in two stages is counted once, in the stage the
+    source assigns them (the Ministry of Education counts by main post);
+    the finding says which rule its source used.
+  - Special education is inside its stage, not a stage of its own; its
+    teachers are a row inside the stage (ISCO 2352).
+  - The education sector's broad model ("professionals in education") and
+    a stage model ("primary teachers by pupils") count the same people.
+    Only one of them is primary; the other becomes a check. The engine
+    flags it when both are primary (IN-1.22).
+- **Every number has a source** with the place in it, or is a judgement
+  with its written assumption. Avi's own assumptions are recorded as his.
+- **Systematic.** One step at a time, nothing skipped, a stop after each.
+
+## The steps
+
+| Step | What | Done when |
+|---|---|---|
+| 1 | **Demand today** (base: school year 2025/26, or the latest published). How many pupils, by stage; how many teachers, by stage; in secondary school, teachers by subject group (sciences and mathematics, languages, humanities and so on) by the 80% rule. Also all workers by ISIC class in education, so the 80% is decided from data. | every stage in the 80% has pupils and teachers from a source; subjects add up to the stage, stages to the national total, within 2%; Avi has read it on the site |
+| 2 | **Demand in the future**, by year to 2040. Pupils by stage from the bureau's population projections; teachers per pupil held at today's ratio unless a source says otherwise. **AI: Avi's assumption, no change in the number of teachers**; they need AI skills of layer 1 and layer 2, which is a training need, not a headcount. | a demand model per stage, active, primary; the education sector's top-down model set to check; no double-count flag |
+| 3 | **Supply from academia**: teachers trained today by stage and subject (teacher-training colleges and universities, Academia360 and the Council for Higher Education), plus the current teachers by age for retirement, and those who leave. | supply flows per teacher type, each from a source |
+| 4 | **The gap**, by stage, subject and year. | Avi reads it and it makes sense to him |
+
+Step 2 starts only after step 1 is checked and Avi agrees, and so on.
+
+## The stop after each step
+
+1. Read every finding of the step against its source (not a sample).
+2. Check the sums: parts against the whole, per the principles.
+3. Look at the site pages where the numbers appear, on desktop and phone.
+4. Post-mortem in docs/postmortems.md; correct the agent's instructions.
+5. Report to Avi with links, and wait for his word.
+
+## The log
+
+- 2026-12-13: general harvest stopped (waves 1, 90, 91 back to planned;
+  the budget windows paused). Found before step 1: the double-count check
+  compared the same profession only, so a broad group above and a
+  detailed one below were not caught; fixed (IN-1.22).

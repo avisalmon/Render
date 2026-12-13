@@ -17,6 +17,34 @@ Newest first.
 
 ---
 
+## PM-142 · 2026-12-13 · industry: running wide before one domain was right
+
+**What happened.** The harvest ran over the whole economy for three days
+and reached a demand model for 20 of 21 sectors. When Avi asked to stop
+and take one domain (education) from top to bottom, a first look found
+the numbers could not answer the domain's real question: demand sat at
+the broad occupation groups ("professionals in education"), supply at the
+detailed ones (primary, secondary teachers), and nothing checked that
+the parts add up to the whole. The engine's double-count check compared
+identical professions only, so a broad group in a sector model and a
+detailed one in a model under it, the same people, would not be caught.
+
+**Why the process let it.** Each stage was built and tested wide (all
+professions, all sectors) on invented data, and progress was measured by
+coverage. No single domain was taken to the end and read by a person who
+knows it, so questions like "how many teachers do we need" and "do the
+parts close" were never asked of the real numbers.
+
+**Rule.** A data pipeline is proven on one domain first, end to end,
+before it runs wide: the domain's questions are answered from real data,
+the parts are checked to add up to the whole, and a person who knows the
+domain reads the result; it stops after every step for a review and a
+correction of the agents' instructions. An overlap check between two
+levels of a tree compares along the tree, not equal ids (mistake 118).
+
+Here: docs/building_an_app.md mistake 118; docs/industry/pilot_education.md; industry/compute.py (IN-1.22)
+BKM: FullStackBKM mistake 139 (e4c8a14)
+
 ## PM-141 · 2026-12-11 · industry: two days of harvest, and no number reached a page
 
 **What happened.** Avi asked whether the harvest board should show final

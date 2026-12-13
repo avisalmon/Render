@@ -2096,3 +2096,15 @@ first real run, follow one item from its source to the page the user
 reads; the daily check judges the end result, not only the stage's own
 counters. And a subquery used with `NOT IN` excludes NULLs, or one empty
 row matches nothing.
+### 118. Prove a data pipeline on one domain before running it wide
+
+industry's harvest ran over the whole economy and reached most sectors,
+but the first domain taken to the end (education) showed demand and
+supply at different levels of the tree, no check that parts add up to
+the whole, and a double-count check that compared equal ids only.
+*Rule:* take one domain end to end on real data first; at each level
+cover the parts that hold about 80% and an "other" row so sums close;
+check parts against the whole; stop after every step for a review and a
+correction of the agents' instructions; and compare overlaps along the
+tree (an ancestor and its descendant count the same people).
+

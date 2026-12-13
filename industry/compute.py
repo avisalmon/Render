@@ -558,10 +558,16 @@ def _input_flags(run, models_, nodes, profs, settings_, year_from):
     # two primary models over the same profession, one node under the other
     covers = {m.pk: {r.profession_id for r in m.rules.all() if r.profession_id}
               | {x.profession_id for x in m.mix.all()} for m in active_primary}
+    def overlap(x, y):
+        """Professions of x that are, are under, or are over one of y's: a broad
+        group ("professionals") and a detailed one ("primary teachers") count the
+        same people (the education pilot, 2026-12-13)."""
+        return {p for p in x if any(profs.within(p, q) or profs.within(q, p) for q in y)}
+
     for i, a in enumerate(active_primary):
         for b in active_primary[i + 1:]:
             if nodes.within(a.node_id, b.node_id) or nodes.within(b.node_id, a.node_id):
-                both = covers[a.pk] & covers[b.pk]
+                both = overlap(covers[a.pk], covers[b.pk])
                 if both:
                     out.append(_flag(run, "double_count", f"{a.name} / {b.name}",
                                      f"both count {len(both)} profession(s) in overlapping parts of the economy",

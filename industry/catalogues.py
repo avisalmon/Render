@@ -51,6 +51,9 @@ METRIC_KINDS = [
     ("ai_effect", "השפעת AI על הביקוש", "AI effect on demand", "percent", "profession"),
     # Not a number: a cell of this kind asks the agent to draft a demand model for a node (IN-1.20).
     ("demand_model", "מודל ביקוש", "Demand model", "model", "node"),
+    # The education pilot (2026-12-13): pupils and teachers by stage of the school system.
+    ("pupils", "תלמידים", "Pupils", "people", "node"),
+    ("teachers_count", "מורים", "Teachers", "people", "node"),
 ]
 
 # Population groups: data model section 14, as the statistics bureau names them.
@@ -98,4 +101,12 @@ WAVES = [
          goal="a demand model for every section of the economy: its employment by year to 2040 from a published "
               "forecast or the trend, and the mix of occupations in it from the bureau's occupation-by-industry "
               "table, so every profession has a national demand and the first gaps can be computed"),
+    # The education pilot, step 1 (Avi 2026-12-13, docs/industry/pilot_education.md). Created planned; started
+    # from the board when the step is approved. No pilot wave is listed after it, so finishing it starts
+    # nothing: every step stops for a review before the next one is written here.
+    dict(order=100, name="פיילוט חינוך, שלב 1: הביקוש היום", subject_kind="node", subject_depth=3,
+         subject_root="85", metrics=["employed_count", "pupils", "teachers_count"], year_from=2024, year_to=2025,
+         exit_share=0.8,
+         goal="education today, by the 80% rule: workers in each ISIC class of education, pupils and teachers "
+              "by stage, and in secondary school teachers by subject group; parts add up to the whole"),
 ]
