@@ -138,6 +138,14 @@ checked against its source after the step, so take care over speed.
   equivalents, משרות), write them as `heads_per_person_year` (heads
   divided by posts) when both are given, never as teachers. Say in `note`
   how the source counts a teacher who teaches in two stages.
+- **Stages can overlap in teachers.** A teacher who works in a
+  kindergarten and in a school can be counted in both, so the stages may
+  add up to more than the national total. Write the national total as
+  the source gives it, never as the sum of the stages, and say in `note`
+  how far apart the two are (task 159 review, 2026-12-13).
+- **A split the bureau does not give** (lower and upper secondary, say):
+  look for the Ministry of Education's own publication before a news item
+  that quotes it; a news item is tier D and only a last resort.
 - **Special education** stays inside its stage. If the source gives
   special-education teachers, write them with `{"node": <stage>,
   "profession": "2352"}`; do not add them as another stage.
