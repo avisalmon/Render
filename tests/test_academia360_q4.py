@@ -209,7 +209,8 @@ def test_the_event_form_saves_month_only_as_the_first_of_the_month(client, world
 def test_the_login_page_explains_the_way_in_without_google(client, world):
     html = client.get(reverse("academia360:login")).content.decode()
     help_box = html.split('id="a360-login-help"', 1)[1].split("</div>", 1)[0]
-    assert "אין באתר הרשמה פתוחה" in help_box and "הזמנה" in help_box
+    # Avi 2026-12-13 (sprint Q.6): sign-up with any email replaced "no open sign-up"
+    assert "הרשמה עם דואר אלקטרוני" in help_box and "הזמנה" in help_box
 
 
 @pytest.mark.parametrize("name", ["home", "program", "institutions", "events", "login"])

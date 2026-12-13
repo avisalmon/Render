@@ -20,9 +20,10 @@
           <label class="a360-field" for="{{ form.password.id_for_label }}"><span>סיסמה</span>{{ form.password }}</label>
           <input type="hidden" name="next" value="{{ next }}">
           <button type="submit" class="a360-pill a360-pill-line">להיכנס</button>
+          <p class="a360-small"><a class="a360-link-sm" href="{% url 'academia360:password_forgot' %}" id="a360-forgot-link">שכחתי סיסמה</a></p>
         </form>
       </details>
-      <div class="a360-small a360-mute a360-login-help" id="a360-login-help"><b>אין לך חשבון Google?</b> אין באתר הרשמה פתוחה. מנהל האתר שולח הזמנה אישית בדואר אלקטרוני, וממנה נפתח חשבון עם סיסמה לכתובת הדואר המוזמנת (למשל כתובת עבודה). מי שקיבל הזמנה פותח את הקישור שבה.<br>יש לך חשבון Google ואין לך הרשאה? לאחר הכניסה ניתן <a class="a360-link-sm" href="{% url 'academia360:join' %}">להגיש בקשת הרשאה</a>.</div>
+      <div class="a360-small a360-login-help" id="a360-login-help"><b>אין לך חשבון?</b> אפשר להירשם עם כל כתובת דואר אלקטרוני, גם כתובת עבודה: <a class="a360-link-sm" href="{% url 'academia360:signup' %}" id="a360-signup-link">הרשמה עם דואר אלקטרוני</a>. לאחר ההרשמה מגישים <a class="a360-link-sm" href="{% url 'academia360:join' %}">בקשת הרשאה</a> כחבר/ת ועדת המעקב או כמוביל/ת התכנית במוסד, ומנהל האתר מאשר. מי שקיבל הזמנה אישית בדואר פותח את הקישור שבה.</div>
     </div>
   </div>
 </section>
