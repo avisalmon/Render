@@ -1,7 +1,8 @@
 <label class="a360-field"><span>הכותרת</span><input type="text" name="title" value="{{ ev.title|default:'' }}" maxlength="200" dir="auto" required></label>
 <div class="a360-event-grid">
   <label class="a360-field"><span>סוג</span><select name="kind">{% for v, l in kinds %}<option value="{{ v }}"{% if ev.kind == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-  <label class="a360-field"><span>תאריך</span><input type="date" name="starts_on" value="{{ ev.starts_on|date:'Y-m-d' }}" required></label>
+  <label class="a360-field"><span>תאריך</span><input type="date" name="starts_on" value="{{ ev.starts_on|date:'Y-m-d' }}"></label>
+  <label class="a360-field"><span>המועד</span><select name="when"><option value="day"{% if not ev.month_only and not ev.date_unknown %} selected{% endif %}>היום ידוע</option><option value="month"{% if ev.month_only %} selected{% endif %}>ידוע רק החודש</option><option value="unknown"{% if ev.date_unknown %} selected{% endif %}>המועד טרם נקבע</option></select></label>
   <label class="a360-field"><span>שעה (לא חובה)</span><input type="time" name="starts_time" value="{{ ev.starts_time|time:'H:i' }}"></label>
   <label class="a360-field"><span>עד תאריך (לאירוע של כמה ימים)</span><input type="date" name="ends_on" value="{{ ev.ends_on|date:'Y-m-d' }}"></label>
 </div>
