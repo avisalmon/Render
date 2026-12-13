@@ -27,6 +27,7 @@ like the open door, since the account has no birth year yet.
 """
 
 import re
+import time
 
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.decorators import login_required
@@ -47,6 +48,15 @@ from .views import member_profile, shell
 
 LOGIN_URL = "/matazim/login/"
 MAX_LINES = 60
+# SPR-M.95 (Lital, 2026-12-13, a school got Render's 502 adding its students):
+# the welcome mails went out one by one inside the request, each allowed 30
+# seconds at the provider, so a slow provider and a long list ran past the
+# server's 120 second limit and the page died half way. Now each mail gets
+# MAIL_TIMEOUT seconds and all of them together MAIL_BUDGET seconds; past that,
+# the student is still added and the leader gets the link to pass on, and the
+# list at the bottom of the page can send the mail again.
+MAIL_TIMEOUT = 8
+MAIL_BUDGET = 40
 EMAIL = re.compile(r"[^\s,;<>]+@[^\s,;<>]+\.[^\s,;<>]+")
 NOTE = "נוסף/ה ידנית על ידי המוביל/ה, בלי מבחן כניסה"
 
@@ -94,9 +104,24 @@ def never_entered(user):
     return not user.has_usable_password() and user.last_login is None
 
 
-def _mail_welcome(request, user, leader_name):
-    from .invite_views import _mail
+def _clock():
+    return time.monotonic()
 
+
+def _send(subject, body, to):
+    """One mail, allowed MAIL_TIMEOUT seconds at the provider (SPR-M.95). True only if it went."""
+    from django.conf import settings
+    from django.core.mail import get_connection, send_mail
+
+    try:
+        connection = get_connection(requests_timeout=MAIL_TIMEOUT)
+        return bool(send_mail(subject=subject, message=body, from_email=settings.DEFAULT_FROM_EMAIL,
+                              recipient_list=[to], connection=connection))
+    except Exception:  # provider trouble, never fatal
+        return False
+
+
+def _mail_welcome(request, user, leader_name):
     body = (
         "שלום,\n\n"
         f"{leader_name} צירף/ה אותך לכיתה בתכנית מטצים.\n\n"
@@ -106,7 +131,7 @@ def _mail_welcome(request, user, leader_name):
         f"עם האימייל {user.email} והסיסמה.\n\n"
         "בהצלחה,\nצוות מטצים\n"
     )
-    return _mail(subject="צורפת לכיתה במטצים", body=body, to=user.email)
+    return _send("צורפת לכיתה במטצים", body, user.email)
 
 
 def _join(student_user, leader, by):
@@ -211,13 +236,15 @@ def add_students(request):
         elif len(lines) > MAX_LINES:
             error = f"עד {MAX_LINES} תלמידים בכל פעם."
         else:
+            started = _clock()
             for name, email in lines:
                 outcome, person = add_one(request, leader, name, email)
                 row = {"name": name, "email": email, "outcome": outcome, "words": WORDS[outcome],
                        "ok": outcome in (CREATED, ADDED, ALREADY, WAITING)}
                 if outcome == CREATED or (outcome == WAITING and person and never_entered(person)):
                     row["link"] = welcome_url(request, person)
-                    row["mailed"] = _mail_welcome(request, person, leader_name)
+                    in_time = _clock() - started < MAIL_BUDGET
+                    row["mailed"] = in_time and _mail_welcome(request, person, leader_name)
                 results.append(row)
             text = "\n".join(f"{r['name']}, {r['email']}" for r in results if not r["ok"])
 
