@@ -1,5 +1,5 @@
 <a class="a360-event" href="{% url 'academia360:event' e.pk %}">
-  <span class="a360-event-date" dir="ltr"><b>{{ e.starts_on|date:"j" }}</b><span>{{ e.starts_on|date:"n.Y" }}</span></span>
+  <span class="a360-event-date" dir="ltr">{% if e.month_only %}<b class="a360-event-month">{{ e.starts_on|date:"F" }}</b><span>{{ e.starts_on|date:"Y" }}</span>{% else %}<b>{{ e.starts_on|date:"j" }}</b><span>{{ e.starts_on|date:"n.Y" }}</span>{% endif %}</span>
   <span class="a360-event-main">
     <b dir="auto">{{ e.title }}</b>
     <span class="a360-small a360-mute">{{ e.get_kind_display }}{% if e.starts_time %} · <span dir="ltr">{{ e.starts_time|time:"H:i" }}</span>{% endif %}{% if e.place %} · <span dir="auto">{{ e.place }}</span>{% endif %}{% if e.online_url %} · מקוון{% endif %}</span>

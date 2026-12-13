@@ -33,6 +33,21 @@ from academia360.models import (
 
 pytestmark = pytest.mark.django_db
 
+
+@pytest.fixture(autouse=True)
+def research_as_before(monkeypatch):
+    """Q.4 (2026-12-13) keeps research for the admin alone. These tests cover
+    the research surfaces themselves, so they run with research open, as it
+    was built; tests/test_academia360_q4.py covers the closing."""
+    from academia360 import access as _access
+    from academia360 import models as _models
+
+    for name in ("Researcher", "ResearcherMetric", "ResearcherLink", "Publication", "Grant", "ResearchCenter",
+                 "Distinction"):
+        monkeypatch.setattr(getattr(_models, name), "CIRCLE", _models.PUBLIC)
+    monkeypatch.setattr(_access, "sees_research", lambda user: True)
+
+
 BANNER = "אתר פיילוט שנבנה על ידי חבר ועדת המעקב, אבי סלמון"
 
 
@@ -126,7 +141,7 @@ def test_errors_stay_inside_the_app(client, world):
 
 def test_the_home_page_shows_the_program_and_every_institution(client, world):
     body = client.get("/academia360/").content.decode()
-    assert "לחשוב מחדש על התואר הראשון" in body
+    assert "קידום שינויי עומק בתואר הראשון" in body
     main = body.split("<main", 1)[1]
     assert 'href="/academia360/institutions/technion/"' in main
     assert 'href="/academia360/institutions/sapir/"' in main

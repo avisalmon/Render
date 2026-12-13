@@ -18,6 +18,11 @@ from django.db import models
 
 PUBLIC, INSTITUTION, COMMITTEE = "public", "institution", "committee"
 CIRCLES = (PUBLIC, INSTITUTION, COMMITTEE)
+# Sprint Q.4 (the program's lead, 2026-12-13): research and researchers are
+# hidden from the site for now and kept for the admin alone. Not a DB field:
+# the research models simply sit in this circle; access.visible() opens it
+# to the admin only. Putting it back public is one word per model.
+RESEARCH = "research"
 
 
 class Row(models.Model):
@@ -431,7 +436,7 @@ class InstitutionMetric(Row):
 class Researcher(Row):
     """A professor or researcher worth showing."""
 
-    CIRCLE = PUBLIC
+    CIRCLE = RESEARCH
     INSTITUTION_PATH = "institution"
 
     ALGORITHMIC, APPLIED, OTHER = "algorithmic", "applied", "other"
@@ -468,7 +473,7 @@ class Researcher(Row):
 
 
 class ResearcherMetric(Row):
-    CIRCLE = PUBLIC
+    CIRCLE = RESEARCH
     INSTITUTION_PATH = "researcher__institution"
 
     H_INDEX, CITATIONS = "h_index", "citations"
@@ -486,7 +491,7 @@ class ResearcherMetric(Row):
 
 
 class ResearcherLink(Row):
-    CIRCLE = PUBLIC
+    CIRCLE = RESEARCH
     INSTITUTION_PATH = "researcher__institution"
 
     KINDS = [("portal", "פורטל המחקר"), ("scholar", "Google Scholar"), ("orcid", "ORCID"), ("dblp", "DBLP"),
@@ -499,7 +504,7 @@ class ResearcherLink(Row):
 
 
 class Publication(Row):
-    CIRCLE = PUBLIC
+    CIRCLE = RESEARCH
     INSTITUTION_PATH = "researcher__institution"
 
     researcher = models.ForeignKey(Researcher, on_delete=models.CASCADE, related_name="publications")
@@ -514,7 +519,7 @@ class Publication(Row):
 
 
 class Grant(Row):
-    CIRCLE = PUBLIC
+    CIRCLE = RESEARCH
     INSTITUTION_PATH = "researcher__institution"
 
     researcher = models.ForeignKey(Researcher, on_delete=models.CASCADE, related_name="grants")
@@ -524,7 +529,7 @@ class Grant(Row):
 
 
 class ResearchCenter(Row):
-    CIRCLE = PUBLIC
+    CIRCLE = RESEARCH
     INSTITUTION_PATH = "institution"
 
     institution = models.ForeignKey(Institution, on_delete=models.CASCADE, related_name="centers")
@@ -549,7 +554,7 @@ class Distinction(Row):
     grant) or of the institution itself (Epic P: "research that stands
     out"). Shown only when verified."""
 
-    CIRCLE = PUBLIC
+    CIRCLE = RESEARCH
     INSTITUTION_PATH = "institution"
 
     KINDS = [("nobel", "פרס נובל"), ("israel_prize", "פרס ישראל"), ("wolf", "פרס וולף"), ("emet", "פרס א.מ.ת"),

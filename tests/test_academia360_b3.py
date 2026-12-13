@@ -19,6 +19,21 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture(autouse=True)
+def research_as_before(monkeypatch):
+    """Q.4 (2026-12-13) keeps research for the admin alone. These tests cover
+    the research surfaces themselves, so they run with research open, as it
+    was built; tests/test_academia360_q4.py covers the closing."""
+    from academia360 import access as _access
+    from academia360 import models as _models
+
+    for name in ("Researcher", "ResearcherMetric", "ResearcherLink", "Publication", "Grant", "ResearchCenter",
+                 "Distinction"):
+        monkeypatch.setattr(getattr(_models, name), "CIRCLE", _models.PUBLIC)
+    monkeypatch.setattr(_access, "sees_research", lambda user: True)
+
+
+
+@pytest.fixture(autouse=True)
 def quiet(settings, tmp_path):
     settings.OPENAI_API_KEY = ""
     settings.ACADEMIA360_PRIVATE_DIR = tmp_path / "private"
@@ -88,4 +103,5 @@ def test_the_institution_page_links_each_name_and_the_bar_has_the_tab(client, wo
     html = client.get("/academia360/institutions/technion/").content.decode()
     assert 'href="/academia360/researchers/mannor/"' in html
     bar = html.split("<header", 1)[1].split("</header>", 1)[0]
-    assert ">החוקרים</a>" in bar
+    # Q.4: the tab is the admin's alone now
+    assert ">החוקרים</a>" not in bar

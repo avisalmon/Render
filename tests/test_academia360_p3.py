@@ -35,6 +35,21 @@ from academia360.models import (
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def research_as_before(monkeypatch):
+    """Q.4 (2026-12-13) keeps research for the admin alone. These tests cover
+    the research surfaces themselves, so they run with research open, as it
+    was built; tests/test_academia360_q4.py covers the closing."""
+    from academia360 import access as _access
+    from academia360 import models as _models
+
+    for name in ("Researcher", "ResearcherMetric", "ResearcherLink", "Publication", "Grant", "ResearchCenter",
+                 "Distinction"):
+        monkeypatch.setattr(getattr(_models, name), "CIRCLE", _models.PUBLIC)
+    monkeypatch.setattr(_access, "sees_research", lambda user: True)
+
+
+
 @pytest.fixture
 def world(db):
     program = Program.objects.create(slug="academia-360", name="אקדמיה 360")
@@ -80,9 +95,9 @@ def _main(client, path):
 def test_the_page_reads_in_avis_order_and_hides_the_status_from_the_public(client, world):
     main = _main(client, "/academia360/institutions/technion/")
     # Q.3 (Avi, 2026-12-09): education first, so what they teach comes before what matters to Academia 360
-    order = ["מוסד אקדמי מוביל עולמי", "הטכניון נוסד בשנת 1912", "מה לומדים כאן, וכמה", "הנדסת חשמל ומחשבים",
-             "מה שחשוב לאקדמיה 360", "רב־תחומיות", "דמות הבוגר של הטכניון", "מחקר שבולט כאן", "פרס נובל",
-             "אהרן צ׳חנובר", "הסיפור של הטכניון", "מצוינות מחקרית", "להשוות את הטכניון למוסד אחר"]
+    order = ["מוסד אקדמי מוביל עולמי", "הטכניון נוסד בשנת 1912", "תחומי הלימוד והסטודנטים", "הנדסת חשמל ומחשבים",
+             "מסמכי המוסד בנושאי אקדמיה 360", "רב־תחומיות", "דמות הבוגר של הטכניון", "מוצג למנהלי האתר בלבד", "פרס נובל",
+             "אהרן צ׳חנובר", "רקע על המוסד", "מצוינות מחקרית", "השוואה למוסד אחר"]
     positions = [main.index(x) for x in order]
     assert positions == sorted(positions), order
     assert "לחברי הוועדה" not in main and "הגיש תכנית" not in main and "דיקן" not in main
@@ -103,10 +118,10 @@ def test_a_committee_member_sees_the_status_card(client, world):
 
 def test_an_institution_without_material_says_so_and_shows_no_empty_sections(client, world):
     main = _main(client, "/academia360/institutions/empty/")
-    assert "עוד לא נאסף חומר" in main
-    for heading in ("מה שחשוב לאקדמיה 360", "מה לומדים כאן", "מחקר שבולט כאן", "הסיפור של"):
+    assert "טרם נאסף מידע נוסף" in main
+    for heading in ("מסמכי המוסד בנושאי אקדמיה 360", "תחומי הלימוד והסטודנטים", "מוצג למנהלי האתר בלבד", "רקע על המוסד"):
         assert heading not in main, heading
-    assert "להשוות את" in main and "מצאתם טעות" in main
+    assert "השוואה למוסד אחר" in main and "הצעת תיקון" in main
 
 
 def test_unverified_rows_stay_off_the_page(client, world):

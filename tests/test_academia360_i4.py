@@ -68,6 +68,6 @@ def test_an_unbudgeted_page_never_frames_its_documents_as_the_program_or_shows_t
     Role.objects.create(user=u, kind=Role.COMMITTEE_MEMBER)
     client.login(username="c@example.com", password="pw-4410-x")
     html = client.get(reverse("academia360:institution", args=["reichman-university"])).content.decode()
-    assert "מה שחשוב לאקדמיה 360" not in html and "במילים של" in html
+    assert "מסמכי המוסד בנושאי אקדמיה 360" not in html and "מסמכי המוסד בנושאי הוראה, תעסוקה וקהילה" in html
     assert "a360-status-box" not in html
     assert "a360-status-box" in client.get(reverse("academia360:institution", args=["technion"])).content.decode()
