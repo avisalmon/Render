@@ -49,3 +49,24 @@ def test_agent_may_run_only_the_pdf_command(tmp_path):
     assert f"Bash({runner.pdf_command()}:*)" in allowed
     assert "pdftext.py" in runner.pdf_command() and " -I " in runner.pdf_command()
     assert runner.pdf_command() in seen["prompt"]
+
+
+def test_a_landing_refreshes_the_node_cells_its_rows_name(db):
+    """Task 162: the kindergarten row landed beside the asked stages, and its cell was not refreshed."""
+    from django.core.management import call_command
+
+    from industry import harvest
+    from industry.models import Cell, EconomyNode, Wave
+    call_command("industry_seed_catalogues")
+    up = EconomyNode.objects.get(code="8510")
+    EconomyNode.objects.create(code="8510-kg", name_he="גנים", depth=up.depth + 1, kind="sub_sector", parent=up)
+    w = Wave.objects.get(order=100)
+    w.status = Wave.RUNNING
+    w.save()
+    harvest.generate_cells(w)
+    rows = [{"metric": "teachers_count", "subject": {"node": "8510-kg"}},
+            {"metric": "teachers_count", "subject": {"node": "85"}},
+            {"metric": "nope", "subject": {"node": "85"}}]
+    named = {(c.metric.key, c.node.code) for c in harvest.cells_named(rows)}
+    assert named == {("teachers_count", "8510-kg"), ("teachers_count", "85")}
+    assert Cell.objects.filter(wave=w, metric__key="pupils", node__code="8510-kg").exists()   # not named, not taken

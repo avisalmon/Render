@@ -2125,3 +2125,10 @@ with the agent's own tools and give it a narrow tool for any format it
 cannot read; tell "could not read" apart from "not published"; make each
 part you need a cell, not only the whole.
 
+### 121. A key that gains a new kind: check every reader
+
+industry's cells could be by profession only; the pilot added cells by
+sector, and the landing still refreshed profession cells only. *Rule:*
+when a field can hold a new kind of value, search every place that reads
+it and test each with the new kind.
+

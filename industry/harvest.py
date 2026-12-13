@@ -200,15 +200,20 @@ def refresh_cells(cells):
 
 def cells_named(findings):
     """The cells of running waves that a batch's rows speak about (metric and
-    profession), beyond its own task: one table answers many cells."""
-    pairs = {(r.get("metric"), (r.get("subject") or {}).get("profession"))
-             for r in (findings or []) if isinstance(r, dict) and (r.get("subject") or {}).get("profession")}
-    if not pairs:
+    subject: profession, node or study field), beyond its own task: one table
+    answers many cells. Node and study-field subjects too since IN-1.23."""
+    keys = ("profession", "node", "study_field")
+    rows = set()
+    for r in findings or []:
+        subj = (r.get("subject") or {}) if isinstance(r, dict) else {}
+        named = tuple(subj.get(k) or None for k in keys)
+        if any(named):
+            rows.add((r.get("metric"),) + named)
+    if not rows:
         return []
-    qs = (Cell.objects.filter(wave__status=Wave.RUNNING, metric__key__in={m for m, _ in pairs},
-                              profession__code__in={p for _, p in pairs})
+    qs = (Cell.objects.filter(wave__status=Wave.RUNNING, metric__key__in={r[0] for r in rows})
           .select_related("metric", "profession", "node", "study_field"))
-    return [c for c in qs if (c.metric.key, c.profession.code) in pairs]
+    return [c for c in qs if (c.metric.key,) + tuple(getattr(c, k).code if getattr(c, k) else None for k in keys) in rows]
 
 
 ORDER = [Cell.EMPTY, Cell.JUDGEMENT, Cell.DISPUTED]
