@@ -81,3 +81,24 @@ Step 2 starts only after step 1 is checked and Avi agrees, and so on.
   (197,300) and pre-primary (29,200) add up to 226,500; teachers in both
   are counted twice. Guide updated: the total from the source, not the
   sum; the Ministry before a news item.
+- 2026-12-13, step 1, task 160 (teachers, 545k tokens, 4 landed, 4 not
+  found): totals only, 2023/24 about 210,000 (from a news item quoting
+  the release) and 2024/25 about 214,000 (a search snippet), kindergarten
+  24,200 from a news item quoting the Ministry. The stages came back not
+  found although they are in table א of the bureau's release 098/2025:
+  the agent fetched the PDF but could not read it. We read it (pymupdf):
+  2024/25 (an estimate) total 213,926; Hebrew + Arab education by stage:
+  pre-primary 18,092 + 3,557 = 21,649, primary 80,807 + 22,930 = 103,737,
+  lower secondary 36,284 + 9,193 = 45,477, upper secondary 48,506 +
+  12,146 = 60,652. The stages add up to 231,515, 17,589 (8%) over the
+  total: teachers in more than one stage. 2023/24: total 210,115; 22,503,
+  101,476, 43,754, 60,536. The release has no table by subject. Open
+  question: the eve-of-Rosh-Hashana release 304/2025 gives 224,500 with
+  29,200 pre-primary "including an estimate for Haredi kindergarten
+  teachers"; the dedicated release's pre-primary seems not to include
+  them (about 7,500 apart). Fixes (IN-1.23, PM-144): the agent may run one
+  shell command, a PDF-to-text helper, named in its prompt; the wave's
+  cells are the whole and each stage (whole_and_parts), pupils and
+  teachers only (employed on 85 is already in); the guide names table א.
+  The teachers cell is to be run again to prove the agent now reads it.
+

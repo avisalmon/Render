@@ -66,6 +66,12 @@ def _subjects(wave):
     if wave.subject_kind == "study_field":
         return [("study_field", s) for s in StudyField.objects.all()]
     model = Profession if wave.subject_kind == "profession" else EconomyNode
+    if wave.subject_filter == "whole_and_parts":
+        root = EconomyNode.objects.filter(code=wave.subject_root).first()
+        if not root:
+            return []
+        parts = [n for n in EconomyNode.objects.filter(kind="sub_sector") if n.is_within(root)]
+        return [("node", n) for n in [root] + sorted(parts, key=lambda n: n.code)]
     qs = model.objects.all()
     if wave.subject_depth is not None:
         qs = qs.filter(depth=wave.subject_depth)
