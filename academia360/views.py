@@ -15,6 +15,7 @@ from . import access
 from .models import (
     AccessLog,
     Criterion,
+    FollowUpMember,
     GuidelineSection,
     Institution,
     KpiDefinition,
@@ -114,8 +115,12 @@ def program_page(request):
         s.html = render_markdown(s.body)
         sections.append(s)
     kpis = list(KpiDefinition.objects.filter(program=program, submission__isnull=True, is_mandatory=True).order_by("order"))
+    # Q.4: the follow-up committee as the CHE published it
+    members = list(FollowUpMember.objects.filter(Q(program=program) | Q(program__isnull=True)))
     return render(request, "academia360/program.html", {
         "section": "program", "program": program, "criteria": criteria, "sections": sections, "kpis": kpis,
+        "members": members, "may_edit_members": access.may_write(request.user, FollowUpMember),
+        "members_source": next((m for m in members if m.source_url), None),
         "budget_m": round(program.total_budget_nis / 1_000_000) if program.total_budget_nis else None,
         "timeline": PROGRAM_TIMELINE,
     })
@@ -176,7 +181,7 @@ def institution(request, slug):
             letter_sent = ResponseLetter.objects.filter(submission__participation=part, sent_at__isnull=False).exists()
     sections = list(inst.sections.filter(published=True).order_by("order", "pk"))
     program_sections = [x for x in sections if x.kind == "program_public"]
-    story = [x for x in sections if x.kind != "program_public"]
+    story = [x for x in sections if x.kind != "program_public" and (x.kind != "research" or access.sees_research(request.user))]
     documents = list(inst.public_documents.filter(verified=True).prefetch_related("criteria").order_by("order", "pk"))
     # what they teach, and how many: units with their share and count, the programs under them
     units = list(inst.units.filter(parent__isnull=True).order_by("order", "name")
@@ -200,19 +205,21 @@ def institution(request, slug):
     headline = [facts[k] for k in ("students_total", "students_undergrad", "faculty_total") if k in facts]
     for m in headline:
         m.text = f"{m.value:,.0f}"
-    # research that stands out
-    distinctions = list(inst.distinctions.filter(verified=True).select_related("researcher").order_by("-year", "pk"))
+    # research that stands out: the admin's alone for now (Q.4, the program's lead, 2026-12-13)
+    research = access.sees_research(request.user)
+    distinctions = list(inst.distinctions.filter(verified=True).select_related("researcher")
+                        .order_by("-year", "pk")) if research else []
     weight = {"nobel": 0, "turing": 1, "wolf": 2, "israel_prize": 3, "emet": 4}
     prized = sorted((d for d in distinctions if d.kind in weight), key=lambda d: (weight[d.kind], -(d.year or 0)))
     prized, prized_more = prized[:10], prized[10:]  # the rest folded: a long list hides the people
     researchers = list(inst.researchers.filter(verified=True).order_by("-is_leading", "name_he")
-                       .prefetch_related("links", "metrics", "distinctions")[:8])
+                       .prefetch_related("links", "metrics", "distinctions")[:8]) if research else []
     for r in researchers:
         metrics = sorted(r.metrics.all(), key=lambda m: (m.as_of is None, m.as_of), reverse=True)
         r.h_index = next((m for m in metrics if m.metric == "h_index"), None)
         r.citations = next((m for m in metrics if m.metric == "citations"), None)
         r.prize = next((d for d in r.distinctions.all() if d.kind != "other"), None)
-    centers = list(inst.centers.order_by("order", "name"))
+    centers = list(inst.centers.order_by("order", "name")) if research else []
     timeline = list(inst.timeline.order_by("year", "pk"))
     collaborations = list(inst.collaborations.order_by("kind", "partner"))
     has_story = bool(story or timeline or centers or collaborations)
@@ -222,14 +229,14 @@ def institution(request, slug):
         "program": program, "program_sections": program_sections, "documents": documents,
         "taught": taught, "loose_programs": loose_programs, "headline": headline, "facts": facts,
         "distinctions": distinctions, "prized": prized, "prized_more": prized_more, "researchers": researchers,
-        "researcher_count": inst.researchers.filter(verified=True).count(),
+        "researcher_count": inst.researchers.filter(verified=True).count() if research else 0, "research": research,
         "centers": centers, "timeline": timeline, "story": story, "collaborations": collaborations,
         "has_story": has_story, "thin": thin, "can_edit": access.is_admin(request.user),
         **talk_context(request, inst, "institution"),
     })
 
 
-def _fact_rows(insts, program):
+def _fact_rows(insts, program, research=False):
     """The compare table's rows (B.6): public facts only, every number with
     its year, the newest verified value per key."""
     def cell(value="", note="", num=False):
@@ -274,10 +281,13 @@ def _fact_rows(insts, program):
     rows += [
         ("יחידות אקדמיות", [count_cell(i.units.filter(parent__isnull=True).count()) for i in insts]),
         ("תכניות לימוד", [count_cell(i.study_programs.filter(active=True).count()) for i in insts]),
-        ("חוקרים מובילים", [count_cell(i.researchers.filter(verified=True).count()) for i in insts]),
         ("שיתופי פעולה", [count_cell(i.collaborations.count()) for i in insts]),
-        ("מרכזי מחקר", [count_cell(i.centers.count()) for i in insts]),
     ]
+    if research:  # Q.4: the admin's alone for now
+        rows += [
+            ("חוקרים מובילים", [count_cell(i.researchers.filter(verified=True).count()) for i in insts]),
+            ("מרכזי מחקר", [count_cell(i.centers.count()) for i in insts]),
+        ]
     return [{"label": label, "cells": cells} for label, cells in rows if any(c["value"] for c in cells)]
 
 
@@ -288,7 +298,7 @@ def compare(request):
     columns = [{"inst": i} for i in insts]
     return render(request, "academia360/compare.html", {
         "section": "institutions", "slots": list(zip(("a", "b", "c"), slugs)), "columns": columns,
-        "rows": _fact_rows(insts, _program()) if len(insts) >= 2 else [],
+        "rows": _fact_rows(insts, _program(), access.sees_research(request.user)) if len(insts) >= 2 else [],
         "all_institutions": Institution.objects.filter(active=True).order_by("kind", "name_he"),
     })
 
@@ -300,8 +310,11 @@ def _split_areas(text):
 def researchers(request):
     """Who works on what, across institutions (B.3): grouped by institution,
     narrowed by institution, by an area word (the chips count people) and
-    by a search over names and areas. Verified people only."""
-    inst = request.GET.get("inst", "")
+    by a search over names and areas. Verified people only. The admin's
+    alone for now (Q.4)."""
+    if not access.sees_research(request.user):
+        return access.no_access(request)
+    inst =request.GET.get("inst", "")
     area = (request.GET.get("area") or "").strip()
     q = (request.GET.get("q") or "").strip()
     rows = Researcher.objects.filter(verified=True, institution__active=True).select_related("institution", "unit")
@@ -338,7 +351,10 @@ METRIC_NAMES = {"h_index": "h-index", "citations": "ציטוטים", "i10": "i10
 def researcher(request, slug):
     """A researcher's page (Epic P.4): who they are, what they work on, the
     dated metrics, selected publications, prizes, verified links, and the
-    colleagues at the same institution. A page with little says so."""
+    colleagues at the same institution. A page with little says so. The
+    admin's alone for now (Q.4)."""
+    if not access.sees_research(request.user):
+        return access.no_access(request)
     r = get_object_or_404(Researcher.objects.select_related("institution", "unit"), slug=slug, verified=True,
                           institution__active=True)
     metrics = []
@@ -372,7 +388,7 @@ def search(request):
         results["institutions"] = list(Institution.objects.filter(active=True).filter(
             Q(name_he__icontains=q) | Q(name_en__icontains=q) | Q(city__icontains=q) | Q(short_name_he__icontains=q)
         ).order_by("name_he")[:30])
-        results["researchers"] = list(Researcher.objects.filter(verified=True).filter(
+        results["researchers"] = [] if not access.sees_research(request.user) else list(Researcher.objects.filter(verified=True).filter(
             Q(name_he__icontains=q) | Q(name_en__icontains=q) | Q(areas__icontains=q)
         ).select_related("institution").order_by("name_he")[:30])
         results["programs"] = list(StudyProgram.objects.filter(active=True, name__icontains=q)

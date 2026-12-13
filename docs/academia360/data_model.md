@@ -290,3 +290,15 @@ if avodata publishes by institution:
 **The forum's audience** (spec 7.4.2) may add one role, `community`
 (approved by the admin, sees the community circle). Decided with the lead's
 answer, not before.
+
+## 14. Added by the lead's mail of 2026-12-13 (sprint Q.4)
+
+From spec 7.2, rows 13 to 16. The lead's word stands for Avi's.
+
+| Model | What it is | Main fields |
+| --- | --- | --- |
+| **FollowUpMember** | A member of the program's follow-up committee as the CHE published it, for the program page (`models_forum.py`). Public facts, not an account and not a role: who enters the committee's room is still `Role` | program, name, title (פרופ׳, ד״ר), affiliation (as published), is chair, order, source, source url, as of. The chair is listed first. Written by the admin only; the names live in production, never in the repo |
+
+**ForumEvent** gains `month_only` (a planned event whose day is not set: stored on the first of the month, shown as month and year, "coming" until the month ends).
+
+**The research circle.** Researcher, ResearcherMetric, ResearcherLink, Publication, Grant, ResearchCenter and Distinction move from the public circle to a new `research` circle that only the admin reads (`access.visible`, `access.sees_research`). No column changes and nothing is deleted; putting research back in public is one word per model.

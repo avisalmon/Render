@@ -16,6 +16,21 @@ from academia360.models import AgentRun, ChangeLog, Institution, Researcher
 
 pytestmark = pytest.mark.django_db
 
+
+@pytest.fixture(autouse=True)
+def research_as_before(monkeypatch):
+    """Q.4 (2026-12-13) keeps research for the admin alone. These tests cover
+    the research surfaces themselves, so they run with research open, as it
+    was built; tests/test_academia360_q4.py covers the closing."""
+    from academia360 import access as _access
+    from academia360 import models as _models
+
+    for name in ("Researcher", "ResearcherMetric", "ResearcherLink", "Publication", "Grant", "ResearchCenter",
+                 "Distinction"):
+        monkeypatch.setattr(getattr(_models, name), "CIRCLE", _models.PUBLIC)
+    monkeypatch.setattr(_access, "sees_research", lambda user: True)
+
+
 PORTAL = "https://cris.tau.ac.il/en/persons/abc"
 ORCID = "https://orcid.org/0000-0003-4305-6314"
 

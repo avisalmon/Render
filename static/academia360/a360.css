@@ -731,3 +731,14 @@ a.a360-state:hover { border-color: var(--a360-char); }
 @media (max-width: 360px) {
   .a360-nav a { padding: 8px 5px; font-size: 13px; min-width: 44px; }
 }
+
+/* Q.4 (2026-12-13): the follow-up committee roster, the month-only event date, the login help */
+.a360-members { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--a360-line); }
+.a360-member { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 14px 0; border-bottom: 1px solid var(--a360-line); }
+.a360-member > .a360-small { flex-basis: 100%; }
+.a360-member-del { margin-inline-start: auto; }
+.a360-member-del button { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--a360-teal-deep); text-decoration: underline; }
+.a360-member-new { margin-top: 18px; }
+.a360-member-new .a360-form { margin-top: 12px; }
+.a360-event-date b.a360-event-month { font-size: 13px; font-weight: 800; color: var(--a360-ink); }
+.a360-login-help { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: var(--a360-paper, #FBFBF9); border: 1px solid var(--a360-line); line-height: 1.6; }

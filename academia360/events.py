@@ -38,9 +38,9 @@ def _visible_materials(event, user):
 def events_page(request):
     rows = list(access.visible(ForumEvent.objects.all(), request.user).prefetch_related("materials"))
     today = timezone.localdate()
-    coming = sorted([e for e in rows if (e.ends_on or e.starts_on) >= today],
+    coming = sorted([e for e in rows if e.last_day >= today],
                     key=lambda e: (e.starts_on, e.starts_time or timezone.datetime.min.time(), e.pk))
-    past = [e for e in rows if (e.ends_on or e.starts_on) < today]
+    past = [e for e in rows if e.last_day < today]
     seen = {m.pk for m in access.visible(EventMaterial.objects.filter(event__in=rows), request.user)}
     for e in rows:
         e.shown_materials = [m for m in e.materials.all() if m.pk in seen]
@@ -84,6 +84,9 @@ def _clean_event(post, event):
         event.starts_on = date.fromisoformat(post.get("starts_on") or "")
     except ValueError:
         errors.append("צריך תאריך.")
+    event.month_only = post.get("month_only") == "1"
+    if event.month_only and getattr(event, "starts_on", None):
+        event.starts_on = event.starts_on.replace(day=1)
     raw_time = (post.get("starts_time") or "").strip()
     try:
         event.starts_time = time.fromisoformat(raw_time) if raw_time else None

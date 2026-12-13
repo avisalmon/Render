@@ -4,7 +4,7 @@
 <section class="a360-band">
   <div class="a360-wrap">
     <h1 class="a360-h1 a360-h1-page">אירועים ותוצרים</h1>
-    <p class="a360-lede a360-narrow">מפגשי הפורום, הכנסים והאירועים של התכנית, אלה שיהיו ואלה שהיו, ולכל אחד מה שיצא ממנו: הקלטות, מצגות וסיכומים.{% if not signed_in %} חלק מהחומרים פתוחים רק לוועדה ולמובילי התכנית במוסדות, אחרי <a href="{% url 'academia360:login' %}?next={{ request.get_full_path|urlencode }}">כניסה</a>.{% endif %}</p>
+    <p class="a360-lede a360-narrow">לוח האירועים וציוני הדרך של התכנית: מפגשי הפורום, כנסים וימי עיון, ולצד כל אירוע התוצרים שלו (הקלטות, מצגות וסיכומים).{% if not signed_in %} חלק מהתוצרים זמינים לחברי הוועדה ולמובילי התכנית במוסדות בלבד, לאחר <a href="{% url 'academia360:login' %}?next={{ request.get_full_path|urlencode }}">כניסה</a>.{% endif %}</p>
 
     {% if may_edit %}
     <details class="a360-fold a360-event-new"{% if not coming and not past %} open{% endif %}><summary>אירוע חדש</summary>
@@ -16,18 +16,18 @@
     </details>
     {% endif %}
 
-    <h2 class="a360-h2" id="coming">בקרוב</h2>
+    <h2 class="a360-h2" id="coming">אירועים מתוכננים</h2>
     {% if coming %}
     <div class="a360-events">{% for e in coming %}{% include "academia360/_event_row.html" %}{% endfor %}</div>
     {% else %}
-    <p class="a360-mute">אין כרגע אירוע מתוכנן שמוצג כאן.</p>
+    <p class="a360-mute">אין אירועים מתוכננים.</p>
     {% endif %}
 
-    <h2 class="a360-h2" id="past">היו</h2>
+    <h2 class="a360-h2" id="past">אירועים שהתקיימו</h2>
     {% if past %}
     <div class="a360-events">{% for e in past %}{% include "academia360/_event_row.html" %}{% endfor %}</div>
     {% else %}
-    <p class="a360-mute">עוד לא עלו לכאן אירועים שהיו.</p>
+    <p class="a360-mute">טרם הוזנו אירועים שהתקיימו.</p>
     {% endif %}
   </div>
 </section>

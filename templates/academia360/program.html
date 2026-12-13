@@ -8,9 +8,9 @@
     <div class="a360-hero-in a360-hero-in-inst">
       <div class="a360-hero-text">
         <div class="a360-kicker">תכנית ות״ת ומל״ג{% if program.year_from %} · {{ program.year_from }} עד {{ program.year_to }}{% endif %}</div>
-        <h1 class="a360-h1">{{ program.name|default:"אקדמיה 360" }}: שינוי עומק בתואר הראשון</h1>
+        <h1 class="a360-h1">{{ program.name|default:"אקדמיה 360" }}: קידום שינויי עומק בתכניות הלימודים לתואר ראשון</h1>
         <p class="a360-lede a360-narrow">{{ program.description }}</p>
-        <p class="a360-mute a360-narrow">{% if program.total_budget_nis %}<span class="a360-num">{{ budget_m }}</span> מיליון ₪ לארבע שנים, {% endif %}פתוחה לכל מוסד שות״ת מתקצבת, וכל המוסדות המתוקצבים שותפים בה. כל מוסד מגיש תכנית ארבע־שנתית, והוועדה קראה אותה דרך {{ criteria|length }} תחומי בדיקה, שחמישה מהם הם המבט הראשי.</p>
+        <p class="a360-mute a360-narrow">{% if program.total_budget_nis %}<span class="a360-num">{{ budget_m }}</span> מיליון ₪ לארבע שנים, {% endif %}מחציתם מתקציב ות״ת ומחציתם במימון משלים של המוסדות. התכנית פתוחה לכל המוסדות המתוקצבים על ידי ות״ת, וכולם שותפים בה. כל מוסד מגיש תכנית ארבע־שנתית, והוועדה בוחנת אותה לפי {{ criteria|length }} תחומי בדיקה, מהם חמישה תחומים מרכזיים.</p>
         <div class="a360-actions">
           <a href="#guidelines" class="a360-pill a360-pill-dark">ההנחיות, סעיף אחר סעיף</a>
           <a href="#kpis" class="a360-pill a360-pill-line">המדדים</a>
@@ -18,7 +18,7 @@
         </div>
       </div>
       <div class="a360-card a360-pad a360-prog-box">
-        <b>איפה התכנית עומדת</b>
+        <b>לוח הזמנים של התכנית</b>
         <div class="a360-rows">
           {% for when, what, state in timeline %}<div class="a360-row a360-row-tight"><span>{{ when }}</span><span class="{% if state == 'now' %}a360-b{% else %}a360-mute{% endif %}">{{ what }}</span></div>{% endfor %}
         </div>
@@ -30,8 +30,8 @@
 <section id="lens" class="a360-band a360-band-white">
   <div class="a360-wrap a360-two">
     <div>
-      <h2 class="a360-h2">איך הוועדה קוראת כל תכנית</h2>
-      <p class="a360-lede a360-mute">{{ criteria|length }} תחומי בדיקה, באותו סדר לכל מוסד. החמישה הצבועים הם הטבעת של אקדמיה 360: המבט שחוזר בכל דיון, בכל מכתב ובכל דוח.</p>
+      <h2 class="a360-h2">תחומי הבדיקה</h2>
+      <p class="a360-lede a360-mute">{{ criteria|length }} תחומי בדיקה, זהים לכל המוסדות. חמשת התחומים המסומנים בצבע הם התחומים המרכזיים של התכנית, ועליהם מתבססים הדיון, מכתבי התגובה והדיווח.</p>
     </div>
     <ol class="a360-domains">
       {% for c in criteria %}
@@ -70,11 +70,57 @@
   <div class="a360-wrap a360-two">
     <div>
       <h2 class="a360-h2">המדדים שות״ת קבעה לכולם</h2>
-      <p class="a360-lede a360-mute">{{ kpis|length }} מדדי חובה, זהים לכל מוסד, עם מצב נוכחי וצפי לכל שנה. לצדם כל מוסד מוסיף שניים עד ארבעה מדדים משלו, לפי התכנית שלו. המדדים המוסדיים נשארים בין המוסד לוועדה.</p>
+      <p class="a360-lede a360-mute">{{ kpis|length }} מדדי חובה, זהים לכל המוסדות, עם ערך בסיס ויעד לכל שנה. בנוסף, כל מוסד מגדיר שניים עד ארבעה מדדים מוסדיים בהתאם לתכניתו. המדדים המוסדיים אינם מוצגים לציבור.</p>
     </div>
     <ol class="a360-kpis">
       {% for k in kpis %}<li><b dir="auto">{{ k.name }}</b>{% if k.how_measured %}<span class="a360-mute" dir="auto">{{ k.how_measured }}</span>{% endif %}{% if k.explanation %}<span class="a360-mute a360-small" dir="auto">{{ k.explanation }}</span>{% endif %}</li>{% endfor %}
     </ol>
+  </div>
+</section>
+{% endif %}
+
+{% if members or may_edit_members %}
+<section id="committee" class="a360-band{% if kpis %}{% else %} a360-band-white{% endif %}">
+  <div class="a360-wrap a360-two">
+    <div>
+      <h2 class="a360-h2">ועדת המעקב</h2>
+      <p class="a360-lede a360-mute">ות״ת מינתה ועדת מעקב ללוות את התכנית: הוועדה בוחנת את תכניות המוסדות, משיבה להן במכתבי תגובה ומלווה את הביצוע ואת הדיווח.</p>
+      {% if members_source %}<p class="a360-src">מקור: <a href="{{ members_source.source_url }}" rel="noopener">{{ members_source.source|default:"החלטת ות״ת על הרכב ועדת המעקב, אתר המועצה להשכלה גבוהה" }}</a>{% if members_source.as_of %} · {{ members_source.as_of|date:"d.m.Y" }}{% endif %}</p>{% endif %}
+    </div>
+    <div>
+      {% if members %}
+      <ul class="a360-members">
+        {% for m in members %}
+        <li class="a360-member">
+          <b dir="auto">{% if m.title %}{{ m.title }} {% endif %}{{ m.name }}</b>{% if m.is_chair %} <span class="a360-tag a360-tag-teal">יו״ר הוועדה</span>{% endif %}
+          {% if m.affiliation %}<span class="a360-mute a360-small" dir="auto">{{ m.affiliation }}</span>{% endif %}
+          {% if may_edit_members %}<form method="post" action="{% url 'academia360:follow_up_delete' m.pk %}" class="a360-member-del">{% csrf_token %}<button type="submit" class="a360-link-sm" aria-label="הסרת {{ m.name }} מהרשימה">הסרה</button></form>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="a360-mute">הרכב הוועדה טרם הוזן.</p>
+      {% endif %}
+      {% if may_edit_members %}
+      <details class="a360-fold a360-member-new"{% if not members %} open{% endif %}><summary>הוספת חבר/ת ועדה <span class="a360-mute a360-small">· למנהלי האתר</span></summary>
+        <form method="post" action="{% url 'academia360:follow_up_add' %}" class="a360-form">
+          {% csrf_token %}
+          <div class="a360-event-grid">
+            <label class="a360-field"><span>תואר</span><input type="text" name="title" maxlength="40" dir="auto" placeholder="פרופ׳"></label>
+            <label class="a360-field"><span>שם</span><input type="text" name="name" maxlength="160" dir="auto" required></label>
+          </div>
+          <label class="a360-field"><span>תפקיד ומוסד, כפי שפורסמו</span><input type="text" name="affiliation" maxlength="300" dir="auto"></label>
+          <label class="a360-check"><input type="checkbox" name="is_chair" value="1"> <span>יו״ר הוועדה</span></label>
+          <div class="a360-event-grid">
+            <label class="a360-field"><span>מקור</span><input type="text" name="source" maxlength="200" dir="auto" value="{{ members_source.source|default:'החלטת ות״ת על הרכב ועדת המעקב' }}"></label>
+            <label class="a360-field"><span>קישור למקור</span><input type="url" name="source_url" dir="ltr" placeholder="https://" value="{{ members_source.source_url|default:'' }}"></label>
+            <label class="a360-field"><span>תאריך המקור</span><input type="date" name="as_of" value="{{ members_source.as_of|date:'Y-m-d' }}"></label>
+          </div>
+          <button type="submit" class="a360-pill a360-pill-dark">הוספה לרשימה</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
   </div>
 </section>
 {% endif %}
@@ -84,11 +130,11 @@
   <div class="a360-wrap a360-rel a360-two">
     <div>
       <h2 class="a360-h2">המקורות הרשמיים</h2>
-      <p class="a360-lede a360-mute">האתר הזה מסכם; המקור הוא מל״ג וות״ת. מה שכתוב כאן נבדק מולם, וכל תיקון מתקבל בברכה.</p>
+      <p class="a360-lede a360-mute">המידע באתר מסוכם מתוך פרסומי המועצה להשכלה גבוהה וות״ת, שהם המקור המחייב. הערות ותיקונים יתקבלו בברכה.</p>
     </div>
     <div class="a360-rows">
       {% if program.official_url %}<div class="a360-row"><a href="{{ program.official_url }}" rel="noopener">החלטת ות״ת על תכנית אקדמיה 360</a><span class="a360-mute a360-small">אתר המועצה להשכלה גבוהה</span></div>{% endif %}
-      <div class="a360-row"><a href="{% url 'academia360:institutions' %}">המוסדות בתכנית ומה כל אחד פרסם</a><span class="a360-mute a360-small">באתר הזה</span></div>
+      <div class="a360-row"><a href="{% url 'academia360:institutions' %}">המוסדות השותפים בתכנית</a><span class="a360-mute a360-small">באתר הזה</span></div>
     </div>
   </div>
 </section>

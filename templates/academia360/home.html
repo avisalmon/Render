@@ -1,5 +1,5 @@
 {% extends "academia360/base.html" %}
-{% block title %}אקדמיה 360° · התכנית, המוסדות, ומה שכל אחד הציע{% endblock %}
+{% block title %}אקדמיה 360° · תכנית ות״ת לקידום שינויי עומק בתואר הראשון{% endblock %}
 {% block content %}
 <section class="a360-hero">
   <svg class="a360-arc a360-arc-tl" aria-hidden="true" viewBox="0 0 520 520"><circle cx="260" cy="260" r="200" fill="none" stroke="#E7F5F7" stroke-width="88"/></svg>
@@ -7,17 +7,17 @@
   <div class="a360-wrap a360-hero-in">
     <div class="a360-hero-text">
       <div class="a360-kicker">תכנית ות״ת ומל״ג · תשפ״ה עד תשפ״ח</div>
-      <h1 class="a360-h1">לחשוב מחדש על התואר הראשון, בכל מוסד, מכל הכיוונים.</h1>
-      <p class="a360-lede">{% if program and program.description %}{{ program.description }}{% else %}אקדמיה 360 מזמינה כל מוסד מתוקצב להשכלה גבוהה לבנות אסטרטגיה רב־שנתית לעדכון תכניות הלימוד לתואר ראשון: הוראה חדשנית, תעסוקתיות הבוגרים, ומעורבות בחברה ובקהילה. האתר הזה אוסף את התכנית, את המוסדות ואת מה שכל אחד מהם הציע, במקום אחד, בשפה פשוטה.{% endif %}</p>
+      <h1 class="a360-h1">קידום שינויי עומק בתואר הראשון</h1>
+      <p class="a360-lede">{% if program and program.description %}{{ program.description }}{% else %}תכנית אקדמיה 360 נועדה לעודד את המוסדות המתוקצבים לפתח אסטרטגיה רב־שנתית לעדכון תכניות הלימודים לתואר ראשון, בשלושה מישורים: איכות ההוראה ותוצרי הלמידה, התאמת ההוראה לצורכי המשק ולשוק העבודה, וחיזוק הקשר בין האקדמיה לחברה ולקהילה. האתר מרכז את מידע התכנית, את המוסדות השותפים בה ואת האירועים והתוצרים שלה.{% endif %}</p>
       <div class="a360-actions">
-        <a href="#program" class="a360-pill a360-pill-dark">מה התכנית מבקשת</a>
-        <a href="#who" class="a360-pill a360-pill-line">מי משתתף</a>
+        <a href="#program" class="a360-pill a360-pill-dark">עיקרי התכנית</a>
+        <a href="#who" class="a360-pill a360-pill-line">המוסדות השותפים</a>
       </div>
     </div>
     <div class="a360-card a360-ring-card">
-      <div class="a360-small a360-mute a360-b">חמשת המבטים של הוועדה על כל תכנית</div>
+      <div class="a360-small a360-mute a360-b">חמשת תחומי הבדיקה המרכזיים</div>
       <div class="a360-ring-row">
-        <svg class="a360-ring" viewBox="0 0 200 200" role="img" aria-label="טבעת בחמישה צבעים, מבט אחד על כל קריטריון">
+        <svg class="a360-ring" viewBox="0 0 200 200" role="img" aria-label="טבעת בחמישה צבעים, צבע לכל תחום בדיקה">
           {% for c in criteria|slice:":5" %}<circle cx="100" cy="100" r="74" fill="none" stroke="{{ c.colour }}" stroke-width="26" stroke-dasharray="86 379" class="a360-ring-seg a360-ring-seg-{{ forloop.counter }}" transform="rotate(-90 100 100)"/>{% empty %}
           <circle cx="100" cy="100" r="74" fill="none" stroke="#63BAC5" stroke-width="26" stroke-dasharray="86 379" class="a360-ring-seg a360-ring-seg-1" transform="rotate(-90 100 100)"/>
           <circle cx="100" cy="100" r="74" fill="none" stroke="#F6C21A" stroke-width="26" stroke-dasharray="86 379" class="a360-ring-seg a360-ring-seg-2" transform="rotate(-90 100 100)"/>
@@ -26,7 +26,7 @@
           <circle cx="100" cy="100" r="74" fill="none" stroke="#323435" stroke-width="26" stroke-dasharray="86 379" class="a360-ring-seg a360-ring-seg-5" transform="rotate(-90 100 100)"/>
           {% endfor %}
           <text x="100" y="94" text-anchor="middle" class="a360-ring-big">360°</text>
-          <text x="100" y="116" text-anchor="middle" class="a360-ring-small">מבט מלא</text>
+          <text x="100" y="116" text-anchor="middle" class="a360-ring-small">תחומי בדיקה</text>
         </svg>
         <ol class="a360-ring-list">
           {% for c in criteria|slice:":5" %}<li><span class="a360-dot" style="background:{{ c.colour }}"></span>{{ c.name }}</li>{% empty %}
@@ -45,11 +45,11 @@
 {% if asks %}
 <section class="a360-ask-band" aria-label="לקחת חלק בתכנית">
   <div class="a360-wrap a360-ask-in">
-    <b>רוצים לקחת חלק?</b>
+    <b>בקשת הרשאה</b>
     {% for a in asks %}
-      {% if a.state == "held" %}<span class="a360-ask-state">את/ה {{ a.word }}</span>
+      {% if a.state == "held" %}<span class="a360-ask-state">ההרשאה שלך: {{ a.word }}</span>
       {% elif a.state == "waiting" %}<span class="a360-ask-state">הבקשה להיות {{ a.word }} ממתינה לאישור</span>
-      {% else %}<a class="a360-pill a360-pill-line a360-pill-sm" href="{% url 'academia360:join' %}?kind={{ a.kind }}">לבקש להיות {{ a.word }}</a>{% endif %}
+      {% else %}<a class="a360-pill a360-pill-line a360-pill-sm" href="{% url 'academia360:join' %}?kind={{ a.kind }}">בקשת הרשאה: {{ a.word }}</a>{% endif %}
     {% endfor %}
   </div>
 </section>
@@ -58,16 +58,16 @@
 <section id="program" class="a360-band a360-band-white">
   <div class="a360-wrap a360-two">
     <div>
-      <h2 class="a360-h2">מה התכנית מבקשת</h2>
-      <p class="a360-lede a360-mute">לא פרויקט בקורס אחד, אלא שינוי עומק: תכנית ארבע־שנתית שמכסה לפחות חמישית מתכניות הלימוד לתואר ראשון, או חמישית מהסטודנטים, עם יעדים, אבני דרך ותקציב שהמוסד מוסיף משלו.</p>
-      <div class="a360-actions"><a href="{% url 'academia360:program' %}" class="a360-pill a360-pill-line">התכנית במלואה: ההנחיות והמדדים</a></div>
+      <h2 class="a360-h2">עיקרי התכנית</h2>
+      <p class="a360-lede a360-mute">כל מוסד מגיש תכנית ארבע־שנתית לשינוי עומק, החלה על 20% לפחות מתכניות הלימודים לתואר ראשון או מהסטודנטים לתואר ראשון, ובה יעדים, אבני דרך ותקציב, לרבות השלמה מתקציב המוסד.</p>
+      <div class="a360-actions"><a href="{% url 'academia360:program' %}" class="a360-pill a360-pill-line">התכנית: ההנחיות והמדדים</a></div>
     </div>
     <div class="a360-asks">
-      <div class="a360-ask" style="border-top-color:#63BAC5"><b>דמות הבוגר</b><span>מי יוצא מהתואר, ואילו יכולות הוא נושא איתו לעולם משתנה. זו מפת הדרכים לכל עדכון.</span></div>
-      <div class="a360-ask" style="border-top-color:#F6C21A"><b>תו תקן מוסדי</b><span>מה הופך תכנית לימודים ל"מעודכנת": רף ברור, מדיד, שחל על כל מחלקה וניתן לבדיקה.</span></div>
-      <div class="a360-ask" style="border-top-color:#EE6B67"><b>התנסות וקשר למעסיקים</b><span>פרויקטים, התמחויות ומרצים מהשטח, משלושת המגזרים: עסקי, ציבורי ושלישי.</span></div>
-      <div class="a360-ask" style="border-top-color:#8FC457"><b>הכשרת סגל ותגמול</b><span>מרצים שמלווים בשינוי הקורס שלהם, ומוסד שיודע להכיר בזה.</span></div>
-      <div class="a360-ask a360-ask-wide" style="border-top-color:#323435"><b>מדדי הצלחה</b><span>מדדים שות״ת קבעה לכולם, ושניים עד ארבעה שכל מוסד מוסיף, עם מצב נוכחי וצפי לכל שנה. חמישה־עשר אחוזים מהתמיכה מוקדשים לקשרי אקדמיה־קהילה.</span></div>
+      <div class="a360-ask" style="border-top-color:#63BAC5"><b>דמות הבוגר</b><span>הגדרת הידע והמיומנויות של בוגרי התואר, כבסיס לעדכון תכניות הלימודים.</span></div>
+      <div class="a360-ask" style="border-top-color:#F6C21A"><b>תו תקן מוסדי</b><span>רף מוסדי ברור ומדיד לתכנית לימודים מעודכנת, החל על כל היחידות.</span></div>
+      <div class="a360-ask" style="border-top-color:#EE6B67"><b>התנסות וקשר למעסיקים</b><span>התנסות מעשית במהלך התואר וקשר עם מעסיקים מהמגזר העסקי, הציבורי והשלישי.</span></div>
+      <div class="a360-ask" style="border-top-color:#8FC457"><b>הכשרת סגל ותגמול</b><span>ליווי הסגל האקדמי בעדכון הקורסים, ומנגנוני הכרה ותגמול.</span></div>
+      <div class="a360-ask a360-ask-wide" style="border-top-color:#323435"><b>מדדי הצלחה</b><span>מדדי חובה שקבעה ות״ת ושניים עד ארבעה מדדים מוסדיים, עם ערך בסיס ויעד לכל שנה. 15% מהתמיכה מיועדים לקשרי אקדמיה, חברה וקהילה.</span></div>
     </div>
   </div>
 </section>
@@ -77,8 +77,8 @@
   <div class="a360-wrap a360-rel">
     <div class="a360-head-row">
       <div class="a360-narrow">
-        <h2 class="a360-h2">מי משתתף</h2>
-        <p class="a360-lede a360-mute">{{ count }} מוסדות מתוקצבים{% if not_applied %}. {{ applied }} מהם שותפים בתכנית{% else %}, וכולם שותפים בתכנית{% endif %}. כל שם פותח את עמוד המוסד: מה הוא מלמד וכמה לומדים בו, מי חוקר בו, ומה פרסם על התכנית שלו.</p>
+        <h2 class="a360-h2">המוסדות השותפים</h2>
+        <p class="a360-lede a360-mute">{{ count }} מוסדות מתוקצבים{% if not_applied %}. {{ applied }} מהם שותפים בתכנית{% else %}, וכולם שותפים בתכנית{% endif %}. בעמוד כל מוסד: תחומי הלימוד ומספרי הסטודנטים, ומסמכים שהמוסד פרסם בנושאי התכנית.</p>
       </div>
       <a href="{% url 'academia360:institutions' %}" class="a360-pill a360-pill-line">כל המוסדות</a>
     </div>
@@ -89,7 +89,7 @@
         {% for i in rows %}<a href="{% url 'academia360:institution' i.slug %}" {% if not i.applied %}class="a360-out"{% endif %}><span dir="auto">{{ i.name }}</span>{% if not i.applied %} <small>· לא ניגש</small>{% endif %}</a>{% endfor %}
       </div>
       {% empty %}
-      <p class="a360-mute">עוד אין מוסדות במערכת.</p>
+      <p class="a360-mute">טרם הוזנו מוסדות.</p>
       {% endfor %}
     </div>
   </div>
@@ -97,7 +97,7 @@
 
 <section class="a360-band a360-band-white">
   <div class="a360-wrap">
-    <h2 class="a360-h2">איפה התכנית עומדת</h2>
+    <h2 class="a360-h2">לוח הזמנים של התכנית</h2>
     <ol class="a360-steps">
       {% for when, what, state in timeline %}
       <li class="a360-step a360-step-{{ state }}"><span class="a360-step-dot"></span><b>{{ when }}</b><span class="a360-mute">{{ what }}</span></li>
@@ -109,11 +109,11 @@
 <section class="a360-band">
   <svg class="a360-arc a360-arc-tr2" aria-hidden="true" viewBox="0 0 400 400"><circle cx="200" cy="200" r="140" fill="none" stroke="#EEF6E3" stroke-width="64" stroke-dasharray="500 400" stroke-linecap="round" transform="rotate(30 200 200)"/></svg>
   <div class="a360-wrap a360-rel">
-    <h2 class="a360-h2">איך מוצאים כאן את הדרך</h2>
+    <h2 class="a360-h2">גישה לאתר</h2>
     <div class="a360-doors">
-      <div class="a360-card a360-door"><span class="a360-door-icon" style="background:#E7F5F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7C88" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg></span><b>אני סקרן או סקרנית</b><p class="a360-mute">הכול כאן פתוח בלי כניסה: התכנית, המוסדות, תכניות הלימוד והחוקרים.</p><a href="{% url 'academia360:program' %}">להתחיל מהתכנית</a></div>
-      <div class="a360-card a360-door"><span class="a360-door-icon" style="background:#FEF5D6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A5A00" stroke-width="1.8" aria-hidden="true"><path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5"/></svg></span><b>אני מוביל או מובילה את התכנית במוסד</b><p class="a360-mute">הגשת החומרים, המדדים והתקציב של המוסד שלכם, ומכתבי הוועדה. <a class="a360-link-sm" href="{% url 'academia360:join' %}?kind=leader">עוד אין לכם גישה? בקשו להצטרף</a></p><a href="{% url 'academia360:login' %}">כניסה</a></div>
-      <div class="a360-card a360-door"><span class="a360-door-icon" style="background:#FCE7E6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3302D" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg></span><b>אני בוועדה</b><p class="a360-mute">תיקי המוסדות, טופס הבדיקה, הדיון הפנימי, ההחלטות והמכתבים. <a class="a360-link-sm" href="{% url 'academia360:join' %}?kind=committee">חבר/ת ועדה בלי גישה? בקשו להצטרף</a></p><a href="{% url 'academia360:login' %}">כניסה לוועדה</a></div>
+      <div class="a360-card a360-door"><span class="a360-door-icon" style="background:#E7F5F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7C88" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg></span><b>הציבור הרחב</b><p class="a360-mute">מידע התכנית, המוסדות ותכניות הלימודים פתוח לעיון ללא כניסה.</p><a href="{% url 'academia360:program' %}">לעיון בתכנית</a></div>
+      <div class="a360-card a360-door"><span class="a360-door-icon" style="background:#FEF5D6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A5A00" stroke-width="1.8" aria-hidden="true"><path d="M4 20h16M6 20V9l6-4 6 4v11M10 20v-5h4v5"/></svg></span><b>מובילי התכנית במוסדות</b><p class="a360-mute">הגשת החומרים, המדדים והתקציב של המוסד, ומכתבי הוועדה. <a class="a360-link-sm" href="{% url 'academia360:join' %}?kind=leader">בקשת הרשאה</a></p><a href="{% url 'academia360:login' %}">כניסה</a></div>
+      <div class="a360-card a360-door"><span class="a360-door-icon" style="background:#FCE7E6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3302D" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg></span><b>חברי ועדת המעקב</b><p class="a360-mute">תיקי המוסדות, ההגשות, טופס הבדיקה, הדיון הפנימי, ההחלטות ומכתבי התגובה. <a class="a360-link-sm" href="{% url 'academia360:join' %}?kind=committee">בקשת הרשאה</a></p><a href="{% url 'academia360:login' %}">כניסה לחברי הוועדה</a></div>
     </div>
   </div>
 </section>

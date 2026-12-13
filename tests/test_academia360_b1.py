@@ -62,7 +62,7 @@ def _page(client):
 
 def test_the_page_is_open_and_tells_the_program_in_numbers(client, world):
     html = _page(client)
-    assert "אקדמיה 360: שינוי עומק בתואר הראשון" in html
+    assert "אקדמיה 360: קידום שינויי עומק בתכניות הלימודים לתואר ראשון" in html
     assert "תיאור התכנית במשפט." in html
     assert '<span class="a360-num">200</span> מיליון ₪' in html
     assert "3 תחומי בדיקה" in html
@@ -101,7 +101,7 @@ def test_sections_hide_when_their_rows_are_missing(client, world):
     KpiDefinition.objects.all().delete()
     html = _page(client)
     assert 'id="guidelines"' not in html and 'id="kpis"' not in html
-    assert "איך הוועדה קוראת כל תכנית" in html
+    assert "תחומי הבדיקה" in html
 
 
 def test_without_a_program_the_page_is_the_apps_own_404(client):

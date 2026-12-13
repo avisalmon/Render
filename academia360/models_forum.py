@@ -42,6 +42,9 @@ class ForumEvent(Row):
     kind = models.CharField(max_length=20, choices=KINDS, default=FORUM)
     starts_on = models.DateField()
     starts_time = models.TimeField(null=True, blank=True)
+    # Q.4: a planned event whose day is not set yet is shown by its month only
+    # (starts_on is then the first of that month)
+    month_only = models.BooleanField(default=False)
     ends_on = models.DateField(null=True, blank=True, help_text="Only when it runs over more than one day")
     place = models.CharField(max_length=200, blank=True)
     online_url = models.URLField(blank=True)
@@ -54,6 +57,44 @@ class ForumEvent(Row):
 
     def __str__(self):
         return f"{self.starts_on:%d.%m.%Y} · {self.title}"
+
+    @property
+    def last_day(self):
+        """The last day the event may still fall on: its end, or for a
+        month-only event the end of that month."""
+        if self.ends_on:
+            return self.ends_on
+        if self.month_only:
+            import calendar
+
+            return self.starts_on.replace(day=calendar.monthrange(self.starts_on.year, self.starts_on.month)[1])
+        return self.starts_on
+
+
+class FollowUpMember(Row):
+    """A member of the program's follow-up committee as the CHE published it
+    (Q.4, the program's lead, 2026-12-13): public facts shown on the program
+    page, each with its source and date. Not a role and not an account: who
+    may enter the committee's room is `Role`; this is the public roster."""
+
+    CIRCLE = PUBLIC
+
+    program = models.ForeignKey(Program, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="follow_up_members")
+    name = models.CharField(max_length=160)
+    title = models.CharField(max_length=40, blank=True, help_text="פרופ׳, ד״ר, מר, גב׳")
+    affiliation = models.CharField(max_length=300, blank=True, help_text="As published, e.g. the role and institution")
+    is_chair = models.BooleanField(default=False)
+    order = models.PositiveSmallIntegerField(default=0)
+    source = models.CharField(max_length=200, blank=True)
+    source_url = models.URLField(max_length=500, blank=True)
+    as_of = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-is_chair", "order", "pk"]
+
+    def __str__(self):
+        return f"{self.title} {self.name}".strip()
 
 
 def material_path(instance, filename):

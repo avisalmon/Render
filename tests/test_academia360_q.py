@@ -54,7 +54,9 @@ def test_the_program_is_360_in_the_bar_and_researchers_stay(client, world):
     html = client.get(reverse("academia360:home")).content.decode()
     bar = html.split('class="a360-nav"', 1)[1].split("</nav>", 1)[0]
     assert ">360</a>" in bar and ">התכנית</a>" not in bar
-    assert bar.index(">360</a>") < bar.index(">המוסדות</a>") < bar.index(">החוקרים</a>")
+    assert bar.index(">360</a>") < bar.index(">המוסדות</a>")
+    # Q.4 (the program's lead, 2026-12-13): research is the admin's alone, so the public bar has no researchers tab
+    assert ">החוקרים</a>" not in bar
 
 
 def test_the_institution_page_teaches_first_then_what_matters_then_research(client, world):
@@ -63,11 +65,11 @@ def test_the_institution_page_teaches_first_then_what_matters_then_research(clie
     PublicDocument.objects.create(institution=tech, title="דמות הבוגר", kind="graduate_profile", source="אתר המוסד")
     html = client.get(reverse("academia360:institution", args=["technion"])).content.decode()
     main = html.split("<main", 1)[1]
-    teach = main.index("מה לומדים כאן, וכמה")
-    matters = main.index("מה שחשוב לאקדמיה 360")
+    teach = main.index("תחומי הלימוד והסטודנטים")
+    matters = main.index("מסמכי המוסד בנושאי אקדמיה 360")
     assert teach < matters
-    if "מחקר שבולט כאן" in main:
-        assert matters < main.index("מחקר שבולט כאן")
+    if "מוצג למנהלי האתר בלבד" in main:
+        assert matters < main.index("מוצג למנהלי האתר בלבד")
 
 
 def test_an_institution_outside_the_budget_is_not_eligible_never_did_not_apply(client, world):

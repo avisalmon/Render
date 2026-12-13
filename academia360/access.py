@@ -22,7 +22,7 @@ from functools import wraps
 from django.db.models import Q
 from django.shortcuts import render
 
-from .models import COMMITTEE, INSTITUTION, PUBLIC, CommitteeAttribute, LeaderOf, Role
+from .models import COMMITTEE, INSTITUTION, PUBLIC, RESEARCH, CommitteeAttribute, LeaderOf, Role
 
 PRIVATE = "private"
 
@@ -76,6 +76,12 @@ def leader_institution_ids(user):
     return cached
 
 
+def sees_research(user):
+    """Q.4 (the program's lead, 2026-12-13): research and researchers are the
+    admin's alone for now. Every page and the API ask here."""
+    return is_admin(user)
+
+
 def circle(user):
     """The widest circle this person is in."""
     if is_committee(user):
@@ -97,6 +103,8 @@ def visible(queryset, user):
     c = circle_of(model)
     if is_admin(user):
         return queryset
+    if c == RESEARCH:
+        return queryset.none()  # Q.4: the admin's alone, for now
     if c == PUBLIC:
         return queryset
     if c == COMMITTEE and is_committee(user):

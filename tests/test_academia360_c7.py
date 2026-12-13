@@ -73,7 +73,7 @@ def test_approving_from_a_search_result_gives_the_role_and_returns_to_the_search
 
 
 def test_home_offers_every_signed_in_person_to_ask_for_either_role(client, world):
-    assert "לבקש להיות" not in client.get(reverse("academia360:home")).content.decode()  # anonymous: no strip
+    assert "בקשת הרשאה:" not in client.get(reverse("academia360:home")).content.decode()  # anonymous: no strip
     User.objects.create_user("new@example.com", "new@example.com", PW)
     client.login(username="new@example.com", password=PW)
     html = client.get(reverse("academia360:home")).content.decode()
@@ -85,9 +85,9 @@ def test_home_says_a_request_waits_and_a_role_is_held_and_admins_see_no_strip(cl
     client.login(username="dana.cohen@uni.example", password=PW)
     html = client.get(reverse("academia360:home")).content.decode()
     assert "הבקשה להיות חבר/ת ועדה ממתינה לאישור" in html
-    assert "לבקש להיות מוביל/ת התכנית במוסד" in html and "לבקש להיות חבר/ת ועדה" not in html
+    assert "בקשת הרשאה: מוביל/ת התכנית במוסד" in html and "בקשת הרשאה: חבר/ת ועדה" not in html
     client.login(username="y.levi@example.org", password=PW)
     html = client.get(reverse("academia360:home")).content.decode()
-    assert "את/ה מוביל/ת התכנית במוסד" in html
+    assert "ההרשאה שלך: מוביל/ת התכנית במוסד" in html
     client.login(username="avi@example.com", password=PW)
     assert "רוצים לקחת חלק?" not in client.get(reverse("academia360:home")).content.decode()
