@@ -2108,3 +2108,11 @@ check parts against the whole; stop after every step for a review and a
 correction of the agents' instructions; and compare overlaps along the
 tree (an ancestor and its descendant count the same people).
 
+### 119. Ask the source at the breakdown it publishes
+
+industry's education pilot asked for numbers by ISIC class; the bureau
+publishes education only as a whole, and the first agent task spent its
+budget proving it. *Rule:* before designing a harvest, open the main
+source and see its breakdown; ask at that level, and let finer parts come
+as nodes under a whole the source gives.
+

@@ -17,6 +17,29 @@ Newest first.
 
 ---
 
+## PM-143 · 2026-12-13 · industry: the pilot's first task asked for numbers no source publishes
+
+**What happened.** Step 1 of the education pilot asked for workers,
+pupils and teachers by ISIC class under education (8510, 8521 and so
+on). The first task spent about 586k tokens to find, correctly, that the
+bureau publishes education employment only as a whole, and landed one
+number. The stages that matter in Israel (kindergarten, primary, lower
+and upper secondary) are not ISIC classes either. The stop after the
+first task caught it; the wave was held and redesigned before a second
+task ran.
+
+**Why the process let it.** The cells were designed from the
+classification tree we hold, not from what the sources publish. Nobody
+opened the source before asking it a question.
+
+**Rule.** Before designing what an agent harvests, open the main source
+and see at which breakdown it publishes; ask for that breakdown, and let
+the agent add finer parts as nodes under a whole the source gives. A
+hand-changed wave drops the cells it no longer asks (mistake 119).
+
+Here: docs/building_an_app.md mistake 119; docs/industry/pilot_education.md (log); industry/harvest.py generate_cells
+BKM: FullStackBKM mistake 140 (5b0cda1)
+
 ## PM-142 · 2026-12-13 · industry: running wide before one domain was right
 
 **What happened.** The harvest ran over the whole economy for three days

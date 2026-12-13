@@ -104,9 +104,12 @@ WAVES = [
     # The education pilot, step 1 (Avi 2026-12-13, docs/industry/pilot_education.md). Created planned; started
     # from the board when the step is approved. No pilot wave is listed after it, so finishing it starts
     # nothing: every step stops for a review before the next one is written here.
-    dict(order=100, name="פיילוט חינוך, שלב 1: הביקוש היום", subject_kind="node", subject_depth=3,
-         subject_root="85", metrics=["employed_count", "pupils", "teachers_count"], year_from=2024, year_to=2025,
+    # One cell per metric on education as a whole (division 85): the bureau publishes no ISIC class below it
+    # (task 157), so the agent brings the stages as nodes and the parts as findings under the whole.
+    dict(order=100, name="פיילוט חינוך, שלב 1: הביקוש היום", subject_kind="node", subject_depth=1,
+         subject_root="85", metrics=["employed_count", "pupils", "teachers_count"], year_from=2023, year_to=2025,
          exit_share=0.8,
-         goal="education today, by the 80% rule: workers in each ISIC class of education, pupils and teachers "
-              "by stage, and in secondary school teachers by subject group; parts add up to the whole"),
+         goal="education today, by the 80% rule: pupils and teachers by stage of the school system, in secondary "
+              "school teachers by subject group, and who the other workers in education are; parts add up to "
+              "the whole"),
 ]

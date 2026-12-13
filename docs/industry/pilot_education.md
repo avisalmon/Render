@@ -60,3 +60,10 @@ Step 2 starts only after step 1 is checked and Avi agrees, and so on.
   the budget windows paused). Found before step 1: the double-count check
   compared the same profession only, so a broad group above and a
   detailed one below were not caught; fixed (IN-1.22).
+- 2026-12-13, step 1, first task (157): asked workers, pupils and
+  teachers by ISIC class; the bureau publishes education only as a whole
+  (545.8 thousand employed in 2023, Labour Force Survey 2023 table 2.16),
+  so every class came back not found, about 586k tokens. Held the wave;
+  redesigned: one cell per metric on education as a whole (node 85), the
+  stages and subjects as parts under it, from the education statistics,
+  not the Labour Force Survey. PM-143.

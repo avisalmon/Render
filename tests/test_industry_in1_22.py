@@ -80,5 +80,22 @@ def test_the_pilot_wave_is_made_planned_and_its_cells_are_the_education_classes(
     w.save()
     from industry import harvest
     harvest.generate_cells(w)
-    codes = set(Cell.objects.filter(wave=w).values_list("node__code", flat=True))
-    assert codes and all(c.startswith("85") and len(c) == 4 for c in codes) and "8510" in codes
+    assert set(Cell.objects.filter(wave=w).values_list("node__code", flat=True)) == {"85"}   # the whole
+    assert Cell.objects.filter(wave=w).count() == 3
+
+
+def test_a_wave_changed_by_hand_drops_the_cells_it_no_longer_asks():
+    from django.core.management import call_command
+
+    from industry import harvest
+    from industry.models import Cell, Wave
+    call_command("industry_seed_catalogues")
+    w = Wave.objects.get(order=100)
+    w.subject_depth = 3                                                    # the first design: ISIC classes
+    w.save()
+    harvest.generate_cells(w)
+    assert Cell.objects.filter(wave=w, node__code="8510").exists()
+    w.subject_depth = 1
+    w.save()
+    harvest.generate_cells(w)
+    assert set(Cell.objects.filter(wave=w).values_list("node__code", flat=True)) == {"85"}
