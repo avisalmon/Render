@@ -67,3 +67,17 @@ Step 2 starts only after step 1 is checked and Avi agrees, and so on.
   redesigned: one cell per metric on education as a whole (node 85), the
   stages and subjects as parts under it, from the education statistics,
   not the Labour Force Survey. PM-143.
+- 2026-12-13, step 1, task 159 (pupils, 479k tokens, 12 landed, 6 not
+  found): CBS eve-of-Rosh-Hashana releases 308/2024, 304/2025, 282/2026,
+  checked by us against the PDFs' text. 2023/24: 2,524,000 = 534,000
+  kindergarten + 1,990,800 schools (1,157,800 primary + 833,000
+  secondary). 2024/25: 2,557,000 = 533,000 + 2,023,800 (1,169,500 +
+  854,300). 2025/26: 2.58 million, 527,700 kindergarten; the CBS warns
+  school data may be incomplete (the war). Lower/upper secondary only for
+  2024/25 (335,000 + 514,000 = 849,000, 0.6% under the CBS 854,300), from
+  a news item quoting the Ministry: tier D, to replace with the Ministry's
+  own data. Sums close within 0.1%. Lesson for the teachers task: the CBS
+  gives total teaching staff 2024/25 of about 224,500, while schools
+  (197,300) and pre-primary (29,200) add up to 226,500; teachers in both
+  are counted twice. Guide updated: the total from the source, not the
+  sum; the Ministry before a news item.
