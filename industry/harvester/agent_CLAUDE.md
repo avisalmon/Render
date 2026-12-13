@@ -151,9 +151,18 @@ checked against its source after the step, so take care over speed.
   80% rule, then `other`. If a teacher is counted in more than one subject
   in the source, say so in `note`: those parts will not add up to the
   stage, and that must be known.
-- **Workers by class** (`employed_count` on an education node): everyone
-  employed in that ISIC class, teachers or not, from the bureau's
-  employment by industry table. This decides which classes are the 80%.
+- **The cells are on education as a whole (node 85)**; the stages and
+  subjects are the parts you add under it. The bureau's Labour Force
+  Survey publishes education only as a whole (task 157): do not look
+  there for stages. Pupils and teachers by stage are in the education
+  statistics (the bureau's education tables and the Ministry of
+  Education's own data); find the one table that gives a whole and its
+  parts, and read it once.
+- **Who else works in education** (`employed_count` on node 85): the
+  whole from the Labour Force Survey, and from the source that has it,
+  how many of them are teachers and who the large other groups are
+  (teaching assistants, kindergarten staff, administration), by the
+  80% rule, so we know what share of education the teachers are.
 
 ## A cell of metric `demand_model`
 

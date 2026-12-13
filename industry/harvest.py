@@ -79,10 +79,20 @@ def _subjects(wave):
 
 @transaction.atomic
 def generate_cells(wave):
+    subjects = _subjects(wave)
+    if not wave.standing:
+        # A wave whose subjects were changed by hand (the education pilot, 2026-12-13: ISIC classes the
+        # bureau does not publish) drops the cells it no longer asks; their tasks and findings stay.
+        keep = {(k, s.pk) for k, s in subjects}
+        metrics = set(wave.metrics.values_list("pk", flat=True))
+        stale = [c.pk for c in Cell.objects.filter(wave=wave)
+                 if c.metric_id not in metrics or not any(
+                     (k, getattr(c, f"{k}_id")) in keep for k in ("profession", "node", "study_field"))]
+        Cell.objects.filter(pk__in=stale).delete()
     have = set(Cell.objects.filter(wave=wave).values_list("metric_id", "profession_id", "node_id", "study_field_id"))
     new = []
     for metric in wave.metrics.all():
-        for key, subj in _subjects(wave):
+        for key, subj in subjects:
             ident = (metric.pk, subj.pk if key == "profession" else None, subj.pk if key == "node" else None,
                      subj.pk if key == "study_field" else None)
             if ident in have:
