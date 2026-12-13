@@ -13,8 +13,8 @@ pytestmark = pytest.mark.django_db
 def test_the_plan_is_seeded_and_wave_1_runs():
     call_command("industry_seed_catalogues")
     waves = list(Wave.objects.filter(standing=False).order_by("order"))   # the plan; IN-1.14 adds a standing wave
-    assert [w.order for w in waves] == [1, 2, 3]
-    assert [w.status for w in waves] == [Wave.RUNNING, Wave.PLANNED, Wave.PLANNED]
+    assert [w.order for w in waves] == [1, 2, 3, 100]                   # 100: the education pilot, planned
+    assert [w.status for w in waves] == [Wave.RUNNING, Wave.PLANNED, Wave.PLANNED, Wave.PLANNED]
     assert Cell.objects.filter(wave=waves[0]).count() == 130 * 5        # ISCO minor groups x five metrics
     assert not Cell.objects.filter(wave=waves[1]).exists()               # a planned wave has no cells yet
     nxt = harvest.next_cells(3)
@@ -38,7 +38,7 @@ def test_a_second_run_keeps_the_plan_as_it_is_in_the_app():
     Wave.objects.filter(order=2).update(status=Wave.RUNNING)
     cells = Cell.objects.count()
     call_command("industry_seed_catalogues")
-    assert Wave.objects.count() == 5          # the plan's 3, the standing AI wave and the demand models (IN-1.20)
+    assert Wave.objects.count() == 6          # the plan's 3, AI, the demand models (IN-1.20), the education pilot
     w1.refresh_from_db()
     assert w1.name == "renamed in the app" and w1.exit_share == 0.7 and w1.status == Wave.COMPLETE
     assert Cell.objects.count() == cells + 9                              # the running wave 2 got its cells

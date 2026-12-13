@@ -113,6 +113,48 @@ profession or node that has none on the site, add it under `"names"`:
 "locator": "p. 40"}`. Only empty names are filled. Take the name as the
 source writes it; never translate one yourself.
 
+## The education pilot (cells of `pupils`, `teachers_count`, and `employed_count` on an education node)
+
+Avi stopped the general harvest to take education from top to bottom
+first (docs/industry/pilot_education.md in the repo). Every number here is
+checked against its source after the step, so take care over speed.
+
+- **Pareto, 80%.** At each level bring the parts that hold about 80% of
+  the quantity, then one "other" row with the rest, so the parts still add
+  up to the whole. Do not chase small parts.
+- **Today:** the school year 2025/26, or the latest published. `year_from`
+  is the year the school year starts (2025 for 2025/26); say the school
+  year in `locator`.
+- **The stages** are nodes below the ISIC classes. If the source counts
+  by kindergarten, primary, lower secondary (חטיבת ביניים) and upper
+  secondary (חטיבה עליונה), add those under `"nodes"` (kind `sub_sector`,
+  parents 8510 for kindergarten and primary, 8521 for the secondary
+  stages), with the source and the place it names them. Use codes like
+  `8510-kg`, `8510-primary`, `8521-lower`, `8521-upper`.
+- **Write the whole too.** For pupils and for teachers write the national
+  total (subject `{"node": "85"}`) as well as the parts, from the same
+  table, so the sums can be checked.
+- **Teachers are heads (people).** If the source gives posts (full-time
+  equivalents, משרות), write them as `heads_per_person_year` (heads
+  divided by posts) when both are given, never as teachers. Say in `note`
+  how the source counts a teacher who teaches in two stages.
+- **Special education** stays inside its stage. If the source gives
+  special-education teachers, write them with `{"node": <stage>,
+  "profession": "2352"}`; do not add them as another stage.
+- **Teachers by subject** (secondary stages only): findings of
+  `teachers_count` with `{"node": <stage>, "study_field": <code>}` and the
+  study-field codes: math_cs (mathematics, computer science), physical
+  (physics, chemistry), biological (biology), humanities (Hebrew,
+  literature, history, Bible, English and other languages), social
+  (civics, geography, social sciences), arts, education (homeroom,
+  pedagogy), engineering (technology, technical subjects), other. By the
+  80% rule, then `other`. If a teacher is counted in more than one subject
+  in the source, say so in `note`: those parts will not add up to the
+  stage, and that must be known.
+- **Workers by class** (`employed_count` on an education node): everyone
+  employed in that ISIC class, teachers or not, from the bureau's
+  employment by industry table. This decides which classes are the 80%.
+
 ## A cell of metric `demand_model`
 
 It asks for a demand model of one section of the economy (an ISIC
