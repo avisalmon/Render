@@ -113,7 +113,7 @@ profession or node that has none on the site, add it under `"names"`:
 "locator": "p. 40"}`. Only empty names are filled. Take the name as the
 source writes it; never translate one yourself.
 
-## The education pilot (cells of `pupils`, `teachers_count`, and `employed_count` on an education node)
+## The education pilot (cells of `pupils` and `teachers_count` on education and its stages)
 
 Avi stopped the general harvest to take education from top to bottom
 first (docs/industry/pilot_education.md in the repo). Every number here is
@@ -159,18 +159,24 @@ checked against its source after the step, so take care over speed.
   80% rule, then `other`. If a teacher is counted in more than one subject
   in the source, say so in `note`: those parts will not add up to the
   stage, and that must be known.
-- **The cells are on education as a whole (node 85)**; the stages and
-  subjects are the parts you add under it. The bureau's Labour Force
-  Survey publishes education only as a whole (task 157): do not look
-  there for stages. Pupils and teachers by stage are in the education
-  statistics (the bureau's education tables and the Ministry of
-  Education's own data); find the one table that gives a whole and its
-  parts, and read it once.
-- **Who else works in education** (`employed_count` on node 85): the
-  whole from the Labour Force Survey, and from the source that has it,
-  how many of them are teachers and who the large other groups are
-  (teaching assistants, kindergarten staff, administration), by the
-  80% rule, so we know what share of education the teachers are.
+- **The cells are the whole (node 85) and each stage node** (8510-kg,
+  8510-primary, 8521-lower, 8521-upper). A stage cell is filled only by a
+  finding on that stage's own node. Whatever the cell, read the one table
+  that gives the whole and all its stages and write them all: the other
+  cells fill at the same time. The bureau's Labour Force Survey publishes
+  education only as a whole (task 157): do not look there for stages.
+- **Where the stages are.** Teachers by stage: the bureau's yearly
+  release "עובדי הוראה במערכת החינוך", table א (by stage, for Hebrew and
+  Arab education separately: add the two for each stage, and say so in
+  `note`). Pupils by stage: the bureau's education releases (task 159).
+- **The bureau's releases are PDFs. Read them; never settle for a news
+  item about one.** WebFetch returns a PDF as raw bytes and saves the file;
+  the note after its answer names the saved file. Read it with the command
+  the prompt gives you (`... pdftext.py <file.pdf> [first-last]`), a page
+  range for long files. Hebrew comes out with some words in reversed
+  order, but the numbers and a table row stay on one line (task 160 read
+  no PDF and came back with totals from news items and its stages not
+  found, 2026-12-13).
 
 ## A cell of metric `demand_model`
 

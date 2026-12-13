@@ -17,6 +17,32 @@ Newest first.
 
 ---
 
+## PM-144 · 2026-12-13 · industry: the agent could not read the bureau's PDFs, and a whole hid its missing parts
+
+**What happened.** The pilot's teachers task (160) spent about 545k
+tokens and landed the national totals only, from a news item and a
+search snippet. Every stage came back "not found". The stages were in
+table א of the bureau's own release, a PDF the agent had already
+fetched: WebFetch returned it as raw bytes, the agent's Read cannot
+render a PDF on the PC, and it had no other way to read it. The cell
+then showed "confirmed" because the total was in, so nothing would ever
+ask for the stages again.
+
+**Why the process let it.** We gave the agent tools without testing them
+on the format of its main source. A tool failure was reported as "the
+data is not found". And the cell measured the whole only: the parts we
+wanted were not cells, so their absence was invisible.
+
+**Rule.** Before an agent harvests from a source, open one file of that
+source with the agent's own tools; if a format cannot be read, give it a
+narrow tool that can, and say in its prompt how to use it. "Could not
+read" is a different answer from "not published". Everything the plan
+needs, each part as well as the whole, is a cell of its own, so a gap
+shows as a gap (mistake 120).
+
+Here: docs/building_an_app.md mistake 120; industry/harvester/pdftext.py and runner.py; industry/harvest.py (whole_and_parts); docs/industry/pilot_education.md
+BKM: FullStackBKM mistake 141 (22d6ec2)
+
 ## PM-143 · 2026-12-13 · industry: the pilot's first task asked for numbers no source publishes
 
 **What happened.** Step 1 of the education pilot asked for workers,

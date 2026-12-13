@@ -75,13 +75,18 @@ def test_the_pilot_wave_is_made_planned_and_its_cells_are_the_education_classes(
     call_command("industry_seed_catalogues")
     w = Wave.objects.get(order=100)
     assert w.status == Wave.PLANNED and not w.standing                 # it waits for Avi's word
-    assert {m.key for m in w.metrics.all()} == {"employed_count", "pupils", "teachers_count"}
+    assert {m.key for m in w.metrics.all()} == {"pupils", "teachers_count"}
+    from industry.models import EconomyNode
+    for parent, code in [("8510", "8510-kg"), ("8521", "8521-upper")]:          # stages found by the agents
+        up = EconomyNode.objects.get(code=parent)
+        EconomyNode.objects.create(code=code, name_he=code, depth=up.depth + 1, kind="sub_sector", parent=up)
     w.status = Wave.RUNNING
     w.save()
     from industry import harvest
     harvest.generate_cells(w)
-    assert set(Cell.objects.filter(wave=w).values_list("node__code", flat=True)) == {"85"}   # the whole
-    assert Cell.objects.filter(wave=w).count() == 3
+    # IN-1.23: the whole and every published part is a cell, so a missing stage shows as missing
+    assert set(Cell.objects.filter(wave=w).values_list("node__code", flat=True)) == {"85", "8510-kg", "8521-upper"}
+    assert Cell.objects.filter(wave=w).count() == 6
 
 
 def test_a_wave_changed_by_hand_drops_the_cells_it_no_longer_asks():
@@ -91,11 +96,11 @@ def test_a_wave_changed_by_hand_drops_the_cells_it_no_longer_asks():
     from industry.models import Cell, Wave
     call_command("industry_seed_catalogues")
     w = Wave.objects.get(order=100)
-    w.subject_depth = 3                                                    # the first design: ISIC classes
+    w.subject_depth, w.subject_filter = 3, ""                              # the first design: ISIC classes
     w.save()
     harvest.generate_cells(w)
     assert Cell.objects.filter(wave=w, node__code="8510").exists()
-    w.subject_depth = 1
+    w.subject_depth, w.subject_filter = None, "whole_and_parts"
     w.save()
     harvest.generate_cells(w)
     assert set(Cell.objects.filter(wave=w).values_list("node__code", flat=True)) == {"85"}

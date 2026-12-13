@@ -348,9 +348,11 @@ class Wave(models.Model):
     # A standing wave runs alongside the plan and never closes or moves it on (the AI effects, IN-1.14).
     standing = models.BooleanField(default=False)
     # Subjects chosen by what is known, not only by the tree: "high_ai_exposure" = professions whose
-    # accepted AI exposure is at or above ComputeSettings.high_exposure.
+    # accepted AI exposure is at or above ComputeSettings.high_exposure. "whole_and_parts" = the root
+    # node itself and every published part (sub_sector) under it, so a missing part is a cell (IN-1.23).
     subject_filter = models.CharField(max_length=20, blank=True,
-                                      choices=[("", "all"), ("high_ai_exposure", "high AI exposure")])
+                                      choices=[("", "all"), ("high_ai_exposure", "high AI exposure"),
+                                               ("whole_and_parts", "the whole and its parts")])
     status = models.CharField(max_length=10, choices=[(s, s) for s in [PLANNED, RUNNING, COMPLETE]], default=PLANNED)
     completed_at = models.DateTimeField(null=True, blank=True)
 

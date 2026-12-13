@@ -2116,3 +2116,12 @@ budget proving it. *Rule:* before designing a harvest, open the main
 source and see its breakdown; ask at that level, and let finer parts come
 as nodes under a whole the source gives.
 
+### 120. Test the agent's tools on its main source; every part asked is a cell
+
+industry's teachers task fetched the bureau's PDF but could not read it,
+reported the stages as not found, and the cell looked done because the
+total was in. *Rule:* before a harvest, read one file of the main source
+with the agent's own tools and give it a narrow tool for any format it
+cannot read; tell "could not read" apart from "not published"; make each
+part you need a cell, not only the whole.
+

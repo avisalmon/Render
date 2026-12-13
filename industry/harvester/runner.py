@@ -13,6 +13,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -26,6 +27,21 @@ RESET_CLOCK = re.compile(r"resets\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:\(([^)
 MODEL = "claude-opus-5-5"  # Avi 2026-12-11: the harvest runs on Opus, never the costliest model
 PROMPT = ("Read task.json in this folder and do the task as the CLAUDE.md of the harvest folder says. "
           "Write your answer to batch.json in this folder, in the batch format, and nothing else.")
+
+
+def pdf_command() -> str:
+    """The one shell command the agent may run: the text of a saved PDF (IN-1.23)."""
+    helper = (Path(__file__).parent / "pdftext.py").as_posix()
+    return f"{Path(sys.executable).as_posix()} -I {helper}"
+
+
+def tools() -> str:
+    return f"{TOOLS},Bash({pdf_command()}:*)"
+
+
+def prompt() -> str:
+    return (PROMPT + " When WebFetch returns a PDF as raw bytes, read the saved file it names with: "
+            f"{pdf_command()} <file.pdf> [first-last]")
 
 
 @dataclass
@@ -118,9 +134,9 @@ def run_agent(task: dict, harvest_folder, now=None, run=_run, claude=None,
         out_file.unlink()  # an answer from an earlier try is not this run's answer
     claude = claude or find_claude()
     cmd = [claude, "-p", "--output-format", "json", "--max-turns", str(max_turns),
-           "--allowedTools", TOOLS, "--permission-mode", "acceptEdits"] + (["--model", model] if model else [])
+           "--allowedTools", tools(), "--permission-mode", "acceptEdits"] + (["--model", model] if model else [])
     try:
-        code, out, err = run(cmd, str(folder), time_limit, PROMPT)
+        code, out, err = run(cmd, str(folder), time_limit, prompt())
     except subprocess.TimeoutExpired:
         return AgentResult("time_limit", note=f"stopped after {time_limit // 60} minutes", folder=str(folder),
                            batch=_partial(out_file, task))
