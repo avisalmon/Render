@@ -5513,3 +5513,10 @@ Naomi, by mail, 2026-12-03 13:24 (C55, REQ-M.234): "אני צריכה אפשרו
   student waits on the leader's list instead of joining.
 - Not built: grade 10 graduates by hand (asked back). No new model, so no new API.
 - Tests: `tests/test_spr_m_94.py` (13).
+
+## SPR-M.95: the manual add finishes in time  `DONE 2026-12-13`
+
+Lital, 2026-12-13 (C56): a school (יהוד מונסון, leader רונית) got Render's 502 page while adding its students. The bot could not read Render's logs; two causes fit. The deploy of 12:36 to 12:41 that day, or the manual add (SPR-M.94) running past gunicorn's 120 s because it mailed each new student inside the request, each mail allowed 30 s at the provider. The second is fixed (REQ-M.235): 8 s per mail, 40 s for all of them, then the leader gets the links instead, and every student is still added.
+
+- [x] `matazim/manual_views.py`: `_send` with `requests_timeout`, `MAIL_TIMEOUT`, `MAIL_BUDGET`, `_clock`.
+- [x] `tests/test_spr_m_95.py`: past the budget all students are added and the links shown; the short timeout reaches the connection; a provider error is not fatal.
