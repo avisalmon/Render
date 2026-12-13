@@ -841,6 +841,230 @@ being true, moving is a settings change rather than a rewrite.
 
 ---
 
+## 10. For the Technion 2027 event (for Avi's review, 2026-12-13)
+
+> **Status: ready for review, not approved.** Nothing here is built. The
+> spec side is [spec.md](spec.md) chapter 15 and the rules marked *(2027)*.
+
+Avi will run the next Technion CrashTech through this system, with new
+challenges written in the shapes the 2026 event used. Entering the eight
+2026 challenges (kept out of git in `crashtech_private/2026/`) against
+section 5 showed what the model cannot hold yet. Five of the eight fit
+today; the other three, and the 2026 event itself, need the changes below.
+
+**Nothing is removed and no existing row changes meaning.** Every new field
+has a default that reproduces today's behaviour (mistake 116: a field that
+was always empty is a contract), so the demo event and every test keep
+their meaning without a data migration.
+
+### 10.0 The changes at a glance
+
+| # | Change | Kind | Needed for |
+| --- | --- | --- | --- |
+| 10.1 | `Challenge.qualify_value` | new field | a bar, then a podium (Speed Loopback, FP8 Adder) |
+| 10.2 | `Challenge.correctness` | new field | "a fast wrong answer is not a result" |
+| 10.3 | `Challenge.judging`, `Submission.placement`, `Submission.placed_by`, `Submission.placed_at` | new fields | judges place entries (PC Retro Game) |
+| 10.4 | `ChallengeFile` | new model | starter files, sealed until kickoff |
+| 10.5 | `Hackathon.recorded` | new field | the 2026 event in the museum |
+| 10.6 | Storage | settings, not schema | Core Rule 7: the shared bucket |
+| 10.7 | Only if Avi chooses | optional | spec 15.5 Q1 to Q4 |
+
+```mermaid
+erDiagram
+    Challenge ||--o{ ChallengeFile : "seals (until kickoff)"
+    Challenge ||--o{ Submission : "receives"
+    Submission }o--o| User : "placed_by"
+```
+
+### 10.1 A qualifying bar, then a podium (measured challenges)
+
+2026 Speed Loopback: 50 points for beating 2,600 ms with a correct
+checksum, then +200 / +150 / +100 for the three fastest. FP8 Adder Race:
+80 for a 2x speedup that passes all 4,096 vectors, then +150 / +100 / +50.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `Challenge.qualify_value` | Decimal, null | The bar, in `metric_unit`. **Null means no bar**, which is today's behaviour exactly |
+
+How a measured challenge pays, with a bar:
+
+| Submission | Points |
+| --- | --- |
+| Meets the bar (≤ for `lower_is_better`, ≥ for `higher_is_better`), correct (10.2) | `points` + `rank_points[place]`, place counted **among qualifiers only** |
+| Misses the bar | 0, and takes no place |
+| No value reported, or not confirmed correct | 0, and takes no place |
+
+Without a bar it pays `rank_points[place]` as now. `points` was unused by
+measured challenges until now, so giving it the meaning "base for meeting
+the bar" changes nothing that exists. Ties share a place, as today.
+
+Worked example, Speed Loopback: `points` 50, `qualify_value` 2600,
+`metric_unit` ms, `lower_is_better`, `rank_points` [200, 150, 100]. Teams
+at 410, 950, 950, 2400 and 3100 ms score 250, 200, 200, 50 and 0.
+
+### 10.2 The correctness condition
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `Challenge.correctness` | CharField, blank | One line: "checksum matches", "LEDR[0] = 1 after all 4,096 vectors". **Blank means no condition**, today's behaviour |
+
+When set, the submission form shows it as a box the team ticks, stored in
+the existing `Submission.claimed_complete`. A measured value is ranked only
+when it is ticked. No new submission field: `claimed_complete` already
+means "the team says it worked", and for a measured challenge that is
+exactly what correctness is. The judges' spot check (Rule 8.3) checks it
+with the artifacts like any other claim.
+
+### 10.3 Judges place entries (creativity challenges)
+
+2026 PC Retro Game: 100 points for the full chain working live (board,
+ESP32 bridge, PC game), then the judges ranked the games: 250 / 200 / 150 /
+150 / 150.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `Challenge.judging` | choice, default `grade` | `grade` (today) / `placement` |
+| `Submission.placement` | PositiveSmallInt, null | 1, 2, 3... |
+| `Submission.placed_by` | FK User, null | the judge who set it |
+| `Submission.placed_at` | DateTime, null | |
+
+Constraint: unique on (`challenge`, `placement`) where `placement` is not
+null. Two entries cannot share a place.
+
+How a creativity challenge pays in `placement` mode:
+
+| Moment | Points |
+| --- | --- |
+| On submission, claimed working | `points` **at once, on trust**, like a completion challenge |
+| After judging, placed | `points` + `rank_points[placement - 1]` |
+| Placed beyond the bonus list, or not placed | `points` only |
+
+This is a deliberate change to one sentence of section 6: "tentative
+points are always 0 for creativity challenges" now holds for `grade` mode
+only. In `placement` mode the base is a "does it work" claim, which can be
+reported and spot-checked like any completion, and only the bonus waits for
+a human. `JudgeGrade` is not used in `placement` mode, and `max_grade` and
+`criteria` keep their meaning (`criteria` is what the judges place by).
+
+Placing happens on the existing shortlist screen, while the event is
+`closed` (Rule 8.1). Publishing (§7, "Publishing is gated") also waits
+until every paying place is filled, or the shortlist is shorter than
+`rank_points`.
+
+### 10.4 ChallengeFile: starter files, sealed until kickoff
+
+2026 Speed Loopback and FP8 Adder came with a locked FPGA harness, base
+ESP32 firmware, a test bench and a Python reference model, published by a
+git script on the morning.
+
+| ChallengeFile | Type | Notes |
+| --- | --- | --- |
+| `challenge` | FK Challenge | CASCADE |
+| `file` | FileField | shared bucket, prefix `crashtech/challenge-files/<hackathon slug>/` (10.6). Size-capped like artifacts |
+| `label` | CharField | "Starter project (Quartus + PlatformIO)" |
+| `order` | PositiveSmallInt | |
+| `uploaded_by` | FK User, null | the tech lead |
+| `created_at` | DateTime | |
+
+Ordering `["order", "id"]` (mistake 86). Who can download:
+
+| Before kickoff (`visible` false) | From kickoff |
+| --- | --- |
+| tech lead, admins, judges (Rule 4.5) | the same, plus every participant of this event |
+
+Always through a checking view that issues a short-lived signed link,
+never a public URL. An anonymous visitor is refused at every stage, and a
+test says so (mistake 102). Deleting the row deletes the file on commit
+(Rule 9.5). Once the museum opens, starter files stay as they were; making
+them public is a later decision, not a default.
+
+### 10.5 A recorded event (the 2026 exhibit)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `Hackathon.recorded` | bool, default false | true for an event that ran outside the system |
+
+A recorded event:
+
+- is created by a superuser or admin with its real dates, and may be set
+  straight to `museum` without the lifecycle or the readiness checks;
+- has its challenges `visible` from the start, and keeps them as the record
+  of what was set;
+- has no registrations, teams, kits or submissions unless some are entered
+  later, and its pages say "This event ran before CrashTech. Its results
+  were not recorded here." instead of an empty standings table;
+- carries its feedback summary in `MuseumPage.highlights` and its sponsors
+  as `Sponsor` rows; anyone signed in may add photos, as in any museum.
+
+For 2026: name "CrashTech VLSI 2026", 4 to 5 June 2026, Technion, eight
+challenges from the sheet (scored with 10.1 to 10.3, so the record shows
+how each one paid), nine sponsors (Amazon, Apple, Cadence, Google, Intel,
+Marvell, Mobileye, NVIDIA, SCD, logos from the 2026 repo), and the 79-answer
+feedback summary. Entered through the app's own screens (Content is edited
+in the app, never by a deploy), not a migration.
+
+### 10.6 Storage: the shared bucket
+
+Decision 3 in section 9 (a bucket of CrashTech's own) is **superseded** by
+Core Rule 7 (2026-12-11): the site's one shared bucket, under the
+`crashtech/` prefix, private, signed links. `CRASHTECH_GCS_BUCKET` stays as
+the setting name and points at the shared bucket. Prefixes:
+
+| Prefix | Field |
+| --- | --- |
+| `crashtech/submissions/` | `SubmissionFile.file` |
+| `crashtech/challenge-files/` | `ChallengeFile.file` |
+| `crashtech/museum/` | `MuseumPhoto.image` |
+| `crashtech/sponsors/` | `Sponsor.logo` |
+| `crashtech/kit/` | `KitItem` photo |
+
+The shared bucket does not exist yet (only Books and academia360 have
+buckets of their own). Setting it up is a step of F-C.9.3, done the way
+Books did its own (mistake 110). Until then, dev uses the local folder and
+production logs a warning, never a silent fallback.
+
+### 10.7 Only if Avi chooses (spec 15.5)
+
+Each of these is written so the answer can be "no" with nothing left over.
+
+**Q1, challenges open per team on request.** One model:
+
+| ChallengeOpening | Type | Notes |
+| --- | --- | --- |
+| `challenge` | FK | CASCADE |
+| `team` | FK Team | CASCADE |
+| `opened_by` | FK User, null | which member asked |
+| `opened_at` | DateTime | starts that team's clock on that challenge |
+
+Unique on (`challenge`, `team`). Plus `Hackathon.release` choice, `all`
+(today) / `on_request`. Gives every submission a real "time to solve",
+which a speed bonus (Q2) and the research (Rule 10.5) would both use.
+
+**Q2, a speed bonus on completion challenges.** `Challenge.speed_points`,
+a list like `[30, 20, 10]`, paid to the first teams to submit a completed
+entry, by submission time (from `ChallengeOpening.opened_at` when Q1 is
+yes). Empty means none, today's behaviour.
+
+**Q3, capacity.** `Hackathon.capacity`, int, null. When the number of
+accepted registrations reaches it, the page says the event is full and new
+applications join a waiting list. Null means no limit, today's behaviour.
+
+**Q4, how judges place.** Answered by 10.3 as "one judge sets the order,
+recorded". If each judge should rank separately, `placement` moves off
+`Submission` into a `JudgePlacement` row (judge, submission, place),
+shaped like `JudgeGrade`, and the final order is the average place.
+
+### 10.8 What does not change
+
+The lifecycle, roles, registrations, teams, kit, deliverables, upload
+tokens, verification, certificates, museum and research models stay
+exactly as sections 1 to 8 describe. New devices in the kit are new
+`KitItem` rows, not a schema change. The pre-events (installation party,
+AI co-coding evening) are `ScheduleItem` rows. The rules page is a
+`ContentPage`.
+
+---
+
 ## Decisions already taken, and why
 
 | Decision | Reason |

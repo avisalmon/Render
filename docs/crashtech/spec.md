@@ -10,6 +10,13 @@ at them.
 > [data_model.md](data_model.md) was approved and after the UX work in
 > [user_journeys.md](user_journeys.md). Those two documents are companions
 > to this one, not drafts of it.
+>
+> **2026-12-13: stabilised for the Technion 2027 event.** Avi will run the
+> next Technion CrashTech through this system. Chapter 15 holds what that
+> conversation decided, what the 2026 event actually did (from its public
+> repo and its challenge sheet), and the questions still open. The changes
+> it needs in the data are in [data_model.md](data_model.md) §10, awaiting
+> approval. Rules changed by it are marked *(2027)*.
 
 ---
 
@@ -158,8 +165,10 @@ site could offer. Participants are told at kit pickup, two weeks ahead,
 because demanding a hosted video is only fair if it is knowable in advance.
 
 Everything else, images and source artifacts, goes to **Google Cloud
-Storage**, which this site already has configured, in its own bucket. That
-comes to roughly 650 MB an event. The arithmetic, and why Drive is the
+Storage**, in the site's one shared bucket under the `crashtech/` prefix
+(Core Rule 7 of building_an_app.md, 2026-12-11; this replaces the earlier
+plan of a bucket of CrashTech's own). That comes to roughly 650 MB an
+event. The arithmetic, and why Drive is the
 wrong Google product for it, are in [data_model.md](data_model.md) §9.
 
 ### 1.5.1 Where things live
@@ -504,7 +513,36 @@ Rule 7.2: three kinds, and a challenge is exactly one of them.
 - **Measured** — a reported number, ranked against other teams, paying by
   finishing position. The kind that resists being solved by prompting
   alone, and the one real product response to the 2026 feedback.
-- **Creativity** — graded by people, after the event.
+- **Creativity** — judged by people, after the event.
+
+Rule 7.2.1 *(2027)*: **a measured challenge may have a qualifying bar.**
+Every submission that meets the bar earns the challenge's base points, and
+the podium bonus is paid by place among those that met it. A value that
+misses the bar earns nothing and takes no place. This is the shape of the
+two 2026 challenges the feedback singled out as the most engaging: Speed Loopback (50 for under
+2,600 ms, then +200 / +150 / +100) and the FP8 Adder Race (80 for a 2x
+speedup, then +150 / +100 / +50).
+
+Rule 7.2.2 *(2027)*: **a measured result counts only if it was correct.**
+A challenge may state its correctness condition in one line ("checksum
+matches", "LEDR[0] = 1 after all 4,096 vectors"). When it does, the team
+confirms it on submission, and a value without that confirmation is not
+ranked. A fast wrong answer is not a result.
+
+Rule 7.2.3 *(2027)*: **a creativity challenge is judged by grade or by
+placement**, chosen per challenge. Grade is the existing behaviour. In
+placement mode a working entry earns base points on the team's report,
+like a completion challenge, and after the event the judges put the
+shortlist in order; each place adds its bonus. This is 2026's PC Retro
+Game: 100 for the full chain working, then 250 / 200 / 150 / 150 / 150.
+
+Rule 7.8 *(2027)*: **a challenge may carry starter files** (a locked
+harness, base firmware, a test bench, a reference model), sealed exactly
+like the challenge. Before kickoff only the tech lead and admins can open
+them; from kickoff any participant of the event can download them, through
+a checking view with a short-lived signed link. In 2026 this was a git
+script run on the morning, which is precisely the secret a public repo
+cannot keep (§1.5.1).
 
 Rule 7.3: **each challenge declares in advance what a submission must
 contain**: the proof (video, image, text or a number) and the artifacts (a
@@ -538,6 +576,13 @@ Rule 8.2: creativity judging is **two steps**: shortlist, then grade the
 shortlist. Seventy submissions get a rubber stamp; fifteen finalists get
 real attention. A shortlisted team is told, because it is good news during
 a quiet wait.
+
+Rule 8.2.1 *(2027)*: in a placement-mode challenge the judges **place**
+the shortlist instead of grading it: 1, 2, 3 and so on, one entry per
+place, recorded with the judge who set it. Placing, like grading, happens
+only while the event is `closed`, and publishing waits until every place
+that pays a bonus is filled or the shortlist is shorter than the bonus
+list.
 
 Rule 8.3: measured top scores get a **spot check, not an audit**: the
 reported number and the artifacts side by side, with three outcomes,
@@ -581,9 +626,11 @@ Rule 9.4: the exhibition is **computed from consent**, not copied. Only
 teams that gave `exhibition_consent` appear, and withdrawing removes the
 work from display without deleting anything.
 
-Rule 9.5: **no user upload touches the application disk.** Images and
-artifacts go to a dedicated Google Cloud Storage bucket, separate from the
-backups bucket, through `django-storages`. Images are resized on upload,
+Rule 9.5: **no user upload touches the application disk.** Images,
+artifacts, starter files and sponsor logos go to the site's one shared
+Google Cloud Storage bucket under the `crashtech/` prefix *(2027: was a
+bucket of CrashTech's own; Core Rule 7)*, through `django-storages`,
+private, served by signed links. Images are resized on upload,
 artifacts are size-capped, and deleting a row deletes its file on commit.
 
 ---
@@ -666,9 +713,14 @@ screen, no inbox, until it deliberately becomes one.
 Rule 13.1: the existing CrashTech inside `app/` is **reference, not a
 dependency**. Nothing in the new app imports it.
 
-Rule 13.2: it currently owns `/crashtech/` and holds **seeded demo data
-only**, no real event. The new app takes that path when it is ready, and
-the old routes are removed in the same change.
+Rule 13.2: it holds **seeded demo data only**, no real event. The new app
+takes `/crashtech/`, and the old routes are removed in the same change.
+
+*Found 2026-12-13:* the new app is mounted first and answers its own paths,
+but the old routes are still in `app/urls.py` and still answer any path the
+new app does not define: `https://babook.co.il/crashtech/new/` sends a
+visitor to babook's sign-in. The retirement (F-C.8.5) must land before the
+2027 event is announced.
 
 Rule 13.3: the old models are **left in place and unused** rather than
 deleted, until the retirement has been live long enough to be sure. Its 36
@@ -689,3 +741,92 @@ Rule 14.3: **every screen is looked at as an image, once.** HTML-reading
 tests cannot see layout, and layout is most of what a person experiences.
 
 Rule 14.4: dev first. Nothing is pushed without Avi's word.
+
+---
+
+## 15. The Technion 2027 event *(2026-12-13)*
+
+### 15.1 What was decided
+
+Avi, 2026-12-13:
+
+- The next Technion CrashTech runs **through this system**, not as a static
+  site plus scripts.
+- **The challenges are new**, written by Avi, in the shapes 2026 used
+  (Rules 7.2.1 to 7.2.3, 7.8). They arrive from his work PC and are kept
+  out of git: in `crashtech_private/` on the dev PC (git-ignored) and
+  sealed in the event on production.
+- **The kit is the 2026 kit plus new devices.** The devices are still to be
+  named; the kit is per-event data (Rule 6.1), so this needs no code.
+- **CrashTech VLSI 2026 becomes the museum's first exhibit**, recorded after
+  the fact (15.4).
+
+### 15.2 What the 2026 event was, read from its sources
+
+Sources: the public repo `github.com/avisalmon/TechCrash2026` (site, README,
+demos, Copilot skills, rules PDF) and the challenge sheet Avi sent
+(`crashtech_private/2026/CHALLENGES.md`, eight challenges).
+
+| 2026 | Where it lives in 2027 |
+| --- | --- |
+| Public page: what, when, where, countdown, sponsors | The event page (F-C.8.1, F-C.9.4). Countdown from `starts_at` |
+| Two pre-events: FPGA installation party with kit pickup (13 May), hands-on co-coding with AI (26 May) | `ScheduleItem` rows, shown on the event page; the pickup date is the `hardware` milestone |
+| Kit: DE10-Lite + ESP32 with OLED, button, buzzer, cables, breadboard; two weeks before | `KitItem` rows, plus the new devices; the kit desk |
+| Hardware guide, setup checklist, practice challenge (Internet Clock), demos, Copilot skills, AI tools page | **The supporting repo**, linked by `repo_url` (§1.5.1). A new repo for 2027, or TechCrash2026 renamed and reused: Avi's choice |
+| Rules (Hebrew PDF) | A `ContentPage`, in English (Rule 2.2.4) |
+| Registration, "all spots filled" | Applications decided by an admin (Rule 5.1); see 15.5 Q3 |
+| Eight secret challenges, published by a git script on the morning | Challenges sealed until kickoff, with starter files (Rule 7.8) |
+| Scoring: go/no-go points; bar + podium; working + judges' ranking | Completion; measured with a bar; creativity by placement |
+| Judges validated each completion live | Trust plus a late spot check (Rules 7.4, 8.3). A deliberate change, kept |
+| Feedback survey, 79 answers, the morning after | A questionnaire on the `close` milestone (C.7), so 2027 can be compared with 2026 |
+
+The eight 2026 challenges, by shape: five completion (10, 30, 20, 20, 100
+points), two measured with a bar and a podium (Speed Loopback, FP8 Adder),
+one creativity by placement (PC Retro Game). Every one of them fits the
+model once data_model.md §10 is in.
+
+### 15.3 What has to exist before the event is announced
+
+| What | Where |
+| --- | --- |
+| The challenge shapes and starter files | F-C.9.1 to F-C.9.3 |
+| Edit screens for pages, schedule and sponsors, and the event page showing them | F-C.9.4, F-C.8.1, F-C.8.2 |
+| The old 2026 routes gone | F-C.8.5 (Rule 13.2) |
+| The stale DEMO event off the public list | F-C.9.6 |
+| Storage: the shared bucket set up, `crashtech/` prefix | Rule 9.5 |
+| The emails | F-C.8.3 |
+| The 2027 supporting repo | Avi, with help |
+
+Before the event ends: the post-event questionnaire (C.7) and its consent
+(Rule 10.4), with Technion ethics approval if it is needed.
+
+### 15.4 2026 as a recorded event
+
+An event that ran outside the system is entered as **recorded**: an admin
+creates it with its real dates, its eight challenges (visible), its
+sponsors and its museum text, and publishes the museum page directly,
+without the lifecycle or the readiness checks. It has no registrations,
+teams or submissions, and its page says plainly that it ran before
+CrashTech existed, so an empty standings table is never read as a result.
+The 2026 feedback summary (79 answers, six themes) goes into the museum's
+highlights. Photos can be added by anyone who was there, like any museum.
+
+### 15.5 Open questions
+
+These came from reading the 2026 site against this spec. Each one is a
+place where 2026 worked differently from what the spec decided.
+
+- **Q1. How challenges open.** The 2026 site says teams "request challenges
+  one at a time from the pool". Rule 3.2 opens all of them at kickoff. Keep
+  all at once, or open per team on request? On request needs one more
+  model (data_model.md §10.6) and gives a real "time to solve" per team.
+- **Q2. A speed bonus for completion challenges.** The 2026 site promised
+  "completion: pass/fail + time" and "first team done gets the maximum time
+  bonus"; the challenge sheet itself paid flat points. Pay a bonus to the
+  first N teams to finish a completion challenge, or not?
+- **Q3. Capacity.** 2026 closed when "all spots filled". Should an event
+  carry a number of places, so the page says "full" by itself, or does the
+  admin's accept and decline stay the only control?
+- **Q4. Who places.** In placement mode, does one judge set the order (any
+  judge, recorded), or does each judge rank and the system combine them?
+- **Q5. Dates, new devices, size.** Asked 2026-12-13.
