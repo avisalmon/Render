@@ -4,6 +4,7 @@ from django.urls import include, path
 from rest_framework import permissions, routers
 
 from . import (
+    accounts,
     auth_views,
     committee,
     coverage,
@@ -50,6 +51,10 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("login/", auth_views.LoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("signup/", accounts.signup, name="signup"),
+    path("signup/<str:token>/", accounts.signup_finish, name="signup_finish"),
+    path("password/forgot/", accounts.password_forgot, name="password_forgot"),
+    path("password/reset/<str:uidb64>/<str:token>/", accounts.password_reset, name="password_reset"),
     path("no-access/", views.no_access_page, name="no_access"),
     path("program/", views.program_page, name="program"),
     path("program/committee/add/", follow_up.add, name="follow_up_add"),

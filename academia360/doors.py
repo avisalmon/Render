@@ -6,7 +6,8 @@ given.
 The invitation page is the app's own front door for someone with no account
 (methodology "a lighter front door is fine"): Google, a password sign-in, or
 a new password account made only from an open invitation, for the invited
-address alone. There is no open signup anywhere else in the app.
+address alone. Since 2026-12-13 anyone may also sign up with an email
+(accounts.py): that proves the address and gives an account with no role.
 """
 
 from django.contrib import messages

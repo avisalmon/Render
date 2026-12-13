@@ -421,10 +421,16 @@ def make_account_for(row, password):
     """An account for the invited address, only from an open invitation. No
     flags, the email fixed to the invited one (the invitation verified it).
     Returns the user, or None when the address already has an account."""
+    return make_account(row.email, password)
+
+
+def make_account(email, password):
+    """An account for an address whose owner proved it (an invitation, or the
+    sign-up link mailed to it). No flags, no role. None when it has one."""
     User = get_user_model()
-    if find_account(row.email) is not None:
+    if find_account(email) is not None:
         return None
-    username = row.email
+    username = email
     if User.objects.filter(username=username).exists():
-        username = f"{row.email}-{get_random_string(6).lower()}"
-    return User.objects.create_user(username, row.email, password)
+        username = f"{email}-{get_random_string(6).lower()}"
+    return User.objects.create_user(username, email, password)

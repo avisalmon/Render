@@ -361,6 +361,8 @@ SCREENS = [
     ("letter-sent-committee", "shira", "/academia360/letters/{sent}/"),
     ("letter-leader", "lead", "/academia360/letters/{sent}/"),
     ("login", None, "/academia360/login/"),
+    ("signup", None, "/academia360/signup/"),
+    ("password-forgot", None, "/academia360/password/forgot/"),
     ("no-access", None, "/academia360/no-access/"),
     ("not-found", None, "/academia360/nothing-here/"),
 ]
