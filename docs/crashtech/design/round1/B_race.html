@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashTech design B: race control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600&family=Roboto+Mono:wght@500;700&display=swap">
+<style>
+  :root {
+    --black: #0a0a0a; --carbon: #141414; --line: #262626; --white: #f5f5f0; --grey: #8a8a85;
+    --yellow: #ffd400; --purple: #b14bff; --green: #2ee06b; --red: #ff2e2e;
+    --cond: "Barlow Condensed", "Arial Narrow", sans-serif; --sans: "Barlow", system-ui, sans-serif; --mono: "Roboto Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #2a2a2a; color: var(--white); font-family: var(--sans); padding: 40px; }
+  .canvas-label { font: 600 12px var(--mono); color: #999; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 10px; }
+  .canvas-title { font: 800 26px var(--cond); color: #eee; margin: 0 0 4px; text-transform: uppercase; }
+  .canvas-note { color: #aaa; font-size: 15px; margin: 0 0 32px; max-width: 720px; }
+  .row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 56px; }
+  .frame { background: var(--black); overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .cap { font: 700 13px var(--cond); letter-spacing: .14em; text-transform: uppercase; color: var(--grey); }
+  .stripe { height: 6px; background: repeating-linear-gradient(-45deg, var(--yellow) 0 14px, var(--black) 14px 28px); }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 0 28px; height: 64px; background: var(--black); border-bottom: 1px solid var(--line); }
+  .brand { font: italic 800 26px var(--cond); letter-spacing: .02em; text-transform: uppercase; }
+  .brand span { color: var(--yellow); }
+  .flag { font: 700 14px var(--cond); letter-spacing: .12em; text-transform: uppercase; background: var(--green); color: #000; padding: 4px 10px; }
+
+  /* public */
+  .pub { width: 1280px; }
+  .pub nav a { color: var(--white); text-decoration: none; font: 600 16px var(--cond); letter-spacing: .1em; text-transform: uppercase; margin-left: 28px; }
+  .hero { position: relative; padding: 70px 56px 56px; background: linear-gradient(100deg, #000 45%, #1a1700 100%); }
+  .hero .when { font: 700 18px var(--cond); letter-spacing: .16em; text-transform: uppercase; color: var(--yellow); }
+  .hero h1 { font: italic 800 132px/0.86 var(--cond); text-transform: uppercase; margin: 14px 0 26px; letter-spacing: -.01em; }
+  .hero h1 small { display: block; font-size: 56px; color: var(--grey); font-style: normal; font-weight: 700; margin-top: 10px; }
+  .hero p { font-size: 20px; line-height: 1.45; max-width: 560px; color: #d8d8d2; margin: 0 0 34px; }
+  .btn { display: inline-block; background: var(--yellow); color: #000; font: 800 20px var(--cond); letter-spacing: .08em; text-transform: uppercase; padding: 14px 30px; text-decoration: none; clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%); }
+  .btn.ghost { background: transparent; color: var(--white); border: 0; box-shadow: inset 0 0 0 2px var(--white); margin-left: 12px; clip-path: none; }
+  .bignum { position: absolute; right: 56px; top: 60px; text-align: right; }
+  .bignum b { display: block; font: italic 800 220px/0.8 var(--cond); color: var(--yellow); }
+  .bignum span { font: 700 22px var(--cond); letter-spacing: .14em; text-transform: uppercase; }
+  .grid3 { display: grid; grid-template-columns: 1.1fr 1fr 1fr; background: var(--carbon); }
+  .grid3 > div { padding: 36px 40px; border-right: 1px solid var(--line); }
+  .grid3 h3 { font: 800 30px var(--cond); text-transform: uppercase; margin: 6px 0 18px; }
+  .sched { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .sched li { display: grid; grid-template-columns: 34px 1fr auto; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+  .sched li::before { counter-increment: s; content: counter(s, decimal-leading-zero); font: 700 14px var(--mono); color: var(--yellow); }
+  .sched li span:last-child { font: 600 16px var(--cond); color: var(--grey); text-transform: uppercase; }
+  .kit li { font: 600 20px var(--cond); text-transform: uppercase; padding: 6px 0; border-bottom: 1px solid var(--line); list-style: none; }
+  .kit { padding: 0; margin: 0; }
+  .kinds div { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .kinds i { width: 6px; flex: none; }
+  .kinds b { font: 800 19px var(--cond); text-transform: uppercase; display: block; }
+  .kinds span { font-size: 14px; color: var(--grey); }
+  .spons { display: flex; background: #000; border-top: 1px solid var(--line); }
+  .spons div { flex: 1; text-align: center; padding: 22px 0; font: 700 17px var(--cond); letter-spacing: .14em; color: #666; text-transform: uppercase; }
+
+  /* phone */
+  .phone { width: 390px; height: 844px; border-radius: 36px; border: 10px solid #111; display: flex; flex-direction: column; }
+  .phone .bar { height: 56px; padding: 0 18px; }
+  .gap { display: grid; grid-template-columns: 1fr auto; padding: 16px 18px 14px; background: var(--carbon); border-bottom: 3px solid var(--yellow); }
+  .gap b { font: 700 48px/1 var(--mono); letter-spacing: -.02em; }
+  .pos { text-align: right; }
+  .pos b { display: block; font: italic 800 56px/0.9 var(--cond); color: var(--yellow); }
+  .next { padding: 14px 18px 16px; background: var(--yellow); color: #000; }
+  .next .cap { color: #000; }
+  .next p { margin: 4px 0 12px; font: 600 19px/1.2 var(--cond); text-transform: uppercase; }
+  .next a { display: block; background: #000; color: var(--yellow); text-align: center; padding: 13px; font: 800 18px var(--cond); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; }
+  .chlist { flex: 1; overflow: hidden; }
+  .ch { display: grid; grid-template-columns: 6px 34px 1fr auto; align-items: center; gap: 10px; padding: 10px 18px 10px 0; border-bottom: 1px solid var(--line); }
+  .ch i { align-self: stretch; }
+  .ch .n { font: 700 14px var(--mono); color: var(--grey); text-align: right; }
+  .ch .t { font: 700 19px var(--cond); text-transform: uppercase; }
+  .ch .s { font-size: 13px; color: var(--grey); }
+  .ch .p { font: 700 18px var(--mono); }
+  .tabbar { display: flex; background: var(--carbon); border-top: 1px solid var(--line); }
+  .tabbar div { flex: 1; text-align: center; padding: 14px 0 18px; font: 700 14px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
+  .tabbar div.on { color: var(--yellow); box-shadow: inset 0 3px 0 var(--yellow); }
+
+  /* big */
+  .big { width: 1280px; height: 720px; display: grid; grid-template-columns: 520px 1fr; grid-template-rows: auto 1fr; }
+  .big .bar { grid-column: 1 / 3; height: 72px; }
+  .big .clockbig { font: 700 40px var(--mono); }
+  .tower { padding: 14px 0 14px 24px; }
+  .tw { display: grid; grid-template-columns: 44px 8px 1fr 90px; align-items: center; height: 66px; margin-bottom: 4px; background: var(--carbon); }
+  .tw .p { font: italic 800 30px var(--cond); text-align: center; background: var(--white); color: #000; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .tw:nth-child(1) .p { background: var(--yellow); }
+  .tw .c { height: 100%; }
+  .tw .t { font: 700 26px var(--cond); text-transform: uppercase; padding-left: 16px; white-space: nowrap; overflow: hidden; }
+  .tw .s { font: 700 24px var(--mono); text-align: right; padding-right: 16px; }
+  .side { padding: 14px 28px 14px 24px; }
+  .side h4 { font: italic 800 44px/1 var(--cond); text-transform: uppercase; margin: 6px 0 4px; }
+  .side .barline { font: 600 18px var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--grey); margin-bottom: 16px; }
+  .lap { display: grid; grid-template-columns: 50px 1fr 150px 90px; align-items: center; height: 62px; border-bottom: 1px solid var(--line); }
+  .lap .pl { font: italic 800 30px var(--cond); color: var(--grey); }
+  .lap .t { font: 700 26px var(--cond); text-transform: uppercase; }
+  .lap .v { font: 700 26px var(--mono); text-align: right; }
+  .lap .pt { font: 700 22px var(--mono); text-align: right; color: var(--yellow); }
+  .lap.best .v { color: var(--purple); }
+  .lap.out { opacity: .4; }
+  .cutline { display: flex; align-items: center; gap: 12px; color: var(--red); font: 700 15px var(--cond); letter-spacing: .14em; text-transform: uppercase; margin: 2px 0; }
+  .cutline::after { content: ""; flex: 1; border-top: 2px dashed var(--red); }
+  .legend { display: flex; gap: 22px; margin-top: 22px; font: 600 14px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
+  .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+  <p class="canvas-label">CrashTech design round 1 · direction B · sample data</p>
+  <h1 class="canvas-title">B. Race control</h1>
+  <p class="canvas-note">The event as a race. Black and signal yellow, condensed type, a timing tower for the standings, the bar of a measured challenge as the cut line, purple for the fastest time. Loud on purpose: it is built for a hall at 3 am.</p>
+
+  <div class="row"><div>
+    <p class="canvas-label">1. Public event page · desktop</p>
+    <div class="frame pub" id="pub"></div>
+  </div></div>
+  <div class="row">
+    <div><p class="canvas-label">2. A team's phone · during the 24 hours</p><div class="frame phone" id="phone"></div></div>
+    <div><p class="canvas-label">3. Live standings · the hall's big screen</p><div class="frame big" id="big"></div></div>
+  </div>
+
+<script src="sample.js"></script>
+<script>
+const E = CT.event, M = CT.me;
+const KC = { completion: "var(--white)", measured: "var(--yellow)", creativity: "var(--purple)" };
+const SC = { done: "var(--green)", ranked: "var(--green)", open: "var(--yellow)", verify: "var(--grey)", later: "var(--purple)" };
+
+document.getElementById("pub").innerHTML = `
+  <div class="bar"><span class="brand">Crash<span>Tech</span></span>
+    <nav><a href="#">The event</a><a href="#">Kit</a><a href="#">Museum</a><a href="#">Sign in</a></nav></div>
+  <div class="stripe"></div>
+  <div class="hero">
+    <div class="when">${E.venue} · ${E.dates}</div>
+    <h1>CrashTech<br>2027<small>The hardware race</small></h1>
+    <p>${E.pitch}</p>
+    <a class="btn" href="#">Register your team</a><a class="btn ghost" href="#">How scoring works</a>
+    <div class="bignum"><b>${E.hours}</b><span>hours on the clock</span></div>
+  </div>
+  <div class="grid3">
+    <div><span class="cap">Race weekend</span><h3>Schedule</h3>
+      <ul class="sched">${CT.schedule.map(s => `<li><span>${s[0]}</span><span>${s[1]}</span></li>`).join("")}</ul></div>
+    <div><span class="cap">Same box for every team</span><h3>The kit</h3>
+      <ul class="kit">${CT.kit.map(k => `<li>${k}</li>`).join("")}</ul></div>
+    <div><span class="cap">Sealed until kickoff</span><h3>Three kinds of challenge</h3>
+      <div class="kinds">
+        <div><i style="background:var(--white)"></i><span><b>Make it work</b>Pays its points when it works.</span></div>
+        <div><i style="background:var(--yellow)"></i><span><b>Measured</b>A base for crossing the bar, then a podium for the fastest.</span></div>
+        <div><i style="background:var(--purple)"></i><span><b>Creativity</b>The judges place it after the event.</span></div>
+      </div></div>
+  </div>
+  <div class="spons">${CT.sponsors.map(s => `<div>${s}</div>`).join("")}</div>`;
+
+document.getElementById("phone").innerHTML = `
+  <div class="bar"><span class="brand" style="font-size:22px">Crash<span>Tech</span></span><span class="flag">Green flag</span></div>
+  <div class="gap"><div><span class="cap">To hands down</span><br><b>${E.left}</b><div style="margin-top:6px;font:600 16px var(--cond);text-transform:uppercase;color:var(--grey)">${M.team} · ${M.points} pts</div></div>
+    <div class="pos"><span class="cap">Position</span><b>P${M.place}</b></div></div>
+  <div class="next"><span class="cap">Your next step</span><p>${M.next}</p><a href="#">Submit result</a></div>
+  <div class="chlist">${CT.challenges.map(c => { const s = M.status[c.n]; return `
+    <div class="ch"><i style="background:${KC[c.kind]}"></i><span class="n">${c.n}</span>
+      <div><div class="t">${c.name}</div><div class="s" style="color:${s.state === "open" ? "var(--yellow)" : ""}">${s.text}</div></div>
+      <span class="p" style="color:${SC[s.state]}">${s.state === "later" ? "" : s.pts != null ? s.pts : c.points}</span></div>`; }).join("")}</div>
+  <div class="tabbar"><div class="on">Team</div><div>Challenges</div><div>Tower</div><div>Help</div></div>`;
+
+const R = CT.race;
+document.getElementById("big").innerHTML = `
+  <div class="bar"><span class="brand" style="font-size:34px">Crash<span>Tech</span> 2027</span><span class="flag" style="font-size:18px">Green flag · Live</span><span class="clockbig">${E.left}</span></div>
+  <div class="tower">${CT.standings.map((s, i) => `<div class="tw"><span class="p">${i + 1}</span><span class="c" style="background:${i < 3 ? "var(--yellow)" : "#333"}"></span><span class="t">${s.team}</span><span class="s">${s.pts}</span></div>`).join("")}</div>
+  <div class="side"><span class="cap">Measured · challenge 3</span><h4>${R.challenge}</h4>
+    <div class="barline">Bar ${R.bar} · lower is faster · podium 200 / 150 / 100</div>
+    ${R.rows.map((r, i) => {
+      const out = parseFloat(r[1].replace(/,/g, "")) > 2600;
+      const prev = i > 0 && parseFloat(R.rows[i - 1][1].replace(/,/g, "")) <= 2600;
+      return `${out && prev ? `<div class="cutline">Bar ${R.bar}</div>` : ""}
+      <div class="lap ${i === 0 ? "best" : ""} ${out ? "out" : ""}"><span class="pl">${out ? "-" : i === 2 ? "2=" : i === 1 ? "2=" : i + 1}</span><span class="t">${r[0]}</span><span class="v">${r[1]}</span><span class="pt">+${r[2]}</span></div>`; }).join("")}
+    <div class="legend"><span><i style="background:var(--purple)"></i>Fastest</span><span><i style="background:var(--yellow)"></i>Podium</span><span><i style="background:var(--red)"></i>The bar</span></div>
+  </div>`;
+</script>
+</body>
+</html>

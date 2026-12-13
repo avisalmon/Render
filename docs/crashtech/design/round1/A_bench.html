@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashTech design A: the bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600;800&display=swap">
+<style>
+  :root {
+    --panel: #16181b; --panel2: #1e2125; --edge: #2c3036; --ink: #e8e6e1;
+    --dim: #8b8f96; --amber: #ffb000; --amber-dim: #6b4a00; --green: #5be37d;
+    --red: #ff5a4e; --grid: rgba(255,176,0,.07);
+    --sans: "Space Grotesk", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0c0e; color: var(--ink); font-family: var(--sans); padding: 40px; }
+  .canvas-label { font: 600 12px var(--mono); color: #666; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 10px; }
+  .canvas-title { font: 700 22px var(--sans); color: #ccc; margin: 0 0 4px; }
+  .canvas-note { color: #777; font-size: 14px; margin: 0 0 32px; max-width: 720px; }
+  .row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 56px; }
+  .frame { background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .mono { font-family: var(--mono); }
+  .lbl { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+  /* shared header strip, like a front panel */
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--edge); background: var(--panel2); }
+  .brand { font: 800 18px var(--mono); letter-spacing: .08em; }
+  .brand span { color: var(--amber); }
+  .led { display: inline-flex; align-items: center; gap: 8px; font: 600 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  .led::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .led.amber::before { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+
+  /* public page */
+  .pub { width: 1280px; }
+  .pub nav a { color: var(--dim); text-decoration: none; font-size: 14px; margin-left: 24px; }
+  .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0; border-bottom: 1px solid var(--edge); }
+  .hero-l { padding: 64px 48px; border-right: 1px solid var(--edge); }
+  .hero h1 { font: 700 76px/0.95 var(--sans); margin: 18px 0 24px; letter-spacing: -.02em; }
+  .hero h1 em { font-style: normal; color: var(--amber); }
+  .hero p { font-size: 19px; line-height: 1.5; color: #c9c7c1; max-width: 540px; margin: 0 0 32px; }
+  .btn { display: inline-block; background: var(--amber); color: #111; font: 700 15px var(--sans); padding: 15px 26px; border-radius: 4px; text-decoration: none; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--edge); margin-left: 10px; }
+  .hero-r { padding: 40px; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 32px 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: center; }
+  .readout { background: #0d0e10; border: 1px solid var(--edge); border-radius: 4px; padding: 16px 18px; }
+  .readout b { display: block; font: 800 44px var(--mono); color: var(--amber); text-shadow: 0 0 18px rgba(255,176,0,.35); margin-top: 6px; }
+  .readout small { color: var(--dim); font: 12px var(--mono); }
+  .sec { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .sec > div { padding: 36px 40px; border-right: 1px solid var(--edge); }
+  .sec > div:last-child { border-right: 0; }
+  .sec h3 { font: 700 20px var(--sans); margin: 10px 0 18px; }
+  .sched { list-style: none; padding: 0; margin: 0; }
+  .sched li { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--edge); font-size: 15px; }
+  .sched li span:last-child { font: 13px var(--mono); color: var(--amber); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font: 13px var(--mono); padding: 7px 11px; border: 1px solid var(--edge); border-radius: 3px; color: #cfcdc7; }
+  .sealed { font: 13px var(--mono); color: var(--dim); line-height: 1.7; }
+  .sealed b { color: var(--ink); }
+  .spons { display: flex; gap: 0; border-top: 1px solid var(--edge); }
+  .spons div { flex: 1; padding: 22px; text-align: center; font: 600 14px var(--mono); color: #6f737a; border-right: 1px solid var(--edge); }
+
+  /* phone */
+  .phone { width: 390px; height: 844px; border-radius: 36px; border: 10px solid #222; display: flex; flex-direction: column; }
+  .phone .bar { padding: 12px 18px; }
+  .clock { padding: 20px 18px 16px; border-bottom: 1px solid var(--edge); }
+  .clock b { font: 800 52px var(--mono); color: var(--amber); text-shadow: 0 0 18px rgba(255,176,0,.35); letter-spacing: .02em; }
+  .next { margin: 14px 18px 8px; padding: 14px 16px; border: 1px solid var(--amber-dim); background: rgba(255,176,0,.06); border-radius: 4px; }
+  .next p { margin: 6px 0 12px; font-size: 16px; line-height: 1.35; }
+  .next .btn { display: block; text-align: center; padding: 14px; }
+  .chlist { flex: 1; overflow: hidden; padding: 4px 18px; }
+  .ch { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--edge); }
+  .ch .n { font: 600 12px var(--mono); color: var(--dim); }
+  .ch .t { font-size: 15px; font-weight: 500; }
+  .ch .s { font: 12px var(--mono); color: var(--dim); margin-top: 2px; }
+  .ch .p { font: 700 15px var(--mono); }
+  .st-done .p, .st-ranked .p { color: var(--green); }
+  .st-open .s { color: var(--amber); }
+  .st-later .p { color: var(--dim); font-weight: 400; font-size: 11px; }
+  .tabbar { display: flex; border-top: 1px solid var(--edge); background: var(--panel2); }
+  .tabbar div { flex: 1; text-align: center; padding: 14px 0 18px; font: 600 11px var(--mono); letter-spacing: .1em; color: var(--dim); text-transform: uppercase; }
+  .tabbar div.on { color: var(--amber); }
+
+  /* big screen */
+  .big { width: 1280px; height: 720px; display: grid; grid-template-columns: 1fr 420px; grid-template-rows: auto 1fr; }
+  .big .bar { grid-column: 1 / 3; padding: 16px 28px; }
+  .big .bar .clockbig { font: 800 34px var(--mono); color: var(--amber); text-shadow: 0 0 18px rgba(255,176,0,.35); }
+  .tbl { padding: 18px 28px; border-right: 1px solid var(--edge); }
+  .tbl table { width: 100%; border-collapse: collapse; }
+  .tbl th { font: 600 11px var(--mono); letter-spacing: .12em; color: var(--dim); text-align: right; padding: 6px 6px 10px; border-bottom: 1px solid var(--edge); }
+  .tbl th:nth-child(2) { text-align: left; }
+  .tbl td { padding: 10px 6px; border-bottom: 1px solid #23262b; text-align: right; font: 600 16px var(--mono); color: #b8b6b0; }
+  .tbl td.rk { text-align: left; width: 36px; color: var(--dim); }
+  .tbl td.tm { text-align: left; font: 600 19px var(--sans); color: var(--ink); }
+  .tbl td.tot { font: 800 24px var(--mono); color: var(--amber); }
+  .tbl td.z { color: #3d4147; }
+  .tbl td.cr { color: #5d6168; font-size: 11px; }
+  .tbl tr.top td.tm { color: #fff; }
+  .scope { padding: 18px 24px; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 28px 28px; }
+  .scope h4 { font: 700 20px var(--sans); margin: 8px 0 4px; }
+  .scope .barline { font: 12px var(--mono); color: var(--red); margin-bottom: 18px; }
+  .trace { position: relative; height: 300px; border-left: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
+  .trace .thr { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--red); }
+  .trace .thr span { position: absolute; left: 6px; top: -18px; font: 11px var(--mono); color: var(--red); }
+  .trace .pt { position: absolute; width: 56px; margin-left: -28px; text-align: center; }
+  .trace .pt i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 12px var(--amber); margin: 0 auto 6px; }
+  .trace .pt.out i { background: #555; box-shadow: none; }
+  .trace .pt b { font: 700 12px var(--mono); color: var(--ink); display: block; }
+  .trace .pt small { font: 10px var(--mono); color: var(--dim); }
+</style>
+</head>
+<body>
+  <p class="canvas-label">CrashTech design round 1 · direction A · sample data</p>
+  <h1 class="canvas-title">A. The bench</h1>
+  <p class="canvas-note">The event as a lab instrument. Graphite front panel, one amber readout colour, numbers set like a meter, the bar of a measured challenge drawn as a threshold line on a scope. Close to what is live now, made into an idea.</p>
+
+  <div class="row">
+    <div>
+      <p class="canvas-label">1. Public event page · desktop</p>
+      <div class="frame pub" id="pub"></div>
+    </div>
+  </div>
+  <div class="row">
+    <div>
+      <p class="canvas-label">2. A team's phone · during the 24 hours</p>
+      <div class="frame phone" id="phone"></div>
+    </div>
+    <div>
+      <p class="canvas-label">3. Live standings · the hall's big screen</p>
+      <div class="frame big" id="big"></div>
+    </div>
+  </div>
+
+<script src="sample.js"></script>
+<script>
+const E = CT.event, M = CT.me;
+const pts = c => c.kind === "creativity" ? "judged" : c.points + " pts";
+
+document.getElementById("pub").innerHTML = `
+  <div class="bar"><span class="brand">CRASH<span>TECH</span></span>
+    <nav><a href="#">The event</a><a href="#">Kit</a><a href="#">Museum</a><a href="#">Sign in</a></nav></div>
+  <div class="hero">
+    <div class="hero-l">
+      <span class="led amber">Registration opens February 2027</span>
+      <h1>${E.name.replace("2027", "<em>2027</em>")}<br>${E.venue}</h1>
+      <p>${E.pitch}</p>
+      <a class="btn" href="#">Register your team</a><a class="btn ghost" href="#">How scoring works</a>
+    </div>
+    <div class="hero-r">
+      <div class="readout"><span class="lbl">Duration</span><b>${E.hours}h</b><small>non-stop</small></div>
+      <div class="readout"><span class="lbl">Challenges</span><b>${CT.challenges.length}</b><small>sealed until kickoff</small></div>
+      <div class="readout"><span class="lbl">Team size</span><b>3-4</b><small>people</small></div>
+      <div class="readout"><span class="lbl">Where</span><b style="font-size:30px">HAIFA</b><small>${E.dates}</small></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div><span class="lbl">01 · Schedule</span><h3>Two days, one clock</h3>
+      <ul class="sched">${CT.schedule.map(s => `<li><span>${s[0]}</span><span>${s[1]}</span></li>`).join("")}</ul></div>
+    <div><span class="lbl">02 · The kit</span><h3>Every team gets the same box</h3>
+      <div class="chips">${CT.kit.map(k => `<span class="chip">${k}</span>`).join("")}</div></div>
+    <div><span class="lbl">03 · Challenges</span><h3>Nobody sees them early</h3>
+      <p class="sealed">Three kinds. <b>Make it work</b> pays its points. <b>Measured</b> pays a base for crossing the bar, then a podium for the best. <b>Creativity</b> is placed by the judges after the event.</p></div>
+  </div>
+  <div class="spons">${CT.sponsors.map(s => `<div>${s.toUpperCase()}</div>`).join("")}</div>`;
+
+document.getElementById("phone").innerHTML = `
+  <div class="bar"><span class="brand" style="font-size:15px">CRASH<span>TECH</span></span><span class="led">${E.milestone}</span></div>
+  <div class="clock"><span class="lbl">Time to hands down</span><br><b>${E.left}</b>
+    <div class="mono" style="font-size:13px;color:var(--dim);margin-top:4px">${M.team} · ${M.points} pts · ${M.place}rd place</div></div>
+  <div class="next"><span class="lbl" style="color:var(--amber)">Your next step</span><p>${M.next}</p><a class="btn" href="#">Submit result</a></div>
+  <div class="chlist">${CT.challenges.map(c => { const s = M.status[c.n]; return `
+    <div class="ch st-${s.state}"><span class="n">${String(c.n).padStart(2, "0")}</span>
+      <div><div class="t">${c.name}</div><div class="s">${s.text}</div></div>
+      <span class="p">${s.state === "later" ? "after<br>event" : s.pts != null ? s.pts : pts(c)}</span></div>`; }).join("")}</div>
+  <div class="tabbar"><div class="on">Team</div><div>Challenges</div><div>Standings</div><div>Help</div></div>`;
+
+const R = CT.race;
+const val = r => parseFloat(r[1].replace(/[^0-9.]/g, ""));
+const max = 3400, H = 300;
+document.getElementById("big").innerHTML = `
+  <div class="bar"><span class="brand" style="font-size:22px">CRASH<span>TECH</span> <span style="color:var(--dim);font-weight:400">2027 · STANDINGS</span></span>
+    <span class="led">Live</span><span class="clockbig">${E.left}</span></div>
+  <div class="tbl"><table>
+    <tr><th></th><th>TEAM</th>${CT.challenges.map(c => `<th>C${c.n}</th>`).join("")}<th>TOTAL</th></tr>
+    ${CT.standings.map((s, i) => `<tr class="${i < 3 ? "top" : ""}"><td class="rk">${i + 1}</td><td class="tm">${s.team}</td>
+      ${s.cells.map(v => v === null ? `<td class="cr">AFTER</td>` : `<td class="${v ? "" : "z"}">${v || "-"}</td>`).join("")}
+      <td class="tot">${s.pts}</td></tr>`).join("")}
+  </table></div>
+  <div class="scope"><span class="lbl">Measured · C3</span><h4>${R.challenge}</h4>
+    <div class="barline">Bar: under ${R.bar}. Lower is better.</div>
+    <div class="trace">
+      <div class="thr" style="top:${H - 2600 / max * H}px"><span>BAR ${R.bar}</span></div>
+      ${R.rows.map((r, i) => `<div class="pt ${val(r) > 2600 ? "out" : ""}" style="left:${12 + i * 19}%;top:${H - val(r) / max * H - 6}px"><i></i><b>${r[1]}</b><small>${r[0]}</small></div>`).join("")}
+    </div></div>`;
+</script>
+</body>
+</html>
