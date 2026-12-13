@@ -39,7 +39,7 @@ def events_page(request):
     rows = list(access.visible(ForumEvent.objects.all(), request.user).prefetch_related("materials"))
     today = timezone.localdate()
     coming = sorted([e for e in rows if e.last_day >= today],
-                    key=lambda e: (e.starts_on, e.starts_time or timezone.datetime.min.time(), e.pk))
+                    key=lambda e: (e.date_unknown, e.starts_on,e.starts_time or timezone.datetime.min.time(), e.pk))
     past = [e for e in rows if e.last_day < today]
     seen = {m.pk for m in access.visible(EventMaterial.objects.filter(event__in=rows), request.user)}
     for e in rows:
@@ -80,11 +80,18 @@ def _clean_event(post, event):
     kind = post.get("kind") or ForumEvent.FORUM
     event.kind = kind if kind in dict(ForumEvent.KINDS) else ForumEvent.FORUM
     from datetime import date, time
+    # Q.5: how much of the date is known: the day, the month only, or nothing
+    # yet ("month_only=1" still means the month, as before the choice existed)
+    when = post.get("when") or ("month" if post.get("month_only") == "1" else "day")
+    event.date_unknown = when == "unknown"
+    event.month_only = when == "month"
     try:
         event.starts_on = date.fromisoformat(post.get("starts_on") or "")
     except ValueError:
-        errors.append("צריך תאריך.")
-    event.month_only = post.get("month_only") == "1"
+        if event.date_unknown:
+            event.starts_on = getattr(event, "starts_on", None) or timezone.localdate().replace(day=1)
+        else:
+            errors.append("צריך תאריך, או לבחור שהמועד טרם נקבע.")
     if event.month_only and getattr(event, "starts_on", None):
         event.starts_on = event.starts_on.replace(day=1)
     raw_time = (post.get("starts_time") or "").strip()

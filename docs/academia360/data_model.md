@@ -301,4 +301,6 @@ From spec 7.2, rows 13 to 16. The lead's word stands for Avi's.
 
 **ForumEvent** gains `month_only` (a planned event whose day is not set: stored on the first of the month, shown as month and year, "coming" until the month ends).
 
+**ForumEvent** gains `date_unknown` (Q.5, 2026-12-13: a planned event with no date at all, shown as "not set yet", always among the coming events, after the dated ones; `starts_on` then only orders such events among themselves).
+
 **The research circle.** Researcher, ResearcherMetric, ResearcherLink, Publication, Grant, ResearchCenter and Distinction move from the public circle to a new `research` circle that only the admin reads (`access.visible`, `access.sees_research`). No column changes and nothing is deleted; putting research back in public is one word per model.

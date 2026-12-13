@@ -45,6 +45,10 @@ class ForumEvent(Row):
     # Q.4: a planned event whose day is not set yet is shown by its month only
     # (starts_on is then the first of that month)
     month_only = models.BooleanField(default=False)
+    # Q.5: a planned event whose date is not known at all is shown as "not
+    # set yet" and stays among the coming events, after the dated ones
+    # (starts_on then only keeps the order among such events)
+    date_unknown = models.BooleanField(default=False)
     ends_on = models.DateField(null=True, blank=True, help_text="Only when it runs over more than one day")
     place = models.CharField(max_length=200, blank=True)
     online_url = models.URLField(blank=True)
@@ -61,7 +65,12 @@ class ForumEvent(Row):
     @property
     def last_day(self):
         """The last day the event may still fall on: its end, or for a
-        month-only event the end of that month."""
+        month-only event the end of that month; an event with no date yet
+        is always still coming."""
+        if self.date_unknown:
+            from datetime import date
+
+            return date.max
         if self.ends_on:
             return self.ends_on
         if self.month_only:
