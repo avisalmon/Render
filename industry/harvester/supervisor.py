@@ -55,7 +55,7 @@ def last_avi_activity(records, folders):
 
 def decide(now: datetime, records, folders, budgets, estimate: int, running: int = 0,
            blocked_until: datetime | None = None, plan_week: int = PLAN_WEEK,
-           week_pct: float | None = None) -> Decision:
+           week_pct: float | None = None, week_stop: float = WEEK_STOP) -> Decision:
     window = window_of(now)
     hour = _sum(records, folders, now - timedelta(hours=1))
     this_window = _sum(records, folders, window_start(now))
@@ -65,7 +65,7 @@ def decide(now: datetime, records, folders, budgets, estimate: int, running: int
     def wait(state, reason):
         return Decision(False, state, reason, window, used=used)
 
-    if week_pct is not None and week_pct >= WEEK_STOP:
+    if week_pct is not None and week_pct >= week_stop:
         return wait("waiting_for_window", f"the plan's week is {week_pct:.0f}% used: the rest is kept for Avi")
     if blocked_until and now < blocked_until:
         return wait("stopped", f"Claude Code usage limit, waiting until {blocked_until.isoformat(timespec='minutes')}")
