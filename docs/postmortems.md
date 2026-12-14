@@ -17,6 +17,28 @@ Newest first.
 
 ---
 
+## PM-147 · 2026-12-14 · the mail bots' Hebrew mails were left-aligned
+
+**What happened.** The matazim and Academia 360 mail bots reply to Lital,
+Naomi, Shira and Arnon in Hebrew, and mail Avi too, as plain text. Gmail
+shows plain text left-aligned, so every mail they sent was hard to read.
+Avi noticed after weeks of mails.
+
+**Why the process let it.** The bot prompts said "plain Hebrew" and named
+no format; the Gmail tool defaults to plain text; nobody read a bot mail
+the way its recipients see it.
+
+**Rule.** An unattended agent that mails people in a right-to-left
+language sends htmlBody wrapped in dir="rtl" plus the plain body as a
+fallback, with the exact HTML shape in its prompt, and one mail to the
+owner checks it (mistake 123). Applied to both run.md files under
+~/.claude/matazim-mail and ~/.claude/academia360-mail.
+
+Here: docs/building_an_app.md mistake 123; the two bots' run.md
+BKM: FullStackBKM mistake 144
+
+---
+
 ## PM-146 · 2026-12-14 · crashtech: the data model was written for one event
 
 **What happened.** Asked to prepare the next Technion CrashTech, I wrote
