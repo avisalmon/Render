@@ -53,6 +53,20 @@ svg a:hover rect.parcel{stroke:var(--mag);stroke-width:2.5}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
 .ev{padding:10px 0;border-top:1px dotted var(--brown)}
 .ev b{font-variant-numeric:tabular-nums}.ev small{display:block;color:var(--mute);font-size:13px}
+.kn{padding:12px 0;border-top:1px dotted var(--brown)}.kn:first-of-type{border-top:0}
+.kn h3{font-size:17px;font-weight:700;margin:0 0 4px}
+.kn-scroll{overflow-x:auto}
+.kn .ind-table td:first-child{min-width:12em}
+.kn-whole td{font-weight:700}
+.kn-sum td{color:var(--mute);font-size:14px}
+.kn-ref{font-size:12px;padding:1px 6px;border:1px solid var(--known);color:var(--known);white-space:nowrap}
+.kn-est{font-size:12px;padding:1px 6px;border:1px dashed var(--brown);color:var(--brown);white-space:nowrap}
+.kn-ok{color:var(--known)}.kn-off{color:var(--mag);font-weight:700}
+.kn-note{font-size:13px;margin:6px 0 0}
+.kn-v{white-space:nowrap}
+@media (max-width:600px){.kn .ind-table td:first-child{min-width:6.5em}.kn-more{display:none}.kn .ind-table td,.kn .ind-table th{padding:7px 3px}}
+.kn-why summary{cursor:pointer;font-size:14px;color:var(--mute);margin-top:6px}
+.kn-why small{display:block;padding:6px 0;border-top:1px dotted var(--line);color:var(--mute);font-size:13px}
 .empty{padding:14px;border:1px dashed var(--brown);color:var(--mute)}
 @media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.cells{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.row{flex-wrap:wrap}.row b{white-space:normal}.ind-nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}.ind-nav::-webkit-scrollbar{display:none}.ind-nav a,.ind-nav form{white-space:nowrap;flex:none}.ind-main{padding:0 12px 28px}.ind-table{font-size:14px}.fig{min-height:460px}}

@@ -2141,3 +2141,13 @@ than once (events, cohorts, seasons), its data model says how they group
 into a series and how the next one starts as a copy of the last, listing
 what is copied and what never is.
 
+### 123. A bot that writes in a right-to-left language sends HTML
+
+The matazim and Academia 360 mail bots sent their Hebrew replies as plain
+text, and Gmail showed them left-aligned; Avi: hard to read. *Rule:* an
+unattended agent that mails people in Hebrew (or any right-to-left
+language) sends every mail with an htmlBody wrapped in dir="rtl" and
+text-align:right, plus the same text as the plain body for fallback;
+the prompt shows the exact HTML shape and one mail is sent to the owner
+to check it before the bot's next run.
+

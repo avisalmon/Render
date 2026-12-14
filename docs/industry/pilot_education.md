@@ -13,6 +13,16 @@ stops after each step until all three are checked:
 
 ## The principles
 
+- **Close on one reference number** (Avi, 2026-12-14). The data is
+  often confusing and the sources disagree; we do not stop at "disputed".
+  Every number the plan needs ends with one reference value, marked
+  preferred, with its reason: which source, what it covers, and every
+  estimate and assumption behind it. Where no source gives the number,
+  an intelligent estimate (a judgement with its assumption) is the
+  reference until a source replaces it. The other values stay, as notes.
+  First use: kindergarten teachers from the CBS eve-of-Rosh-Hashana count
+  (29,200 in 2024/25, including an estimate for Haredi kindergartens),
+  and the total on the same scope (224,500).
 - **Pareto at every level.** At each level we cover the parts that hold
   about 80% of the quantity, and drill down only into them; inside each
   of those, again its 80%. The rest is one "other" row, so the sums still
@@ -164,4 +174,15 @@ education demand on the site is still model 16 (a share of all workers in
 education). Step 2 builds the stage model: pupils forecast times teachers
 per pupil, with Avi's AI assumption of no change in headcount, and model
 16 becomes a check against it.
+- 2026-12-14, Avi's answers: (1) kindergarten teachers from the CBS
+  eve-of-Rosh-Hashana release, 29,200 in 2024/25 (304/2025, footnote 18:
+  includes an estimate for kindergarten teachers in Haredi education) and
+  29,700 in 2023/24 (308/2024, footnote 14, the same); the total on that
+  scope, 224,500 and 217,100. Landed by us (batch 101) and marked as the
+  references. (2) the "what is known" table, built (IN-1.24): with the
+  references the teacher stages add up to 6.5% over the total in 2024/25
+  (people in more than one stage, and the stage split comes from the
+  narrower release), pupils' stages to 0.2% under. (3) subjects by
+  common sense, and close every number on a reference with its
+  assumptions (now a principle).
 

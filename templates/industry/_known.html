@@ -1,0 +1,30 @@
+{% load industry_tags %}
+{% for t in known_table %}
+<div class="kn" data-metric="{{ t.metric.key }}">
+  <h3>{{ t.metric.name_he|default:t.metric.key }}{% if t.unit_he %} <span class="mute">· {{ t.unit_he }}</span>{% endif %}</h3>
+  <div class="kn-scroll">
+  <table class="ind-table">
+    <thead><tr><th></th>{% for y in t.years %}<th>{{ y }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in t.rows %}
+      <tr{% if r.whole %} class="kn-whole"{% endif %}>
+        <td style="padding-inline-start:{% widthratio r.indent 1 18 %}px">{% if r.whole %}{{ r.node.name_he|default:r.node.name_en }} <span class="mute">(השלם)</span>{% else %}<a href="/industry/economy/{{ r.node.code }}/">{{ r.node.name_he|default:r.node.name_en }}</a>{% endif %}</td>
+        {% for c in r.cells %}<td class="kn-v">{% if c %}<b>{{ c.value|num }}</b>{% if c.preferred %} <span class="kn-ref" title="מספר הייחוס">ייחוס</span>{% elif c.judgement %} <span class="kn-est" title="הערכה עם הנחות">הערכה</span>{% elif c.tier %} <span class="mute" title="דרגת המקור">{{ c.tier }}</span>{% endif %}{% if c.others %} <span class="mute kn-more" title="עוד ממצאים לאותה שנה">(ועוד {{ c.others }})</span>{% endif %}{% else %}<span class="mute">אין</span>{% endif %}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+    {% if t.check_any %}
+      <tr class="kn-sum"><td>סכום החלקים</td>{% for c in t.check %}<td>{% if c %}{{ c.sum|num }} <span class="{% if c.diff_pct > 1 or c.diff_pct < -1 %}kn-off{% else %}kn-ok{% endif %}"><bdi dir="ltr">{% if c.diff_pct > 0 %}+{% endif %}{{ c.diff_pct }}%</bdi></span>{% else %}<span class="mute">חסר חלק</span>{% endif %}</td>{% endfor %}</tr>
+    {% endif %}
+    </tbody>
+  </table>
+  </div>
+  {% if t.check_any %}<p class="mute kn-note">סכום החלקים מול השלם. מעל השלם: אותו אדם נספר ביותר מחלק אחד, או שהמקורות שונים בהיקף. מתחת: חסר חלק.</p>{% endif %}
+  {% if t.notes %}
+  <details class="kn-why"><summary>על מה עומדים המספרים</summary>
+    {% for n in t.notes %}<small><b>{{ n.node.name_he|default:n.node.name_en }}, {{ n.year }}: {{ n.value|num }}</b>
+      {% if n.source.url %} · <a href="{{ n.source.url }}" rel="noopener" target="_blank">{{ n.source.title }}</a>{% else %} · {{ n.source.title }}{% endif %}{% if n.why %} · {{ n.why }}{% endif %}{% if n.others %} · ערכים אחרים: {% for o in n.others %}{{ o|num }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</small>
+    {% endfor %}
+  </details>
+  {% endif %}
+</div>
+{% endfor %}
