@@ -908,6 +908,9 @@ img { max-width: 100%; height: auto; display: block; }
 .mz-player { border-radius: var(--mz-radius-sm); overflow: hidden; background: #1e000c; }
 .mz-player iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
 .mz-player-empty { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--mz-page); }
+/* SPR-M.96: a written lesson says so in one line, no empty 16:9 box. */
+.mz-lesson-textonly { margin: 0 0 12px; padding: 12px 16px; border-radius: var(--mz-radius-sm); background: var(--mz-page); line-height: 1.6; }
+.mz-lesson-textonly a { font-weight: 600; text-decoration: underline; }
 
 /* The still, before the player exists (SPR-M.45). A whole-box button rather
    than a small triangle floating on a panel: the target is the video, which is

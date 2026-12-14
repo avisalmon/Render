@@ -5520,3 +5520,11 @@ Lital, 2026-12-13 (C56): a school (יהוד מונסון, leader רונית) got
 
 - [x] `matazim/manual_views.py`: `_send` with `requests_timeout`, `MAIL_TIMEOUT`, `MAIL_BUDGET`, `_clock`.
 - [x] `tests/test_spr_m_95.py`: past the budget all students are added and the links shown; the short timeout reaches the connection; a provider error is not fatal.
+
+## SPR-M.96: a reading lesson says it is one  `DONE 2026-12-14`
+
+Lital, 2026-12-14 (C58): a grade 9 student reported that a lesson has no video. Her photo is סקראץ' 1, "איך לשתף פרויקט", which is explanation-only on purpose (app migration 0048, the Share button in three steps). Nothing was broken, but the page drew an empty video box reading "השיעור הזה עדיין בלי וידאו", which looks like a fault. Now a lesson with text and no video says it is a reading lesson and links down to the text (REQ-M.236).
+
+- [x] `templates/matazim/learn_lesson.html`: the reading-lesson line, `id="mzLessonText"` on the written lesson's panel.
+- [x] `static/matazim/matazim.css`: `.mz-lesson-textonly`.
+- [x] `tests/test_spr_m_96.py`: a written lesson shows the line and no empty player; a lesson with nothing keeps the old line; a lesson with video shows the player.
