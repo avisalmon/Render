@@ -74,6 +74,18 @@
                   allowfullscreen></iframe>
         </noscript>
       </div>
+    {% elif notes_html %}
+      {% comment %}
+        SPR-M.96 (C58): a lesson that is written on purpose, not one whose
+        video is missing. Scratch lesson 4 is explanation-only by design (app
+        migration 0048), and a big dark box saying "still without video" made a
+        grade 9 student report it as broken. So: no empty player, and a line
+        that says the lesson is the text and where it is.
+      {% endcomment %}
+      <p class="mz-lesson-textonly" data-lesson-kind="text">
+        בשיעור הזה אין וידאו, וזה בכוונה: זה שיעור קריאה.
+        <a href="#mzLessonText">ההסבר כתוב כאן למטה</a>, ואחרי שקראתם לוחצים "סיימתי את השיעור".
+      </p>
     {% else %}
       <p class="mz-player-empty">השיעור הזה עדיין בלי וידאו.</p>
     {% endif %}
@@ -106,7 +118,7 @@
       Rendered through `app.lesson_notes`, the same function babook's own
       lesson page uses, so improving one improves both (RULE-3).
     {% endcomment %}
-    <section class="mz-panel mz-panel-wide">
+    <section class="mz-panel mz-panel-wide" id="mzLessonText">
       <h2>השיעור</h2>
       <div class="mz-notes">{{ notes_html|safe }}</div>
     </section>
