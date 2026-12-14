@@ -17,6 +17,27 @@ Newest first.
 
 ---
 
+## PM-146 · 2026-12-14 · crashtech: the data model was written for one event
+
+**What happened.** Asked to prepare the next Technion CrashTech, I wrote
+data model §10 and spec chapter 15 as "the Technion 2027 event". Avi
+corrected it: the system needs to repeat events. Nothing linked one event
+to the next, and each new one would start empty.
+
+**Why the process let it.** The kickoff checks the model against the
+request in front of it; nothing asked whether the thing being prepared
+happens again.
+
+**Rule.** When an app runs things that happen more than once, the data
+model groups them into a series and says how the next one starts as a copy
+of the last (mistake 122). Applied: data model §10.8, spec Rule 15.0,
+backlog F-C.9.8.
+
+Here: docs/building_an_app.md mistake 122; docs/crashtech/data_model.md §10.8
+BKM: FullStackBKM mistake 143 (50cc5a7)
+
+---
+
 ## PM-145 · 2026-12-13 · industry: a landing refreshed other cells by profession only
 
 **What happened.** Task 162 read one table and wrote the kindergarten
