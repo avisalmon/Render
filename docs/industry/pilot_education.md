@@ -101,4 +101,67 @@ Step 2 starts only after step 1 is checked and Avi agrees, and so on.
   cells are the whole and each stage (whole_and_parts), pupils and
   teachers only (employed on 85 is already in); the guide names table א.
   The teachers cell is to be run again to prove the agent now reads it.
+- 2026-12-13, step 1, task 162 (teachers by stage, 325k tokens, 14
+  landed, 3 not found): the agent read table א of release 098/2025 itself
+  with the new PDF command. All 10 teacher numbers match ours exactly;
+  the 4 heads-per-post ratios (2023/24, from table ב) match too (210,115
+  / 178,943 = 1.174; primary 1.227, lower 1.118, upper 1.130). It wrote
+  the table's total, not the sum, and gave the overlap (8.6% and 8.2%).
+  2025/26: the release is listed but was not found. Found in review: the
+  kindergarten cell was not refreshed when the row landed, because a
+  landing refreshed the other cells it names by profession only; fixed to
+  node and study field too (PM-145). That cell is now "disputed": CBS
+  21,649 against the Ministry's 24,200 (via a news item), a question of
+  scope.
+
+## Step 1 review (2026-12-13)
+
+**What we know now (all checked by us against the source):**
+
+| Stage | Pupils 2024/25 | Teachers 2024/25 (heads) | Pupils per teacher |
+|---|---|---|---|
+| Kindergarten | 533,000 | 21,649 (CBS) / 24,200 (Ministry) | 24.6 (CBS) |
+| Primary | 1,169,500 | 103,737 | 11.3 |
+| Lower secondary | 335,000 (D) | 45,477 | 7.4 |
+| Upper secondary | 514,000 (D) | 60,652 | 8.5 |
+| Total | 2,557,000 | 213,926 (not the stage sum, 231,515) | 12.0 |
+
+**Still open in step 1:**
+
+1. Teachers by subject (science, humanities and so on): no cells and no
+   source yet; the teachers release has no subject table.
+2. Lower and upper secondary pupils: only a news item (tier D).
+3. Kindergarten teachers: which count is ours, the CBS's (Ministry
+   supervised) or one with the Haredi kindergartens.
+4. 2025/26 teachers: the CBS release is listed but not found.
+
+**The process, as it ran:**
+
+- 4 tasks, about 1.94M tokens. Two did the job (159 pupils, 162
+  teachers); two (157, 160) spent 1.13M tokens on problems of our design
+  and tools, each caught by the stop after one task.
+- Every stop found a real defect: the wrong breakdown (PM-143), a source
+  format the agent could not read and a whole that hid its parts
+  (PM-144), a refresh that ignored node cells (PM-145). Without the
+  stops each would have spread over the whole economy.
+- The agent's own second reading agreed with ours every time it read
+  the real source; where it relied on news items, our check found the
+  problems.
+- Pre-flight is cheaper than a task: opening the main source ourselves
+  (minutes) found what a blind task paid 500k tokens to find. Rule from
+  now: before a new metric runs, open its main source and name the table
+  in the agent guide.
+
+**The site:** the numbers are in, but a reader cannot see them
+together. The education page shows the computed demand (the top-down
+model 16) and the findings on node 85 only; each stage's numbers are on
+its own page, three levels down. Proposed: a "what is known" table on a
+sector page: the whole and its parts by year, per metric, with the check
+that the parts close (or why not, as with the teachers' overlap).
+
+**The analysis:** not yet tested. These findings feed no model yet; the
+education demand on the site is still model 16 (a share of all workers in
+education). Step 2 builds the stage model: pupils forecast times teachers
+per pupil, with Avi's AI assumption of no change in headcount, and model
+16 becomes a check against it.
 

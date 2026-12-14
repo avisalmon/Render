@@ -5,7 +5,9 @@ Sprints and their status. Spec references are
 and the spec, updated together in the commit that acts on them
 (Rule 14.1).
 
-**Status: C.1 to C.6 live in production; C.6.5, the checkpoint fixes, built in dev.** An admin can
+**Status: C.1 to C.6.5 live in production. Next: the Technion 2027 event
+(SPR-C.9), whose data model changes (data_model.md §10) await Avi's
+approval.** An admin can
 create an event, shape it, lay out its timeline, appoint people by email
 before they have accounts, decide applications, and hand out hardware at a
 desk built for a queue. A tech lead can write challenges of three kinds
@@ -32,6 +34,7 @@ The event then ends in a permanent public page that assembles itself.
 | C.6.5 | The checkpoint | Everything a review of C.1 to C.6 found: correctness, privacy, and every role's home | `DONE (dev), 2026-10-16` |
 | C.7 | Research | Studies, questionnaires per milestone, consent, data for researchers | `TODO` |
 | C.8 | The public face and the retirement | The public event page, the API surface, and taking `/crashtech/` from the 2026 app | `TODO` |
+| C.9 | Repeat events, Technion 2027 first | The 2026 challenge shapes, starter files, content screens, series and new editions, the 2026 exhibit, and the real event created | `TODO`, data model §10 awaits approval |
 
 **Order and reasoning.** C.1 first because nothing can be reviewed until
 the app has its own front door. C.2 and C.3 next because they are the
@@ -364,11 +367,37 @@ participant side from a second account in a private window.
 
 ---
 
+## SPR-C.9 — The Technion 2027 event `TODO`
+
+Avi, 2026-12-13: the next Technion CrashTech runs through this system, with
+new challenges in the 2026 shapes, the same kit plus new devices, and the
+2026 event as the museum's first exhibit. Every row names its data model
+section (mistake 115).
+
+| Feature | Description | Data model |
+| --- | --- | --- |
+| F-C.9.1 | Measured challenges with a qualifying bar and a correctness condition: base points for meeting it, podium bonus among those that did | §10.1, §10.2 |
+| F-C.9.2 | Creativity judged by placement: base points for a working entry, bonus by the place the judges give | §10.3 |
+| F-C.9.3 | Starter files on a challenge, sealed until kickoff, in the shared bucket (set the bucket up) | §10.4, §10.6 |
+| F-C.9.4 | Edit screens for pages, schedule and sponsors; the event page shows the schedule (pre-events) and sponsors | §4 |
+| F-C.9.5 | A recorded event: CrashTech VLSI 2026 entered with its 8 challenges, sponsors and feedback, museum published | §10.5 |
+| F-C.9.6 | The DEMO event leaves the public list | §1 |
+| F-C.9.7 | The 2027 event created on production by Avi's screens, from his dates, kit and challenges | none |
+| F-C.9.8 | Repeat events: a series with its page, and "New edition" that copies a past event's setup with dates moved, ticked staff and ticked challenges as copies | §10.8 |
+
+Before the event date, also: the emails (F-C.8.3) and a post-event
+questionnaire (C.7) so 2027's feedback can be compared with 2026's.
+
+---
+
 ## Open decisions
 
 | Decision | Who | Status |
 | --- | --- | --- |
-| Create the `crashtech-media` GCS bucket | Avi, in Google Cloud | Agreed, not yet done. Not blocking until C.6 |
+| Media storage | Avi | Superseded by Core Rule 7: the site's one shared bucket, prefix `crashtech/` (data_model.md §10.5). The shared bucket itself is not set up yet |
+| 2027 dates, new devices, size | Avi | Asked 2026-12-13 |
+| Spec 15.5 Q1 to Q4: how challenges open, speed bonus, capacity, who places | Avi | Asked 2026-12-13; data_model.md §10.7 has the model for each "yes" |
+| Approve data_model.md §10 | Avi | Ready for review 2026-12-13 |
 | Visual identity | Avi, or my proposal to react to | Needed for C.1 |
 
 ---

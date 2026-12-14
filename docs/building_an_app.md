@@ -2125,3 +2125,19 @@ with the agent's own tools and give it a narrow tool for any format it
 cannot read; tell "could not read" apart from "not published"; make each
 part you need a cell, not only the whole.
 
+### 121. A key that gains a new kind: check every reader
+
+industry's cells could be by profession only; the pilot added cells by
+sector, and the landing still refreshed profession cells only. *Rule:*
+when a field can hold a new kind of value, search every place that reads
+it and test each with the new kind.
+
+### 122. Model the recurrence, not the occasion
+
+crashtech's data model §10 was written "for the Technion 2027 event", and
+the next event would have been typed in from nothing. Avi: the system
+needs to repeat events. *Rule:* when an app runs things that happen more
+than once (events, cohorts, seasons), its data model says how they group
+into a series and how the next one starts as a copy of the last, listing
+what is copied and what never is.
+

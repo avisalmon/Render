@@ -73,3 +73,6 @@ docs/academia360/reference/*
 academia360_private/
 # breakout: the authors' uploaded printables; on Render they live on the disk.
 breakout_private/
+
+# CrashTech: challenges and private event files, never in git
+crashtech_private/

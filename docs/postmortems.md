@@ -17,6 +17,45 @@ Newest first.
 
 ---
 
+## PM-146 · 2026-12-14 · crashtech: the data model was written for one event
+
+**What happened.** Asked to prepare the next Technion CrashTech, I wrote
+data model §10 and spec chapter 15 as "the Technion 2027 event". Avi
+corrected it: the system needs to repeat events. Nothing linked one event
+to the next, and each new one would start empty.
+
+**Why the process let it.** The kickoff checks the model against the
+request in front of it; nothing asked whether the thing being prepared
+happens again.
+
+**Rule.** When an app runs things that happen more than once, the data
+model groups them into a series and says how the next one starts as a copy
+of the last (mistake 122). Applied: data model §10.8, spec Rule 15.0,
+backlog F-C.9.8.
+
+Here: docs/building_an_app.md mistake 122; docs/crashtech/data_model.md §10.8
+BKM: FullStackBKM mistake 143 (50cc5a7)
+
+---
+
+## PM-145 · 2026-12-13 · industry: a landing refreshed other cells by profession only
+
+**What happened.** Task 162 read one table and wrote the kindergarten
+teachers beside the stages it was asked. The row landed, but its cell
+stayed as before: the code that refreshes the other cells a batch names
+looked at profession subjects only, from the time every cell was a
+profession. The step's review caught it, not a test.
+
+**Why the process let it.** Cells by sector node came with the pilot, but
+nobody listed the code that assumed a cell's subject is a profession.
+
+**Rule.** When a key gains a new kind (a subject that can now be a node),
+search every place that reads that key and test each one with the new
+kind (mistake 121).
+
+Here: docs/building_an_app.md mistake 121; industry/harvest.py cells_named; tests/test_industry_in1_23.py
+BKM: FullStackBKM mistake 142 (ea4e37b)
+
 ## PM-144 · 2026-12-13 · industry: the agent could not read the bureau's PDFs, and a whole hid its missing parts
 
 **What happened.** The pilot's teachers task (160) spent about 545k

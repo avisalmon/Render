@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashTech design C: the datasheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --paper: #fbfaf6; --ink: #111; --mid: #555; --faint: #999; --rule: #cfccc2; --hair: #e4e1d8;
+    --red: #d7261e; --tint: #f1eee5;
+    --sans: "IBM Plex Sans", system-ui, sans-serif; --cond: "IBM Plex Sans Condensed", sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #d9d6cd; color: var(--ink); font-family: var(--sans); padding: 40px; }
+  .canvas-label { font: 500 12px var(--mono); color: #6b675e; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 10px; }
+  .canvas-title { font: 700 24px var(--sans); margin: 0 0 4px; }
+  .canvas-note { color: #4d4a43; font-size: 15px; margin: 0 0 32px; max-width: 720px; }
+  .row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 56px; }
+  .frame { background: var(--paper); overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.18); }
+  .mono { font-family: var(--mono); }
+  .tag { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mid); }
+
+  .head { display: flex; align-items: stretch; border-bottom: 2px solid var(--ink); }
+  .head .brand { padding: 16px 28px; font: 700 20px var(--cond); letter-spacing: .02em; border-right: 1px solid var(--ink); display: flex; align-items: center; gap: 10px; }
+  .head .brand i { width: 14px; height: 14px; background: var(--red); display: inline-block; }
+  .head .doc { flex: 1; padding: 10px 20px; display: flex; flex-direction: column; justify-content: center; }
+  .head .doc b { font: 600 14px var(--sans); }
+  .head .meta { display: flex; }
+  .head .meta div { padding: 10px 18px; border-left: 1px solid var(--ink); display: flex; flex-direction: column; justify-content: center; }
+  .head .meta b { font: 600 15px var(--mono); }
+  .head nav { display: flex; align-items: center; padding: 0 20px; gap: 22px; border-left: 1px solid var(--ink); }
+  .head nav a { color: var(--ink); text-decoration: none; font-size: 14px; }
+
+  /* public */
+  .pub { width: 1280px; }
+  .top { display: grid; grid-template-columns: 1fr 1fr; }
+  .top > div { padding: 44px 48px; }
+  .top > div:first-child { border-right: 1px solid var(--rule); }
+  .pub h1 { font: 700 64px/1 var(--sans); letter-spacing: -.02em; margin: 10px 0 6px; }
+  .pub h2.sub { font: 400 26px var(--sans); color: var(--mid); margin: 0 0 26px; }
+  .pub p.lead { font-size: 18px; line-height: 1.55; margin: 0 0 30px; max-width: 520px; }
+  .btn { display: inline-block; background: var(--ink); color: #fff; font: 600 15px var(--sans); padding: 14px 24px; text-decoration: none; }
+  .btn.red { background: var(--red); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); margin-left: 10px; }
+  h3.sec { font: 700 15px var(--sans); margin: 0 0 12px; display: flex; gap: 10px; align-items: baseline; }
+  h3.sec span { font: 600 13px var(--mono); color: var(--red); }
+  .feat { margin: 0 0 26px; padding-left: 18px; font-size: 15px; line-height: 1.75; }
+  table.ds { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.ds caption { text-align: left; font: 600 12px var(--mono); color: var(--mid); padding-bottom: 8px; }
+  table.ds th { background: var(--tint); font: 600 12px var(--sans); text-align: left; padding: 8px 10px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  table.ds td { padding: 8px 10px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  table.ds td.num, table.ds th.num { text-align: right; font-family: var(--mono); }
+  .lower { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); }
+  .lower > div { padding: 32px 48px; }
+  .lower > div:first-child { border-right: 1px solid var(--rule); }
+  .pins { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .pins div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--rule); padding: 7px 0; font-size: 14px; }
+  .pins div span:first-child { font: 500 12px var(--mono); color: var(--faint); width: 30px; }
+  .pins div span:nth-child(2) { flex: 1; }
+  .foot { display: flex; justify-content: space-between; border-top: 2px solid var(--ink); padding: 12px 28px; font: 12px var(--mono); color: var(--mid); }
+
+  /* phone */
+  .phone { width: 390px; height: 844px; border-radius: 36px; border: 10px solid #1a1a1a; display: flex; flex-direction: column; }
+  .phone .head .brand { padding: 12px 16px; font-size: 17px; }
+  .phone .head .meta div { padding: 6px 14px; }
+  .status { padding: 18px 18px 14px; border-bottom: 1px solid var(--rule); }
+  .status .clk { font: 600 46px/1 var(--mono); letter-spacing: -.02em; margin: 6px 0 8px; }
+  .status .line { display: flex; gap: 18px; font-size: 14px; color: var(--mid); }
+  .status .line b { color: var(--ink); font-family: var(--mono); }
+  .next { margin: 14px 18px; border: 1.5px solid var(--red); padding: 14px 16px; }
+  .next .tag { color: var(--red); }
+  .next p { font-size: 16px; line-height: 1.35; margin: 6px 0 12px; font-weight: 500; }
+  .next .btn { display: block; text-align: center; padding: 13px; }
+  .chlist { flex: 1; overflow: hidden; padding: 0 18px; }
+  .chlist table { width: 100%; border-collapse: collapse; }
+  .chlist th { font: 600 11px var(--mono); text-transform: uppercase; color: var(--mid); text-align: left; padding: 6px 0; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  .chlist td { padding: 9px 0; border-bottom: 1px solid var(--hair); font-size: 15px; vertical-align: top; }
+  .chlist td.n { font: 500 12px var(--mono); color: var(--faint); width: 26px; padding-top: 11px; }
+  .chlist td small { display: block; font-size: 12px; color: var(--mid); margin-top: 1px; }
+  .chlist td.p { text-align: right; font: 600 15px var(--mono); }
+  .s-open small { color: var(--red) !important; font-weight: 600; }
+  .tabbar { display: flex; border-top: 2px solid var(--ink); }
+  .tabbar div { flex: 1; text-align: center; padding: 14px 0 18px; font: 600 13px var(--sans); color: var(--mid); border-right: 1px solid var(--hair); }
+  .tabbar div.on { color: var(--ink); box-shadow: inset 0 3px 0 var(--red); }
+
+  /* big */
+  .big { width: 1280px; height: 720px; display: flex; flex-direction: column; }
+  .big .head .brand { font-size: 26px; padding: 14px 28px; }
+  .big .clk { font: 600 38px var(--mono); }
+  .bigbody { flex: 1; display: grid; grid-template-columns: 1fr 440px; }
+  .bigbody > div { padding: 20px 28px; }
+  .bigbody > div:first-child { border-right: 1px solid var(--rule); }
+  .st { width: 100%; border-collapse: collapse; }
+  .st caption { text-align: left; font: 600 13px var(--mono); color: var(--mid); padding-bottom: 8px; }
+  .st th { background: var(--tint); font: 600 12px var(--mono); padding: 8px; text-align: right; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  .st th.l { text-align: left; }
+  .st td { padding: 10px 8px; border-bottom: 1px solid var(--hair); text-align: right; font: 500 17px var(--mono); }
+  .st td.rk { text-align: left; color: var(--faint); width: 34px; }
+  .st td.tm { text-align: left; font: 600 20px var(--sans); }
+  .st td.tot { font-weight: 600; font-size: 22px; }
+  .st td.z { color: #c3bfb4; }
+  .st td.after { color: var(--faint); font-size: 11px; }
+  .st tr.lead td { background: #fff3f1; }
+  .st tr.lead td.tot { color: var(--red); }
+  .plot { position: relative; height: 330px; margin-top: 10px; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+  .plot .barl { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--red); }
+  .plot .barl span { position: absolute; left: 6px; top: -20px; font: 600 12px var(--mono); color: var(--red); }
+  .plot .b { position: absolute; bottom: 0; width: 44px; background: var(--ink); }
+  .plot .b.out { background: #c3bfb4; }
+  .plot .b span { position: absolute; top: -20px; left: -10px; right: -10px; text-align: center; font: 600 12px var(--mono); }
+  .plot .lab { position: absolute; bottom: -42px; width: 70px; margin-left: -13px; text-align: center; font: 12px/1.2 var(--sans); color: var(--mid); }
+</style>
+</head>
+<body>
+  <p class="canvas-label">CrashTech design round 1 · direction C · sample data</p>
+  <h1 class="canvas-title">C. The datasheet</h1>
+  <p class="canvas-note">The event written like a component datasheet. Warm white paper, black ink, one red, a title block on every screen, the challenges as an electrical characteristics table, the standings as a numbered table. Quiet, exact, and what engineers already read every day.</p>
+
+  <div class="row"><div>
+    <p class="canvas-label">1. Public event page · desktop</p>
+    <div class="frame pub" id="pub"></div>
+  </div></div>
+  <div class="row">
+    <div><p class="canvas-label">2. A team's phone · during the 24 hours</p><div class="frame phone" id="phone"></div></div>
+    <div><p class="canvas-label">3. Live standings · the hall's big screen</p><div class="frame big" id="big"></div></div>
+  </div>
+
+<script src="sample.js"></script>
+<script>
+const E = CT.event, M = CT.me;
+const kindName = { completion: "Make it work", measured: "Measured", creativity: "Creativity" };
+
+document.getElementById("pub").innerHTML = `
+  <div class="head"><div class="brand"><i></i>CRASHTECH</div>
+    <div class="doc"><span class="tag">Event datasheet</span><b>${E.name} · ${E.venue}</b></div>
+    <nav><a href="#">The event</a><a href="#">Kit</a><a href="#">Museum</a><a href="#">Sign in</a></nav>
+    <div class="meta"><div><span class="tag">Rev</span><b>2027.1</b></div></div></div>
+  <div class="top">
+    <div><span class="tag">CT-2027 · Hardware hackathon</span>
+      <h1>${E.name}</h1><h2 class="sub">${E.venue} · ${E.dates}</h2>
+      <p class="lead">${E.pitch}</p>
+      <a class="btn red" href="#">Register your team</a><a class="btn ghost" href="#">How scoring works</a></div>
+    <div>
+      <h3 class="sec"><span>1</span>Features</h3>
+      <ul class="feat"><li>${E.hours} hours, non-stop, teams of 3 to 4</li><li>The same kit for every team, picked up on the day</li><li>${CT.challenges.length} challenges, sealed until kickoff</li><li>Results measured on the bench, checked by judges</li><li>Every project kept in the public museum</li></ul>
+      <h3 class="sec"><span>2</span>Scoring characteristics</h3>
+      <table class="ds"><caption>Table 1. Challenge kinds</caption>
+        <tr><th>Kind</th><th>Pays</th><th>Decided</th></tr>
+        <tr><td>Make it work</td><td>Its points, once it works</td><td>On the bench</td></tr>
+        <tr><td>Measured</td><td>A base for crossing the bar, then a podium</td><td>By the number</td></tr>
+        <tr><td>Creativity</td><td>Places set by the judges</td><td>After the event</td></tr>
+      </table></div>
+  </div>
+  <div class="lower">
+    <div><h3 class="sec"><span>3</span>Timing</h3>
+      <table class="ds"><caption>Table 2. Schedule</caption><tr><th>Event</th><th class="num">When</th></tr>
+      ${CT.schedule.map(s => `<tr><td>${s[0]}</td><td class="num">${s[1]}</td></tr>`).join("")}</table></div>
+    <div><h3 class="sec"><span>4</span>Kit contents</h3>
+      <div class="pins">${CT.kit.map((k, i) => `<div><span>${String(i + 1).padStart(2, "0")}</span><span>${k}</span></div>`).join("")}</div>
+      <h3 class="sec" style="margin-top:26px"><span>5</span>Sponsors</h3>
+      <div class="pins">${CT.sponsors.map((k, i) => `<div><span>S${i + 1}</span><span>${k}</span></div>`).join("")}</div></div>
+  </div>
+  <div class="foot"><span>CRASHTECH · ${E.name.toUpperCase()}</span><span>Page 1</span></div>`;
+
+document.getElementById("phone").innerHTML = `
+  <div class="head"><div class="brand"><i></i>CRASHTECH</div><div style="flex:1"></div>
+    <div class="meta"><div><span class="tag">Status</span><b style="color:var(--red)">LIVE</b></div></div></div>
+  <div class="status"><span class="tag">Time to hands down</span><div class="clk">${E.left}</div>
+    <div class="line"><span>${M.team}</span><span><b>${M.points}</b> pts</span><span>Place <b>${M.place}</b> of ${E.teams}</span></div></div>
+  <div class="next"><span class="tag">Your next step</span><p>${M.next}</p><a class="btn" href="#">Submit result</a></div>
+  <div class="chlist"><table><tr><th></th><th>Challenge</th><th style="text-align:right">Pts</th></tr>
+    ${CT.challenges.map(c => { const s = M.status[c.n]; return `<tr class="s-${s.state}"><td class="n">${c.n}</td><td>${c.name}<small>${s.text}</small></td><td class="p">${s.state === "later" ? "" : s.pts != null ? s.pts : "-"}</td></tr>`; }).join("")}
+  </table></div>
+  <div class="tabbar"><div class="on">Team</div><div>Challenges</div><div>Standings</div><div>Help</div></div>`;
+
+const R = CT.race, max = 3400, H = 330;
+const v = r => parseFloat(r[1].replace(/[^0-9.]/g, ""));
+document.getElementById("big").innerHTML = `
+  <div class="head"><div class="brand"><i></i>CRASHTECH</div>
+    <div class="doc"><span class="tag">Live standings</span><b style="font-size:18px">${E.name} · ${E.venue}</b></div>
+    <div class="meta"><div><span class="tag">Status</span><b style="color:var(--red)">LIVE</b></div><div><span class="tag">To hands down</span><span class="clk">${E.left}</span></div></div></div>
+  <div class="bigbody">
+    <div><table class="st"><caption>Table 7. Standings. Creativity is placed after the event.</caption>
+      <tr><th class="l"></th><th class="l">Team</th>${CT.challenges.map(c => `<th>${c.n}</th>`).join("")}<th>Total</th></tr>
+      ${CT.standings.map((s, i) => `<tr class="${i === 0 ? "lead" : ""}"><td class="rk">${i + 1}</td><td class="tm">${s.team}</td>
+        ${s.cells.map(x => x === null ? `<td class="after">after</td>` : `<td class="${x ? "" : "z"}">${x || "-"}</td>`).join("")}<td class="tot">${s.pts}</td></tr>`).join("")}
+    </table></div>
+    <div><h3 class="sec"><span>3</span>${R.challenge}</h3>
+      <div class="tag" style="margin-bottom:24px">Figure 3. Round-trip time, ms. Lower is better. Bar ${R.bar}.</div>
+      <div class="plot"><div class="barl" style="bottom:${2600 / max * H}px"><span>BAR ${R.bar}</span></div>
+        ${R.rows.map((r, i) => `<div class="b ${v(r) > 2600 ? "out" : ""}" style="left:${24 + i * 74}px;height:${v(r) / max * H}px"><span>${r[2] ? "+" + r[2] : "0"}</span></div><div class="lab" style="left:${24 + i * 74}px">${r[0]}</div>`).join("")}
+      </div></div>
+  </div>`;
+</script>
+</body>
+</html>

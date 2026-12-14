@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashTech data model map</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600&display=swap">
+<style>
+  body { margin: 0; background: #0a0a0a; color: #f5f5f0; font: 17px/1.55 Barlow, system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1, h2 { font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; line-height: 1.05; }
+  h1 { font-size: 44px; color: #ffd400; margin: 0 0 8px; }
+  h2 { font-size: 28px; border-left: 6px solid #ffd400; padding-left: 12px; margin: 44px 0 12px; }
+  p { max-width: 820px; color: #ddd; }
+  .map { background: #f5f5f0; padding: 16px; overflow-x: auto; margin: 20px 0; }
+  .key { display: flex; gap: 22px; flex-wrap: wrap; font-size: 15px; color: #ccc; }
+  .key i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 16px; }
+  .g { background: #141414; padding: 16px 18px; border-top: 4px solid #ffd400; }
+  .g h3 { font: 800 22px "Barlow Condensed", sans-serif; text-transform: uppercase; margin: 0 0 8px; }
+  .g dl { margin: 0; }
+  .mini { background: #f5f5f0; padding: 8px; margin: 6px 0 10px; overflow-x: auto; }
+  .mini pre { margin: 0; }
+  .g dt { font-weight: 600; color: #fff; margin-top: 8px; }
+  .g dt.new { color: #ffd400; }
+  .g dd { margin: 0; color: #bbb; font-size: 15px; }
+  .chain { display: flex; flex-wrap: wrap; gap: 0; margin: 10px 0; }
+  .chain span { background: #ffd400; color: #000; font: 800 18px "Barlow Condensed"; text-transform: uppercase; padding: 8px 14px; margin: 4px 18px 4px 0; position: relative; }
+  .chain span:not(:last-child)::after { content: ""; position: absolute; right: -14px; top: 50%; border: 7px solid transparent; border-left-color: #ffd400; transform: translateY(-50%); }
+</style>
+</head>
+<body>
+<main>
+  <h1>CrashTech data model, the map</h1>
+  <p>Every class and how they connect. The <b>event</b> (Hackathon) is the centre: almost everything belongs to exactly one event, so deleting an event deletes what happened at it. A person (User) is the only thing shared with the rest of babook, and the only thing that outlives events.</p>
+  <div class="key"><span><i style="background:#ffd400"></i>New in section 10, waiting for your approval</span><span><i style="background:#e8e8e0;border:1px solid #888"></i>Exists and is live</span><span>"1 to many": one on the left, many on the right</span></div>
+
+  <h2>The core, ten classes</h2>
+  <p>Read it top down. A series has yearly events. An event has teams, challenges and staff. A person joins a team; a team answers a challenge with a submission; judges grade it; the team gets a certificate. Every other class hangs off one of these.</p>
+  <div class="map"><div class="mermaid">
+flowchart TB
+  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold
+  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold
+  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold
+  S["EventSeries<br/>CrashTech Technion"]:::new
+  H(["Hackathon<br/>Technion 2027"]):::hub
+  U(["User<br/>a person"]):::user
+  T["Team"]
+  TM["TeamMembership"]
+  R["EventRole<br/>admin, judge..."]
+  C["Challenge"]
+  SB["Submission<br/>a team's answer to a challenge"]
+  G["JudgeGrade or placement"]
+  CE["Certificate"]
+  S -->|has editions| H
+  H -->|has| T
+  H -->|has| C
+  H -->|gives| R
+  U -->|holds| R
+  U -->|is in| TM
+  TM -->|of| T
+  T -->|hands in| SB
+  C -->|receives| SB
+  SB -->|judged by| G
+  T -->|earns| CE
+  </div></div>
+  <h2>The one line that matters most</h2>
+  <p>How a person's work becomes points. Everything else supports this chain.</p>
+  <div class="chain"><span>Event</span><span>Team</span><span>Challenge</span><span>Submission</span><span>Verified / graded / placed</span><span>Standings</span><span>Certificate</span></div>
+  <p>Standings are never stored. They are worked out each time from the submissions, so they can never disagree with them.</p>
+
+  <h2>Each group, its picture and a sentence per class</h2>
+  <div class="groups" id="groups"></div>
+</main>
+<script>
+{
+  const MINI = {"The series and the event": "flowchart LR\n  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold\n  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold\n  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold\n  S[EventSeries]:::new -->|editions| H([Hackathon]):::hub\n  H -.->|copied_from| H\n  H --> M[Milestone]\n  H --> SI[ScheduleItem]", "People and roles": "flowchart LR\n  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold\n  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold\n  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold\n  H([Hackathon]):::hub --> R[EventRole]\n  H --> RI[RoleInvitation]\n  H --> RG[Registration]\n  H --> T[Team]\n  T --> TM[TeamMembership]\n  U([User]):::user --> R\n  U --> RG\n  U --> TM", "Hardware": "flowchart LR\n  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold\n  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold\n  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold\n  H([Hackathon]):::hub --> K[KitItem]\n  K --> KI[KitIssue]\n  T[Team] --> KI", "Content": "flowchart LR\n  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold\n  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold\n  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold\n  H([Hackathon]):::hub --> CP[ContentPage]\n  H --> SP[Sponsor]", "Challenges and submissions": "flowchart LR\n  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold\n  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold\n  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold\n  H([Hackathon]):::hub --> C[Challenge]\n  C -.->|copied_from| C\n  C --> CF[ChallengeFile]:::new\n  C --> D[Deliverable]\n  C --> SB[Submission]\n  T[Team] --> SB\n  SB --> SF[SubmissionFile]\n  D --> SF\n  T --> UT[UploadToken]", "Judging, results, museum": "flowchart LR\n  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold\n  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold\n  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold\n  SB[Submission] --> JG[JudgeGrade]\n  U([User, a judge]):::user --> JG\n  T[Team] --> CE[Certificate]\n  H([Hackathon]):::hub ---|one to one| MP[MuseumPage]\n  MP --> PH[MuseumPhoto]", "Research": "flowchart LR\n  classDef new fill:#ffd400,stroke:#000,color:#000,font-weight:bold\n  classDef hub fill:#000,stroke:#000,color:#ffd400,font-weight:bold\n  classDef user fill:#b14bff,stroke:#000,color:#fff,font-weight:bold\n  ST[Study] --> SR[StudyReference]\n  ST --> Q[Questionnaire]\n  Q --> QQ[Question]\n  Q --> RS[Response]\n  H([Hackathon]):::hub --> RS\n  RS --> A[Answer]\n  QQ --> A\n  ST --> RC[ResearchConsent]\n  U([User]):::user --> RC"};
+  const G = [
+    ["The series and the event", [
+      ["EventSeries", "The recurring event, like \"CrashTech Technion\". Its editions are the yearly events.", 1],
+      ["Hackathon", "One event: name, dates, status (setup, published, kits, live, closed, museum), team size. Can be copied from a previous one."],
+      ["Milestone", "The dated steps everyone sees: registration closes, kit pickup, kickoff, hands down."],
+      ["ScheduleItem", "The agenda on the event page."]]],
+    ["People and roles", [
+      ["User", "A person. Shared with babook, the only thing that outlives an event."],
+      ["EventRole", "A person's job at one event: admin, tech lead, judge, and so on."],
+      ["RoleInvitation", "An emailed invitation to take a role, before the person has an account."],
+      ["Registration", "A person applying to take part, accepted or declined."],
+      ["Team", "A team at one event."],
+      ["TeamMembership", "Who is in which team. One team per person per event."]]],
+    ["Hardware", [
+      ["KitItem", "What is in the box at this event. New devices are new rows."],
+      ["KitIssue", "A kit handed to a team, collected and confirmed, so it comes back."]]],
+    ["Content", [
+      ["ContentPage", "Rules, venue, FAQ: the pages of the old static site, edited in the app."],
+      ["Sponsor", "A sponsor of this event, with logo and link."]]],
+    ["Challenges and submissions", [
+      ["Challenge", "One challenge: make it work, measured (with a bar and a podium), or creativity (graded or placed). Sealed until kickoff."],
+      ["ChallengeFile", "Starter files of a challenge, sealed until kickoff.", 1],
+      ["Deliverable", "What a challenge asks you to hand in: code, photo, a video link."],
+      ["Submission", "A team's answer to a challenge: claimed complete, the measured value, the judge's check, the placement."],
+      ["SubmissionFile", "A file handed in for one deliverable."],
+      ["UploadToken", "A one-time link to upload from a phone without signing in."]]],
+    ["Judging, results, museum", [
+      ["JudgeGrade", "One judge's grade for one creativity submission."],
+      ["Certificate", "A team's certificate, issued when results are published."],
+      ["MuseumPage", "The permanent exhibit of one event."],
+      ["MuseumPhoto", "Photos on the exhibit."]]],
+    ["Research", [
+      ["Study", "A research study that can span many events."],
+      ["Questionnaire / Question", "The questions of a study."],
+      ["Response / Answer", "One person's answers, at one event."],
+      ["ResearchConsent", "A person's consent to a study. No consent, no data used."],
+      ["StudyReference", "Papers the study builds on."]]],
+  ];
+  document.getElementById("groups").innerHTML = G.map(([t, rows]) =>
+    `<div class="g"><h3>${t}</h3><div class="mini"><pre class="mermaid">${MINI[t]}</pre></div><dl>${rows.map(([n, d, isNew]) => `<dt class="${isNew ? "new" : ""}">${n}${isNew ? " (new)" : ""}</dt><dd>${d}</dd>`).join("")}</dl></div>`).join("");
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { useMaxWidth: false } });</script>
+</body>
+</html>
