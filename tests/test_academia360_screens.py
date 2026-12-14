@@ -329,6 +329,7 @@ SCREENS = [
     ("compare", None, "/academia360/compare/?a=technion&b=long&c=c1"), ("compare-empty", None, "/academia360/compare/"),
     ("program", None, "/academia360/program/"),
     ("events", None, "/academia360/events/"), ("events-admin", "avi", "/academia360/events/"),
+    ("events-howto", None, "/academia360/events/how-to/"),
     ("event", None, "/academia360/events/{event}/"), ("event-admin", "avi", "/academia360/events/{event}/"),
     ("institutions", None, "/academia360/institutions/"),
     ("institutions-filtered", None, "/academia360/institutions/?kind=university&q=%D7%97%D7%99%D7%A4%D7%94"),

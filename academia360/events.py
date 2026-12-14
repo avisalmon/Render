@@ -51,6 +51,15 @@ def events_page(request):
     })
 
 
+def events_howto(request):
+    """Q.7: how a committee member adds an event or an output, from no
+    account at all to the file on the event's page, in numbered steps."""
+    return render(request, "academia360/events_howto.html", {
+        "section": "events", "may_edit": _may_edit(request.user),
+        "signed_in": request.user.is_authenticated, "circles": CIRCLE_CHOICES, "max_mb": MAX_FILE_MB,
+    })
+
+
 def event_page(request, pk):
     event = ForumEvent.objects.filter(pk=pk).first()
     if event is None:

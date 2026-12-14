@@ -5,6 +5,7 @@
   <div class="a360-wrap">
     <h1 class="a360-h1 a360-h1-page">אירועים ותוצרים</h1>
     <p class="a360-lede a360-narrow">לוח האירועים וציוני הדרך של התכנית: מפגשי הפורום, כנסים וימי עיון, ולצד כל אירוע התוצרים שלו (הקלטות, מצגות וסיכומים).{% if not signed_in %} חלק מהתוצרים זמינים לחברי הוועדה ולמובילי התכנית במוסדות בלבד, לאחר <a href="{% url 'academia360:login' %}?next={{ request.get_full_path|urlencode }}">כניסה</a>.{% endif %}</p>
+    <p class="a360-small" id="howto-link"><a href="{% url 'academia360:events_howto' %}">הוספת אירועים ותוצרים: הסבר שלב אחר שלב</a></p>
 
     {% if may_edit %}
     <details class="a360-fold a360-event-new"{% if not coming and not past %} open{% endif %}><summary>אירוע חדש</summary>
