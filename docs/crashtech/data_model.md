@@ -841,10 +841,18 @@ being true, moving is a settings change rather than a rewrite.
 
 ---
 
-## 10. For the Technion 2027 event (for Avi's review, 2026-12-13)
+## 10. Repeat events, starting with the Technion 2027 (for Avi's review, 2026-12-14)
 
 > **Status: ready for review, not approved.** Nothing here is built. The
 > spec side is [spec.md](spec.md) chapter 15 and the rules marked *(2027)*.
+
+**CrashTech is a system for running events again and again**, at the
+Technion and anywhere else, year after year (Avi, 2026-12-14). The Technion
+2027 is the first event run this way, not the purpose of the changes. 10.1
+to 10.5 are general: any future event can use a bar, correctness,
+placement, starter files or a recorded past. 10.8 is what makes the next
+event cheap: events belong to a series, and a new one starts as a copy of
+the last.
 
 Avi will run the next Technion CrashTech through this system, with new
 challenges written in the shapes the 2026 event used. Entering the eight
@@ -868,9 +876,14 @@ their meaning without a data migration.
 | 10.5 | `Hackathon.recorded` | new field | the 2026 event in the museum |
 | 10.6 | Storage | settings, not schema | Core Rule 7: the shared bucket |
 | 10.7 | Only if Avi chooses | optional | spec 15.5 Q1 to Q4 |
+| 10.8 | `EventSeries`, `Hackathon.series`, `Hackathon.copied_from`, `Challenge.copied_from` | new model, new fields | repeat events: a series, and a new event started from a previous one |
 
 ```mermaid
 erDiagram
+    EventSeries ||--o{ Hackathon : "editions"
+    Hackathon |o--o{ Hackathon : "copied_from"
+    Hackathon ||--o{ Challenge : "has"
+    Challenge |o--o{ Challenge : "copied_from"
     Challenge ||--o{ ChallengeFile : "seals (until kickoff)"
     Challenge ||--o{ Submission : "receives"
     Submission }o--o| User : "placed_by"
@@ -1054,7 +1067,62 @@ recorded". If each judge should rank separately, `placement` moves off
 `Submission` into a `JudgePlacement` row (judge, submission, place),
 shaped like `JudgeGrade`, and the final order is the average place.
 
-### 10.8 What does not change
+### 10.8 Repeat events: a series, and starting from the last one
+
+Today every event is its own island. Nothing says that the 2026 and 2027
+Technion events are the same event a year apart, and the 2027 one would be
+typed in from nothing: schedule, milestones, kit, sponsors, pages, staff.
+Two things fix that.
+
+**A series.** One new model, the event as a recurring thing:
+
+| EventSeries | Type | Notes |
+| --- | --- | --- |
+| `name` | Char | "CrashTech Technion" |
+| `slug` | Slug, unique | its page: `/crashtech/s/<slug>/` |
+| `host` | Char, blank | who hosts it, "Technion". Text, not a model: a host has no screens of its own |
+| `description` | Text, blank | shown on the series page |
+| `created_at` | DateTime | |
+
+`Hackathon.series`: FK EventSeries, null, PROTECT (a series with events
+cannot be deleted). Null means a one-off event, which is every event today,
+so nothing changes for the demo. The series page lists its editions, newest
+first, each linking to its event page or its museum exhibit; the museum
+index groups exhibits by series. The 2026 event (10.5) and the 2027 event
+are both editions of "CrashTech Technion".
+
+**A new event from a previous one.** `Hackathon.copied_from`: FK
+Hackathon (self), null, SET_NULL. A "New edition" action on any event
+makes a new event in `setup`, in the same series, and copies the setup
+with every date moved by the same amount (new `starts_at` minus old
+`starts_at`), so a schedule that started at 10:00 on day 1 still does.
+
+| Copied | How |
+| --- | --- |
+| Settings: team size, kits per team, time zone, repo link, standings visibility | as is |
+| Milestones and schedule items | dates moved |
+| Content pages (rules, venue, FAQ) | as is, to be edited |
+| Kit items | as is; new devices are added after |
+| Sponsors | as is, logo files copied (not shared) so removing one later does not break the other |
+| Staff (admin, tech lead, judges) | **only the people ticked** in the action, each as a new role in the new event |
+| Challenges | **only the ones ticked**, none by default because new events get new challenges. Each copy is hidden, with its starter files copied, and `Challenge.copied_from` pointing at the original |
+
+| Never copied | Why |
+| --- | --- |
+| Registrations, teams, kit issues, submissions, grades, placements, certificates, upload tokens | they are what happened at that event |
+| The museum page and its photos | the exhibit belongs to the event it shows |
+| Research responses | tied to the event they were given at |
+
+Copies, never shared rows: editing a challenge for 2028 must not change
+what the 2026 exhibit shows. `copied_from` keeps the line between them,
+which is what lets the research compare the same challenge across years.
+
+**People across events need no new model.** A person's account outlives
+any event; registrations and memberships already say which events they
+took part in, so "your events" on their home is a query. A returning
+participant registers again for the new event, as anyone does.
+
+### 10.9 What does not change
 
 The lifecycle, roles, registrations, teams, kit, deliverables, upload
 tokens, verification, certificates, museum and research models stay

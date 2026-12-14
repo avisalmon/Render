@@ -744,7 +744,15 @@ Rule 14.4: dev first. Nothing is pushed without Avi's word.
 
 ---
 
-## 15. The Technion 2027 event *(2026-12-13)*
+## 15. Repeat events, and the Technion 2027 as the first *(2026-12-13, 2026-12-14)*
+
+Rule 15.0: **CrashTech runs events again and again** (Avi, 2026-12-14): the
+same event every year, and new events at other hosts. An event belongs to a
+series, and a new edition starts as a copy of the last one's setup, with
+its dates moved and nothing of what happened at it (data model §10.8). New
+challenges are the default; a past challenge is reused only by choice, and
+always as a copy. Nothing in this chapter is Technion-only; the Technion
+2027 is simply the first event run this way.
 
 ### 15.1 What was decided
 

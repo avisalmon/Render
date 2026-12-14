@@ -34,7 +34,7 @@ The event then ends in a permanent public page that assembles itself.
 | C.6.5 | The checkpoint | Everything a review of C.1 to C.6 found: correctness, privacy, and every role's home | `DONE (dev), 2026-10-16` |
 | C.7 | Research | Studies, questionnaires per milestone, consent, data for researchers | `TODO` |
 | C.8 | The public face and the retirement | The public event page, the API surface, and taking `/crashtech/` from the 2026 app | `TODO` |
-| C.9 | The Technion 2027 event | The 2026 challenge shapes, starter files, content screens, the 2026 exhibit, and the real event created | `TODO`, data model §10 awaits approval |
+| C.9 | Repeat events, Technion 2027 first | The 2026 challenge shapes, starter files, content screens, series and new editions, the 2026 exhibit, and the real event created | `TODO`, data model §10 awaits approval |
 
 **Order and reasoning.** C.1 first because nothing can be reviewed until
 the app has its own front door. C.2 and C.3 next because they are the
@@ -383,6 +383,7 @@ section (mistake 115).
 | F-C.9.5 | A recorded event: CrashTech VLSI 2026 entered with its 8 challenges, sponsors and feedback, museum published | §10.5 |
 | F-C.9.6 | The DEMO event leaves the public list | §1 |
 | F-C.9.7 | The 2027 event created on production by Avi's screens, from his dates, kit and challenges | none |
+| F-C.9.8 | Repeat events: a series with its page, and "New edition" that copies a past event's setup with dates moved, ticked staff and ticked challenges as copies | §10.8 |
 
 Before the event date, also: the emails (F-C.8.3) and a post-event
 questionnaire (C.7) so 2027's feedback can be compared with 2026's.
