@@ -17,6 +17,14 @@
   </div>
 </section>
 
+{% if known_table %}
+<section class="sheet" id="known">
+  <h2>מה ידוע: השלם וחלקיו</h2>
+  <p class="mute" style="margin:0 0 6px">לכל מדד: הענף וחלקיו לפי שנה, מספר אחד לכל תא. "ייחוס" הוא המספר שהתכנון עומד עליו; לחיצה על "על מה עומדים המספרים" מראה את המקור וההנחות.</p>
+  {% include "industry/_known.html" %}
+</section>
+{% endif %}
+
 {% if children %}
 <section class="sheet">
   <h2>מה יש בתוכו</h2>

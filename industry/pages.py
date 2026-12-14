@@ -131,6 +131,89 @@ def evidence(user, **subject):
     return out
 
 
+TIER_RANK = {"A": 0, "B": 1, "C": 2, "D": 3}
+ADDITIVE_UNITS = {"people", "person_years", "count"}
+KNOWN_YEARS = 3
+UNIT_HE = {"people": "אנשים", "person_years": "שנות אדם", "ratio": "יחס", "share": "שיעור"}
+
+
+def reference(findings):
+    """The one number to stand on (Avi 2026-12-14): the preferred finding, else
+    a sourced one by best tier, else a judgement; the newest of equals."""
+    def rank(f):
+        tier = TIER_RANK.get(f.source.tier, 9) if (f.source_id and not f.judgement) else 10
+        return (not f.preferred, tier, -f.pk)
+    return min(findings, key=rank)
+
+
+def known_table(node, user):
+    """IN-1.24, "what is known": for each metric, the sector and its parts
+    by year, one reference value each, and whether the parts add up to the
+    whole. A part is the highest node below the sector that has a number,
+    so no one is counted at two levels of the tree."""
+    tree = Tree(EconomyNode)
+    under = tree.below(node.pk)
+    found = (Finding.objects.filter(status=Finding.ACCEPTED, node_id__in=under, profession=None, study_field=None,
+                                    region=None, level=None, population_group=None, skill=None)
+             .exclude(year_from=None).select_related("metric", "source", "node"))
+    by = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))   # metric -> node -> year -> findings
+    metrics = {}
+    for f in found:
+        by[f.metric_id][f.node_id][f.year_from].append(f)
+        metrics[f.metric_id] = f.metric
+    out = []
+    for mid, nodes in sorted(by.items(), key=lambda kv: metrics[kv[0]].key):
+        metric = metrics[mid]
+        years = sorted({y for ys in nodes.values() for y in ys})[-KNOWN_YEARS:]
+        parts = [n for n in nodes if n != node.pk and not any(
+            a in nodes for a in _ancestors_between(tree, n, node.pk))]
+        objs = {n.pk: n for n in EconomyNode.objects.filter(pk__in=list(nodes))}
+        notes, rows = [], []
+        order = ([node.pk] if node.pk in nodes else []) + sorted((n for n in nodes if n != node.pk),
+                                                                 key=lambda n: objs[n].code)
+        for nid in order:
+            cells = []
+            for y in years:
+                fs = nodes[nid].get(y)
+                if not fs:
+                    cells.append(None)
+                    continue
+                ref = reference(fs)
+                src = source_of(ref, user)
+                cells.append({"value": ref.value, "preferred": ref.preferred, "judgement": ref.judgement,
+                              "tier": src["tier"], "others": len(fs) - 1, "id": ref.pk})
+                if ref.preferred or ref.judgement or len(fs) > 1:
+                    notes.append({"node": objs[nid], "year": y, "value": ref.value, "source": src,
+                                  "why": ref.preferred_reason or ref.assumption,
+                                  "others": sorted({o.value for o in fs if o.pk != ref.pk})})
+            rows.append({"node": objs[nid], "whole": nid == node.pk, "part": nid in parts, "cells": cells,
+                         "indent": 0 if nid == node.pk else
+                         1 + sum(a in nodes for a in _ancestors_between(tree, nid, node.pk))})
+        check = []
+        if metric.unit in ADDITIVE_UNITS and node.pk in nodes and len(parts) > 1:
+            for i, y in enumerate(years):
+                whole = rows[0]["cells"][i]
+                vals = [r["cells"][i] for r in rows if r["part"]]
+                if whole is None or any(v is None for v in vals):
+                    check.append(None)
+                    continue
+                total = sum(v["value"] for v in vals)
+                check.append({"sum": total, "diff_pct": round(100 * (total - whole["value"]) / whole["value"], 1)})
+        out.append({"metric": metric, "unit_he": UNIT_HE.get(metric.unit, ""), "years": years, "rows": rows,
+                    "check": check,
+                    "check_any": any(c is not None for c in check), "notes": notes})
+    return out
+
+
+def _ancestors_between(tree, pk, top):
+    """The nodes strictly between pk and top in the tree."""
+    out, cur = [], tree.parent.get(pk)
+    while cur is not None and cur != top:
+        out.append(cur)
+        cur = tree.parent.get(cur)
+    return out
+
+
 # ---------------------------------------------------------------- IN-2
 
 def node_page(node, user, year):
@@ -159,6 +242,7 @@ def node_page(node, user, year):
         "years": YEARS, "demand_total": total, "professions": list(profs),
         "models": DemandModel.objects.filter(node_id__in=under).select_related("node").order_by("node__code"),
         "evidence": evidence(user, node=node), "cells": cells.count(), "known": known,
+        "known_table": known_table(node, user),
         "known_pct": round(100 * known / cells.count()) if cells.count() else None,
         "flags": Flag.objects.filter(status="open", node_id__in=under).count(), "run": run,
     }

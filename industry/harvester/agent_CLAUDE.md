@@ -119,6 +119,13 @@ Avi stopped the general harvest to take education from top to bottom
 first (docs/industry/pilot_education.md in the repo). Every number here is
 checked against its source after the step, so take care over speed.
 
+- **Close on a number.** Sources disagree and some numbers are not
+  published at all. Do not leave a part empty or open: when no source
+  gives it, write your best estimate as a judgement (`"judgement": true`)
+  with the full `assumption` (what you started from and how you got
+  there), so the plan has one number to stand on and knows what it rests
+  on. When two sources disagree, say in `note` which you would take as
+  the reference and why (Avi, 2026-12-14).
 - **Pareto, 80%.** At each level bring the parts that hold about 80% of
   the quantity, then one "other" row with the rest, so the parts still add
   up to the whole. Do not chase small parts.
