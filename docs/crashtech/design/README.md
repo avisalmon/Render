@@ -27,5 +27,5 @@ in idea, not only in colour:
 All data is sample (`round1/sample.js`); the challenge names are invented,
 because the real 2027 challenges are sealed (Rule 7.8).
 
-Decision: *waiting for Avi.* The rules of the chosen direction (palette,
-type, grid, components) then go into a design chapter of the spec.
+Decision (Avi, 2026-12-14): **B, race control.** Its rules (palette,
+type, grid, components) go into a design chapter of the spec next.
