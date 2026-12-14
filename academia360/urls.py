@@ -62,6 +62,7 @@ urlpatterns = [
     path("institutions/", views.institutions, name="institutions"),
     path("events/", events.events_page, name="events"),
     path("events/new/", events.save_event, name="event_new"),
+    path("events/how-to/", events.events_howto, name="events_howto"),
     path("events/<int:pk>/", events.event_page, name="event"),
     path("events/<int:pk>/save/", events.save_event, name="event_save"),
     path("events/<int:pk>/delete/", events.delete_event, name="event_delete"),
