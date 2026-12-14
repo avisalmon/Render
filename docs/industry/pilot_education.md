@@ -185,4 +185,24 @@ per pupil, with Avi's AI assumption of no change in headcount, and model
   narrower release), pupils' stages to 0.2% under. (3) subjects by
   common sense, and close every number on a reference with its
   assumptions (now a principle).
+- 2026-12-14, subjects, pre-flight (us, no agent task):
+  - Demand side: the CBS release "עובדי הוראה בתחומי המדעים והמתמטיקה
+    במערכת החינוך, תשע"ב-תשפ"ו" (August 2026) is listed on the CBS
+    subject page; its PDF not found yet. Reported by Calcalist and Maariv
+    (26/08/2026, tier D until the release is read): weekly teaching hours
+    2025/26, mathematics 415 thousand (primary 193k, lower secondary
+    106k, upper secondary 115k), sciences 223.6 thousand (lower 70.3k,
+    upper 54k); science teaching staff 15,949 heads, 7,455 full-time
+    posts. Total weekly hours 6.73 million in 2024/25 (CBS 304/2025).
+    Hours, not heads, are the basis for subject shares: a teacher of two
+    subjects is split by hours, never counted twice. English and Hebrew:
+    no counts found yet.
+  - Supply side: degrees from the academic colleges of education by
+    specialization, CBS "מקבלי תארים ממוסדות להשכלה גבוהה", table 3.26
+    (cited by the Knesset research center, document 11_21429, 2025), and
+    total graduates of teacher training 8,461 in 2022/23 (CBS Statistical
+    Abstract table 4.46, via the same document). CBS 251/2026 (August
+    2026, training, entry and persistence 2000-2026) has no subject split.
+  - Design gap: our study fields put English and Hebrew together under
+    humanities, and there is no metric for weekly teaching hours.
 
