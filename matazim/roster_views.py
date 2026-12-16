@@ -320,6 +320,9 @@ def student(request, student_id):
             "leader",
             person=person,
             path_steps=track.path_steps(person.user, person, per_course, _peak_days(who)),
+            # SPR-M.97, REQ-M.237 - the leader approves each step; read only while looking.
+            approve_path=person.pk if (person.leader_id and viewed_leader(request) is None) else None,
+            waiting_word=track.WAITING_WORD,
             # SPR-M.93, REQ-M.233 - the leader knows which graduate follows this student.
             mentor_name=_mentor_of(person),
             legend=track.LEGEND,
@@ -426,8 +429,47 @@ def _consent_panel(user, person):
     }
 
 
+def _approve_step(request, person, undo):
+    """REQ-M.237 - the leader approves one step of the year path, or takes it back.
+
+    Only a key the path actually has is accepted, and only for a student with a
+    leader (the person reached this through `visible_students`). Looking as a
+    leader stays read only.
+    """
+    from . import track
+    from .as_leader import refuse_writes
+    from .models import PathStepApproval
+    from .path_views import _peak_days
+
+    refuse_writes(request)
+    if not person.leader_id:
+        raise PermissionDenied
+    key = (request.POST.get("step") or "").strip()
+    per_course = cohort_progress([person], REQUIRED_COURSE_SLUGS).get(person.user_id, {})
+    keys = {s["key"] for s in track.path_steps(person.user, person, per_course, _peak_days(request.user))}
+    if key not in keys:
+        raise PermissionDenied
+    if undo:
+        PathStepApproval.objects.filter(student=person, step_key=key).delete()
+        if key.startswith("meeting") and key[7:].isdigit():
+            # A meeting the leader recorded counts as approved; taking it back
+            # takes back the leader's record, never the student's own.
+            from .models import StudentAttendance
+
+            StudentAttendance.objects.filter(
+                student=person, meeting_id=int(key[7:])
+            ).exclude(confirmed_by_id=person.user_id).delete()
+    else:
+        PathStepApproval.objects.get_or_create(
+            student=person, step_key=key, defaults={"approved_by": request.user},
+        )
+    return redirect(reverse("matazim:student", args=[person.pk]) + "#mzStudentPath")
+
+
 def _student_action(request, leader, person):
     action = request.POST.get("action")
+    if action in ("approve_step", "unapprove_step"):
+        return _approve_step(request, person, undo=action == "unapprove_step")
     if action == "remove":
         # REQ-M.203. The person reached this through `visible_students`, so a
         # leader can only ever remove their own. Nothing is deleted.

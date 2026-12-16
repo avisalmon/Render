@@ -31,6 +31,7 @@ from .models import (
     EntranceAttempt,
     EntranceTarget,
     Event,
+    PathStepApproval,
     ProgramMilestone,
     School,
     SiteUpdate,
@@ -639,6 +640,15 @@ class StudentAttendanceSerializer(serializers.ModelSerializer):
         model = StudentAttendance
         fields = ["id", "meeting", "student", "confirmed_at"]
         read_only_fields = ["id", "confirmed_at"]
+
+
+class PathStepApprovalSerializer(serializers.ModelSerializer):
+    """SPR-M.97, REQ-M.237. The leader writes; who approved and when is the server's."""
+
+    class Meta:
+        model = PathStepApproval
+        fields = ["id", "student", "step_key", "approved_at"]
+        read_only_fields = ["id", "approved_at"]
 
 
 class MentorGroupSerializer(serializers.ModelSerializer):

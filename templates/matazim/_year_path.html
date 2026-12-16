@@ -30,10 +30,27 @@
             {% endif %}
           </form>
         {% endif %}
+        {% if for_leader and approve_path %}
+          {% comment %}SPR-M.97, REQ-M.237 - Lital, 16.12: the leader approves each step of the path.{% endcomment %}
+          <form method="post" action="{% url 'matazim:student' approve_path %}" class="mz-inline-form mz-path-approve" id="mzApprove-{{ step.key }}">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="{{ step.key }}">
+            {% if step.approved %}
+              <button type="submit" name="action" value="unapprove_step" class="mz-btn mz-btn-ghost">ביטול האישור</button>
+            {% else %}
+              <button type="submit" name="action" value="approve_step" class="mz-btn mz-btn-primary">אישור השלב</button>
+            {% endif %}
+          </form>
+        {% endif %}
       </span>
     </li>
   {% endfor %}
 </ol>
+{% if path_steps.complete and path_steps.needs_approval %}
+  <p class="mz-path-complete" id="mzPathComplete">{% if for_leader %}כל שלבי המסלול השנתי אושרו. התלמיד/ה סיים/ה את המסלול.{% else %}כל הכבוד! סיימת את המסלול השנתי, וכל השלבים אושרו על ידי המוביל/ה.{% endif %}</p>
+{% elif path_steps.needs_approval and not for_leader %}
+  <p class="mz-muted" id="mzPathApprovalNote">כל שלב במסלול מסומן כהושלם אחרי שהמוביל/ה מאשר/ת אותו.</p>
+{% endif %}
 <ul class="mz-legend" aria-label="מקרא">
   {% for status, word in legend %}
     <li><span class="mz-legend-dot is-{{ status }}" aria-hidden="true"></span>{{ word }}</li>

@@ -446,10 +446,52 @@ def path_steps(user, student, per_course, peaks, today=None):
     status, word = _date_status(*peak(len(peaks) - 1 if len(peaks) > 2 else 2), today)
     add("final", "24.05.2027", "הגעה ליום שיא מסכם", status, word)
 
+    _apply_approvals(steps, student)
+
     for step in steps:
         step["is_current"] = False
     for step in steps:
         if step["status"] in (DOING, TODO):
             step["is_current"] = True
             break
-    return steps
+    out = PathSteps(steps)
+    out.complete = bool(steps) and all(step["status"] == DONE for step in steps)
+    out.needs_approval = bool(student is not None and student.leader_id)
+    return out
+
+
+class PathSteps(list):
+    """The steps, plus `complete` (every step done) for the line that says so."""
+
+    complete = False
+    needs_approval = False
+
+
+WAITING_WORD = "ממתין לאישור המוביל/ה"
+APPROVED_WORD = "אושר על ידי המוביל/ה"
+
+
+def _apply_approvals(steps, student):
+    """REQ-M.237 - Lital, 16.12: the leader approves every step of the path.
+
+    A student with a leader finishes a step only when the leader approved it.
+    What the student did shows as before, and a step whose part is done reads
+    "ממתין לאישור המוביל/ה" until then. A meeting the leader recorded for the
+    student (on the roster, REQ-M.228) counts as approved. A student with no
+    leader has nobody to approve, so their path reads as it always did.
+    """
+    for step in steps:
+        step.update(approved=False, ready=step["status"] == DONE, approved_at=None)
+    if student is None or not student.leader_id:
+        return
+    approved = dict(student.path_approvals.values_list("step_key", "approved_at"))
+    for row in student.meeting_attendance.exclude(confirmed_by_id=student.user_id).exclude(
+        confirmed_by__isnull=True
+    ):
+        approved.setdefault(f"meeting{row.meeting_id}", row.confirmed_at)
+    for step in steps:
+        if step["key"] in approved:
+            step.update(status=DONE, word=APPROVED_WORD, approved=True,
+                        approved_at=approved[step["key"]])
+        elif step["status"] == DONE:
+            step.update(status=DOING, word=f"{step['word']}, {WAITING_WORD}")

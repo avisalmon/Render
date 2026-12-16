@@ -39,6 +39,7 @@ from .models import (
     EntranceAttempt,
     EntranceTarget,
     Event,
+    PathStepApproval,
     ProgramMilestone,
     School,
     SiteUpdate,
@@ -79,6 +80,7 @@ from .serializers import (
     EntranceAttemptSerializer,
     EntranceTargetSerializer,
     EventSerializer,
+    PathStepApprovalSerializer,
     ProgramMilestoneSerializer,
     SchoolSerializer,
     SiteUpdateSerializer,
@@ -1312,6 +1314,44 @@ class StudentAttendanceViewSet(Scoped):
         instance.delete()
 
 
+class PathStepApprovalViewSet(Scoped):
+    """SPR-M.97, REQ-M.237. The leader (or the team) approves a step of a student's path.
+
+    The student reads their own; only somebody who sees the student as a leader
+    or the team writes, and never for a student with no leader.
+    """
+
+    serializer_class = PathStepApprovalSerializer
+    scope = staticmethod(access.visible_path_approvals)
+    KEYS = ("scratch", "peak1", "tinkercad", "electives", "good", "practicum", "final")
+
+    def _check(self, student, key=None):
+        user = self.request.user
+        if access.leader_of(user) is None and not access.is_program_manager(user):
+            raise PermissionDenied("רק המורה המוביל/ה או צוות התכנית.")
+        if not access.visible_students(user).filter(pk=student.pk).exists() or not student.leader_id:
+            raise PermissionDenied("רק המורה המוביל/ה או צוות התכנית.")
+        if key is not None and key not in self.KEYS and not (
+            key.startswith("meeting") and key[7:].isdigit()
+            and access.visible_student_meetings(user).filter(pk=int(key[7:])).exists()
+        ):
+            raise PermissionDenied("אין שלב כזה במסלול.")
+
+    def perform_create(self, serializer):
+        self._check(serializer.validated_data["student"], serializer.validated_data["step_key"])
+        serializer.save(approved_by=self.request.user)
+
+    def perform_update(self, serializer):
+        self._check(serializer.instance.student)
+        self._check(serializer.validated_data.get("student", serializer.instance.student),
+                    serializer.validated_data.get("step_key", serializer.instance.step_key))
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._check(instance.student)
+        instance.delete()
+
+
 # --- SPR-M.93, REQ-M.233: a graduate's group of grade 9 students ---------------
 
 
@@ -1464,6 +1504,7 @@ ROUTES = [
     ("graduate-course-approvals", GraduateCourseApprovalViewSet, GraduateCourseApproval),
     ("student-meetings", StudentMeetingViewSet, StudentMeeting),
     ("student-attendance", StudentAttendanceViewSet, StudentAttendance),
+    ("path-approvals", PathStepApprovalViewSet, PathStepApproval),
     ("mentor-groups", MentorGroupViewSet, MentorGroup),
     ("mentor-memberships", MentorMembershipViewSet, MentorMembership),
     ("mentor-messages", MentorMessageViewSet, MentorMessage),
