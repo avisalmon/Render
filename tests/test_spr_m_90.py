@@ -127,7 +127,8 @@ def test_the_path_step_word_for_a_recorded_meeting(world):
     StudentAttendance.objects.create(meeting=world["meeting"], student=world["student"],
                                      confirmed_by=world["kid"])
     steps = path_steps(world["kid"], world["student"], {}, [], today=date(2026, 11, 20))
-    assert steps[0]["status"] == "done" and steps[0]["word"] == "הנוכחות נרשמה"
+    # SPR-M.97 (REQ-M.237): recorded by the student, then approved by the leader.
+    assert steps[0]["ready"] and steps[0]["word"] == "הנוכחות נרשמה, ממתין לאישור המוביל/ה"
 
 
 def test_the_api_lets_a_student_write_only_their_own_row(world):

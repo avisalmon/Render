@@ -1894,6 +1894,36 @@ class StudentAttendance(models.Model):
         return f"{self.student} · {self.meeting}"
 
 
+# SPR-M.97 - Lital, 2026-12-16: "חשוב מאוד שכל מוביל יאשר לתלמיד את המסלול ... בכל
+# המסלול שהתווינו לתלמידים המוביל מחוייב לאשר חשוב שהתלמיד יראה שסיים את המסלול".
+
+
+class PathStepApproval(models.Model):
+    """The leader approves one step of a student's year path (REQ-M.237).
+
+    `step_key` is the key `track.path_steps` gives the step: `meeting<pk>`,
+    `scratch`, `peak1`, `tinkercad`, `electives`, `good`, `practicum`, `final`.
+    A row is the approval itself: no row, not approved.
+    """
+
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="path_approvals")
+    step_key = models.CharField(max_length=40, verbose_name="שלב במסלול")
+    approved_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student", "step_key"], name="mz_path_step_approved_once"),
+        ]
+        verbose_name = "אישור שלב במסלול"
+        verbose_name_plural = "אישורי שלבים במסלול"
+
+    def __str__(self):
+        return f"{self.student} · {self.step_key}"
+
+
 # SPR-M.93 - a graduate follows a group of grade 9 students (REQ-M.233). Naomi,
 # 2026-11-30: "צור בבקשה לתלמידי כיתה י' את היכולת לראות את התקדמות התלמידים וכך
 # לעזור למובילים במעקב". Avi, 2026-12-02, answering the bot's three questions: the

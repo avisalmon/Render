@@ -3277,3 +3277,7 @@ div.mz-grad-meeting { display: block; margin-block-end: 18px; }
 }
 .mz-manual-row .mz-copy { flex: 1 1 100%; min-width: 0; }
 .mz-manual-row form { margin: 0; }
+/* SPR-M.97, REQ-M.237 - the leader approves each step; the path says when all are approved. */
+.mz-path-approve { margin-top: .35rem; }
+.mz-path-complete { margin: .75rem 0 0; padding: .6rem .9rem; border-radius: 10px; background: #e7f7ee; color: #0b5d33; font-weight: 600; }
+

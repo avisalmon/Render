@@ -87,7 +87,8 @@ def test_the_student_sees_it_on_my_path_and_then_confirmed(client, world):
     StudentAttendance.objects.create(meeting=world["meeting"], student=world["student"],
                                      confirmed_by=world["leader"].user)
     html = client.get("/matazim/my-path/").content.decode()
-    assert "הנוכחות נרשמה" in html
+    # SPR-M.97 (REQ-M.237): the leader's own record is the leader's approval.
+    assert "אושר על ידי המוביל/ה" in html
 
 
 # ------------------------------------------------------------------ the leader

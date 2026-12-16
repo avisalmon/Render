@@ -81,16 +81,18 @@ def test_the_path_counts_what_the_student_finished(world):
     TeachingSession.objects.create(student=student, title="מפגש", happened_on=date(2027, 3, 1))
 
     steps = {s["key"]: s for s in path_steps(kid, student, {}, [], today=date(2027, 3, 2))}
-    assert steps["scratch"]["status"] == "done" and steps["scratch"]["word"] == "2 מתוך 2"
+    # SPR-M.97 (REQ-M.237): a finished step waits for the leader's approval.
+    wait = ", ממתין לאישור המוביל/ה"
+    assert steps["scratch"]["ready"] and steps["scratch"]["word"] == "2 מתוך 2" + wait
     assert steps["tinkercad"]["status"] == "doing" and steps["tinkercad"]["word"] == "1 מתוך 2"
     # beyond the two electives, the rest are counted as her "more if they want"
-    assert steps["electives"]["status"] == "done"
-    assert steps["electives"]["word"] == "2 מתוך 2, ועוד 2 לבחירה"
+    assert steps["electives"]["ready"]
+    assert steps["electives"]["word"] == "2 מתוך 2, ועוד 2 לבחירה" + wait
     assert steps["practicum"]["word"] == "1 מתוך 2"
 
     _cert(kid, "arduino-tinkercad")
     steps = {s["key"]: s for s in path_steps(kid, student, {}, [], today=date(2027, 3, 2))}
-    assert steps["tinkercad"]["status"] == "done" and steps["tinkercad"]["word"] == "2 מתוך 2"
+    assert steps["tinkercad"]["ready"] and steps["tinkercad"]["word"] == "2 מתוך 2" + wait
 
 
 def test_the_student_still_sees_the_same_path_with_links(client, world):

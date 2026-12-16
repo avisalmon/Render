@@ -846,6 +846,17 @@ def visible_student_attendance(user):
     return StudentAttendance.objects.filter(student__in=visible_students(user))
 
 
+def visible_path_approvals(user):
+    """REQ-M.237 - the leader's approvals of path steps: the students one sees, and one's own."""
+    from .models import PathStepApproval
+
+    if not getattr(user, "is_authenticated", False):
+        return PathStepApproval.objects.none()
+    return PathStepApproval.objects.filter(
+        Q(student__in=visible_students(user)) | Q(student__user=user)
+    ).distinct()
+
+
 # --- SPR-M.93: a graduate's group of grade 9 students (REQ-M.233) -------------
 #
 # Avi, 2026-12-02: a graduate sees only the grade 9 students who joined their

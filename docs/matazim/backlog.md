@@ -5528,3 +5528,14 @@ Lital, 2026-12-14 (C58): a grade 9 student reported that a lesson has no video. 
 - [x] `templates/matazim/learn_lesson.html`: the reading-lesson line, `id="mzLessonText"` on the written lesson's panel.
 - [x] `static/matazim/matazim.css`: `.mz-lesson-textonly`.
 - [x] `tests/test_spr_m_96.py`: a written lesson shows the line and no empty player; a lesson with nothing keeps the old line; a lesson with video shows the player.
+
+## SPR-M.97: the leader approves every step of the path  `DONE 2026-12-16`
+
+Lital, 2026-12-16 09:24 and 09:26 (C59, C61): every step of the students' year path is approved by the leader, and the student sees that they finished it. Her photo was the leader's page about a student: מפגש 1 ticked by the student's own record, with no button for the leader. C60 (more הדרכות) is content for Avi, passed on (REQ-M.237).
+
+- [x] `matazim/models.py`: `PathStepApproval`; migration 0057.
+- [x] `matazim/track.py`: `_apply_approvals`, `PathSteps` with `complete` and `needs_approval`; a finished part waits for the leader; a leader's roster record of a meeting counts as approval; no leader, no change.
+- [x] `matazim/roster_views.py`: `approve_step` / `unapprove_step` on the student page, only for keys the path has; read only while looking as a leader.
+- [x] `templates/matazim/_year_path.html`, `student.html`: `אישור השלב`, `ביטול האישור`, the finished line `#mzPathComplete`.
+- [x] API `path-approvals` (`PathStepApprovalViewSet`), scope `access.visible_path_approvals`.
+- [x] `tests/test_spr_m_97.py` (10); `test_spr_m_83`, `_89`, `_90` follow the new rule (a finished part waits; a leader's record is approval).

@@ -36,6 +36,7 @@
   {% endcomment %}
   <section class="mz-panel mz-panel-wide" id="mzStudentPath">
     <h2>המסלול השנתי</h2>
+    {% if approve_path %}<p class="mz-muted">כל שלב נחשב כהושלם רק אחרי שאתם מאשרים אותו. אחרי שהתלמיד/ה סיים/ה שלב, כתוב בו "{{ waiting_word }}".</p>{% endif %}
     {% include "matazim/_year_path.html" with for_leader=True %}
   </section>
 
