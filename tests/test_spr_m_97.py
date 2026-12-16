@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from tests.test_spr_m_90 import _path, world  # noqa: F401  (fixture)
 
-KEYS = ("scratch", "peak1", "tinkercad", "electives", "good", "practicum", "final")
+KEYS = ("scratch", "peak1", "tinkercad", "electives", "good", "electives_march", "practicum", "final")
 
 
 def _leader_page(client, world):

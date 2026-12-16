@@ -310,7 +310,8 @@ def test_nothing_on_any_of_the_three_screens_is_invented(client, world):
     # teaching session (not certified), because neither is a step they have.
     # Lital, 2026-10-15: her seven steps by months, the same for everyone.
     # SPR-M.89 (Lital, 2026-11-18): and מפגש 1 before them.
-    assert member.count('class="mz-path-node') == 8
+    # SPR-M.98 (Lital, 2026-12-16): and two more electives in March.
+    assert member.count('class="mz-path-node') == 9
 
 
 # ------------------------------------------ her padlocked cards, 2026-10-09

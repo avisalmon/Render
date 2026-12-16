@@ -404,8 +404,15 @@ def path_steps(user, student, per_course, peaks, today=None):
     electives = len(other)
     elective_status = DONE if electives >= 2 else (DOING if electives == 1 else TODO)
     elective_word = f"{min(electives, 2)} מתוך 2"
-    if electives > 2:
-        elective_word += f", ועוד {electives - 2} לבחירה"
+
+    # SPR-M.98, REQ-M.238 - Lital, 16.12: two more electives, for March. The first
+    # two finished electives count for the year step, the next two for March, and
+    # anything beyond four is her "more if they want".
+    march = max(electives - 2, 0)
+    march_status = DONE if march >= 2 else (DOING if march == 1 else TODO)
+    march_word = f"{min(march, 2)} מתוך 2"
+    if march > 2:
+        march_word += f", ועוד {march - 2} לבחירה"
 
     practicums = 0
     if student is not None:
@@ -439,6 +446,9 @@ def path_steps(user, student, per_course, peaks, today=None):
 
     status, word = _date_status(*peak(1), today)
     add("good", "פברואר 2027", "השתתפות ביום הדרכה טובה", status, word)
+
+    add("electives_march", "מרץ 2027", "2 הדרכות לבחירה נוספות, לחודש מרץ", march_status,
+        march_word, "matazim:courses")
 
     add("practicum", "פברואר–מאי 2027", "2 פרקטיקומים", practicum_status,
         f"{min(practicums, 2)} מתוך 2", "matazim:my_teaching" if student is not None else None)

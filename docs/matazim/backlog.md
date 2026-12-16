@@ -5539,3 +5539,11 @@ Lital, 2026-12-16 09:24 and 09:26 (C59, C61): every step of the students' year p
 - [x] `templates/matazim/_year_path.html`, `student.html`: `אישור השלב`, `ביטול האישור`, the finished line `#mzPathComplete`.
 - [x] API `path-approvals` (`PathStepApprovalViewSet`), scope `access.visible_path_approvals`.
 - [x] `tests/test_spr_m_97.py` (10); `test_spr_m_83`, `_89`, `_90` follow the new rule (a finished part waits; a leader's record is approval).
+
+## SPR-M.98: two more electives, for March  `DONE 2026-12-16`
+
+Lital, 2026-12-16 09:28 (C62): "תוסיף בבקשה למסלול השנתי לכל אחד 2 הדרכות לבחירה לחודש מרץ". Her 10:01 mail ("יש a" with a 502 page) was the deploy of SPR-M.97 at that minute, not a fault (REQ-M.238).
+
+- [x] `matazim/track.py`: step `electives_march`, month מרץ 2027, after the good-instruction day; the third and fourth elective count for it.
+- [x] `matazim/api.py`: `PathStepApprovalViewSet.KEYS` accepts `electives_march`.
+- [x] `tests/test_spr_m_98.py` (4); `test_spr_m_69`, `_83`, `_97` count the new step.
