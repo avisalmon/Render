@@ -1323,7 +1323,8 @@ class PathStepApprovalViewSet(Scoped):
 
     serializer_class = PathStepApprovalSerializer
     scope = staticmethod(access.visible_path_approvals)
-    KEYS = ("scratch", "peak1", "tinkercad", "electives", "good", "practicum", "final")
+    KEYS = ("scratch", "peak1", "tinkercad", "electives", "good", "electives_march",
+            "practicum", "final")
 
     def _check(self, student, key=None):
         user = self.request.user

@@ -52,7 +52,7 @@ def test_the_steps_are_her_list_in_her_order(world):
     assert [s["title"] for s in steps] == [
         "2 הדרכות סקראץ'", "הגעה ליום שיא באינטל", "2 הדרכות טינקרקאד",
         "2 הדרכות לבחירה, מתוך ההדרכות שנשארו", "השתתפות ביום הדרכה טובה",
-        "2 פרקטיקומים", "הגעה ליום שיא מסכם"]
+        "2 הדרכות לבחירה נוספות, לחודש מרץ", "2 פרקטיקומים", "הגעה ליום שיא מסכם"]
     assert not any("פייתון" in s["title"] for s in steps)
 
 
@@ -64,7 +64,7 @@ def test_the_leader_sees_the_whole_year_on_the_students_page(client, world):
     assert "המסלול השנתי" in panel
     positions = [panel.index(item) for item in ORDER]
     assert positions == sorted(positions)
-    assert panel.count('class="mz-path-node') == 7
+    assert panel.count('class="mz-path-node') == 8  # SPR-M.98: March electives
     assert "השלב הנוכחי" in panel and "המשימה הנוכחית" not in panel
     # the student's own learning links are not the leader's to follow
     assert "/matazim/learn/" not in panel
@@ -85,9 +85,10 @@ def test_the_path_counts_what_the_student_finished(world):
     wait = ", ממתין לאישור המוביל/ה"
     assert steps["scratch"]["ready"] and steps["scratch"]["word"] == "2 מתוך 2" + wait
     assert steps["tinkercad"]["status"] == "doing" and steps["tinkercad"]["word"] == "1 מתוך 2"
-    # beyond the two electives, the rest are counted as her "more if they want"
+    # SPR-M.98: the first two electives count for the year step, the next two for March
     assert steps["electives"]["ready"]
-    assert steps["electives"]["word"] == "2 מתוך 2, ועוד 2 לבחירה" + wait
+    assert steps["electives"]["word"] == "2 מתוך 2" + wait
+    assert steps["electives_march"]["word"] == "2 מתוך 2" + wait
     assert steps["practicum"]["word"] == "1 מתוך 2"
 
     _cert(kid, "arduino-tinkercad")

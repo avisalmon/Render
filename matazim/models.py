@@ -1902,7 +1902,8 @@ class PathStepApproval(models.Model):
     """The leader approves one step of a student's year path (REQ-M.237).
 
     `step_key` is the key `track.path_steps` gives the step: `meeting<pk>`,
-    `scratch`, `peak1`, `tinkercad`, `electives`, `good`, `practicum`, `final`.
+    `scratch`, `peak1`, `tinkercad`, `electives`, `good`, `electives_march`,
+    `practicum`, `final`.
     A row is the approval itself: no row, not approved.
     """
 

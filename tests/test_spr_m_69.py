@@ -164,7 +164,7 @@ def test_the_path_is_her_list_by_months_and_the_certificate_comes_after(client, 
     # none of what she asked to take out
     for gone in ("הצטרפות למוביל", "סקראץ' 1", "סקראץ' 2", "סיום ההדרכה", "מטצ מוסמך"):
         assert gone not in panel
-    assert panel.count('class="mz-path-node') == 8  # SPR-M.89: מפגש 1 first
+    assert panel.count('class="mz-path-node') == 9  # SPR-M.89: מפגש 1 first; SPR-M.98: March
 
 
 def test_the_steps_know_how_far_the_member_is(db):
