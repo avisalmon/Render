@@ -345,6 +345,7 @@ SCREENS = [
     ("search", None, "/academia360/search/?q=%D7%97%D7%95%D7%A7%D7%A8"),
     ("search-empty", None, "/academia360/search/?q=zzzz"),
     ("join", "dana", "/academia360/join/?kind=leader"), ("me-dana", "dana", "/academia360/me/"),
+    ("event-dana", "dana", "/academia360/events/{event}/"), ("events-dana", "dana", "/academia360/events/"),
     ("invite", None, "/academia360/invite/screens-invite-token-4410/"),
     ("manage", "avi", "/academia360/manage/"), ("manage-people", "avi", "/academia360/manage/people/"),
     ("committee", "shira", "/academia360/committee/"), ("committee-mine", "shira", "/academia360/committee/?mine=1"),

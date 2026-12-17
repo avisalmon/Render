@@ -31,6 +31,8 @@
     <p class="a360-mute">עוד לא עלו תוצרים לאירוע הזה.</p>
     {% endif %}
 
+    {% include "academia360/_events_door.html" with what="איך מוסיפים תוצר לאירוע הזה" %}
+
     {% if may_edit %}
     <details class="a360-fold" id="add"{% if not materials %} open{% endif %}><summary>להוסיף תוצר</summary>
       <form method="post" action="{% url 'academia360:event_material_add' event.pk %}" enctype="multipart/form-data" class="a360-form a360-event-form">

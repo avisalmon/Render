@@ -1,0 +1,15 @@
+{% comment %}Q.8: in place of the add buttons, for whoever cannot add yet: why, and the next step.{% endcomment %}
+{% if door %}
+<div class="a360-card a360-pad a360-door" id="door" style="margin-top:14px">
+  <b>{{ what }}</b>
+  {% if door == "anon" %}
+  <p>הוספה של אירועים ותוצרים פתוחה לחברי הוועדה ולמנהלי האתר, אחרי כניסה לאתר. כפתור "להוסיף תוצר" מופיע בדף האירוע רק אחרי הכניסה.</p>
+  <p><a class="a360-pill a360-pill-dark a360-pill-sm" href="{% url 'academia360:login' %}?next={{ request.get_full_path|urlencode }}">כניסה</a> <a class="a360-pill a360-pill-line a360-pill-sm" href="{% url 'academia360:signup' %}">הרשמה בפעם הראשונה</a> <a class="a360-small" href="{% url 'academia360:events_howto' %}">ההסבר המלא, שלב אחר שלב</a></p>
+  {% elif door == "waiting" %}
+  <p>הבקשה שלך להיות חבר/ת ועדה התקבלה וממתינה לאישור של מנהל האתר. מיד אחרי האישור יופיע כאן הכפתור "להוסיף תוצר", בלי צורך לעשות דבר נוסף.</p>
+  {% else %}
+  <p>נכנסת לאתר, אבל עוד אין לחשבון שלך הרשאה של חבר/ת ועדה, ולכן כפתור "להוסיף תוצר" אינו מופיע. בקשה אחת, ואחרי אישור של מנהל האתר אפשר להוסיף.</p>
+  <p><a class="a360-pill a360-pill-dark a360-pill-sm" href="{% url 'academia360:join' %}?kind=committee">בקשת הרשאה: חבר/ת ועדה</a> <a class="a360-small" href="{% url 'academia360:events_howto' %}">ההסבר המלא, שלב אחר שלב</a></p>
+  {% endif %}
+</div>
+{% endif %}

@@ -31,6 +31,20 @@ def _may_edit(user):
     return access.may_write(user, ForumEvent)
 
 
+def _door(user):
+    """Q.8: who cannot add events or outputs is told why, and the next step,
+    instead of seeing no button at all. "anon" (sign in), "waiting" (a request
+    to be a committee member waits for an admin), or "ask" (no request yet).
+    None for whoever may add."""
+    if _may_edit(user):
+        return None
+    if not user.is_authenticated:
+        return "anon"
+    from .models import Role, RoleRequest
+    waiting = RoleRequest.objects.filter(user=user, status="open", role_kind=Role.COMMITTEE_MEMBER).exists()
+    return "waiting" if waiting else "ask"
+
+
 def _visible_materials(event, user):
     return list(access.visible(EventMaterial.objects.filter(event=event), user))
 
@@ -47,7 +61,7 @@ def events_page(request):
     return render(request, "academia360/events.html", {
         "section": "events", "coming": coming, "past": past, "may_edit": _may_edit(request.user),
         "kinds": ForumEvent.KINDS, "circles": CIRCLE_CHOICES, "default_circle": INSTITUTION,
-        "signed_in": request.user.is_authenticated,
+        "signed_in": request.user.is_authenticated, "door": _door(request.user),
     })
 
 
@@ -72,6 +86,7 @@ def event_page(request, pk):
         "section": "events", "event": event, "materials": _visible_materials(event, request.user),
         "may_edit": _may_edit(request.user), "kinds": ForumEvent.KINDS, "material_kinds": EventMaterial.KINDS,
         "circles": CIRCLE_CHOICES, "circle_word": CIRCLES.get(event.circle, ""), "max_mb": MAX_FILE_MB,
+        "door": _door(request.user),
     })
 
 
