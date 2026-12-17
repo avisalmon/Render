@@ -713,6 +713,21 @@ anything beyond their focus in a menu only he sees.
   become committee members, then, very soon, the same mail-bot experience
   the מט״צים client has (4.11, Epic J), then the rest.
 
+**Avi's ruling (by mail, 2026-12-17): the lead owns the site.** She is the
+final decision maker and the owner of the site and the solution; nothing
+should wait on Avi. He is consulted only when her request would harm other
+apps on babook or the shared infrastructure. What follows from it:
+
+- The lead holds the app's **admin** role (not only the committee role), so
+  she approves requests to join, gives roles, and adds events and outputs
+  herself. Giving her that role is one step on `/manage/people/` by the
+  site's current admin; the bot itself never grants roles.
+- Requests to join already go to every active admin of the app
+  (`mail.admin_emails`), so once she is admin they reach her, not only Avi.
+- The bot's replies stop saying "Avi approves" or "the files are with Avi":
+  they name the admin (the lead) as the one who decides, and Avi only for
+  other apps or infrastructure.
+
 ### 7.1 What they confirmed, as built
 
 - **Three kinds of people** (2.2): the public, who see only public material
@@ -756,6 +771,7 @@ anything beyond their focus in a menu only he sees.
 | 22 | (same mail) **The lead did not understand how to upload materials herself** | sprint Q.7: `/events/how-to/`, a page in three numbered steps (an account and the committee role, once; the event; the output and who sees it), linked from the events page; says so when the account may add already | built 2026-12-14 |
 | 23 | (same mail) **Everything the lead has sent so far may be open to everyone** | answers 7.4.1 for these files: whoever uploads them chooses "כל אחד"; the default for new outputs stays the committee and the institutions' leaders until she rules on outputs in general | answered 2026-12-14 |
 | 24 | (by mail, 2026-12-17) **The lead is still waiting for the materials to appear on the events board, and did not see a place to upload them herself** | sprint Q.8: the add form shows only to committee members and admins, and to anyone else the page said nothing; now the event page (and, for a signed-in person, the events page) says why and gives the next step: sign in or sign up, ask for the committee role, or "your request waits for the admin"; the files themselves still wait for Avi or the lead to upload (the bot cannot upload and the repo is public) | built 2026-12-17; the files wait for upload |
+| 25 | (Avi, by mail, 2026-12-17) **Why do things wait on Avi?** The lead is the owner and the final word; Avi only for harm to other apps or infrastructure | a ruling, no code: recorded above (Avi's rulings) and in 7.5; the one remaining step is that the lead's account gets the admin role on `/manage/people/`, after which approvals and uploads are hers | waiting for the admin role to be given once |
 
 ### 7.3 What it changes in the existing plan
 
@@ -807,6 +823,9 @@ Avi out of the loop and copied.
   test, ship through the release train, verify live, reply. The bot stops
   and asks Avi only for something destructive, something that would expose
   committee material to the public, or something that touches another app.
+  The lead is the site's owner (Avi, 2026-12-17): the bot never routes a
+  decision of hers to Avi, and names her, as the app's admin, as the one who
+  approves people and adds outputs.
 - **The reply** in the same thread, plain Hebrew, signed "הבוט של אבי", cc
   Avi's work address and the other of the two; then one short notice to
   Avi with a subject starting "אקדמיה 360: בוצע" or "אקדמיה 360: לא בוצע".
