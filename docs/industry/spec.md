@@ -1,5 +1,14 @@
 # industry: Spec
 
+> **Stopped, 2026-12-18 (Avi).** The process described here, the
+> automatic harvest machine (chapter 3) and the build-forward-without-review
+> order (chapter 6), is not continued. Avi did not like the results and
+> will define a new process. The PC tasks `industry-harvest`,
+> `industry-review` and `industry-day-budget-restore` are disabled. Do not
+> restart them, do not open new sprints from the backlog, and do not build
+> on chapters 3, 4 and 6 until the new process is written here. What is
+> already live on the site stays as it is.
+
 > **Status: closed, 2026-12-10.** Final at the high level after the
 > review (chapter 7) and Avi's decisions of the same day (chapter 8):
 > the machine is fully automatic, results are one expected number,
