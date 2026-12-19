@@ -1,5 +1,10 @@
 # industry: Backlog
 
+> **Stopped, 2026-12-18 (Avi).** No new sprints from this backlog. The
+> harvest tasks on the PC are disabled and the process is being replaced;
+> see the note at the top of [spec.md](spec.md). Everything below is the
+> record of what was built up to now.
+
 > **Status, 2026-12-10:** spec closed ([spec.md](spec.md), chapters 1 to 8),
 > data model approved ([data_model.md](data_model.md)). The build runs
 > forward by this backlog without waiting for reviews (spec chapter 6); it

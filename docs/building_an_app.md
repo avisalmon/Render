@@ -2151,3 +2151,21 @@ text-align:right, plus the same text as the plain body for fallback;
 the prompt shows the exact HTML shape and one mail is sent to the owner
 to check it before the bot's next run.
 
+### 124. A bot that ships runs every gate a person would
+
+The two mail bots wrote spec, sprint and tests and shipped through the
+train, but their prompts had no screenshot step (one of them), no review
+of their own diff, no security check and no post-mortem. Nobody had
+compared the prompts with this file since they were written. *Rule:* an
+unattended agent that builds and publishes runs the same gates as an
+interactive chat: screenshots at desktop and phone widths, read as
+pictures (rules 6, 21, 74), on every screen it touches; a review of its
+own whole diff against the request, the allowed folders, these rules and
+the rule 51 list, before it commits; a daily security sweep of what the
+bots changed, by a separate run with fresh eyes, that proves each finding
+with a failing test before fixing it; and a post-mortem only when it
+taught something (a check caught a miss, a rule was missing or wrong,
+nothing could ship), never for a clean run, so the record stays readable.
+When this file gains a gate, the bot prompts are checked against it the
+same day.
+

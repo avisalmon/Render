@@ -17,6 +17,35 @@ Newest first.
 
 ---
 
+## PM-148 · 2026-12-18 · the mail bots skipped gates the methodology requires
+
+**What happened.** Avi asked whether the matazim and Academia 360 mail
+bots run the full process. They did spec, sprint, tests and the release
+train, but not a review of their own diff, a security check or a
+post-mortem, and the matazim bot took no screenshots. Both build and
+publish from outside mail with Avi's full authority. In the same check
+the board showed no nightly full regression since 2026-11-02 (the
+scheduled task is missing), so "the full suite runs nightly" was not
+true either.
+
+**Why the process let it.** The bot prompts were written once, from
+the rules of that week, and nothing tied them to building_an_app.md as
+it grew. A chat checks its work against the methodology; a prompt does
+not unless it says so.
+
+**Rule.** A bot that ships runs every gate a person would (mistake 124):
+screenshots always, a review of its own diff before it commits, a daily
+security sweep of what the bots changed (task bots-security-sweep,
+04:30, skips days with no change), and a post-mortem only when it is
+meaningful, with its general rule pushed to FullStackBKM from the bots'
+own clone. Applied to ~/.claude/matazim-mail/run.md,
+~/.claude/academia360-mail/run.md and ~/.claude/security-sweep/.
+
+Here: docs/building_an_app.md mistake 124; the bots' run.md files
+BKM: FullStackBKM mistake 145 (e47dc38)
+
+---
+
 ## PM-147 · 2026-12-14 · the mail bots' Hebrew mails were left-aligned
 
 **What happened.** The matazim and Academia 360 mail bots reply to Lital,
