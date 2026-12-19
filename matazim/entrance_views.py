@@ -33,6 +33,11 @@ TEST_COURSE_SLUG = "tinkercad"
 
 LOGIN_URL = "/matazim/login/"
 
+# Security sweep, 2026-12-19: every file a member hands in (this task's model,
+# a work submission) is capped. A Tinkercad STL is a few MB.
+MAX_UPLOAD_MB = 50
+MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+
 
 def test_course():
     """babook's Tinkercad course, read-only.
@@ -146,9 +151,16 @@ def test_task(request):
         return render(request, "matazim/test_task.html", shell(request, "test", no_targets=True))
 
     result = None
+    upload_error = ""
     from .gate import preview_stage
 
-    if request.method == "POST" and request.FILES.get("model_file") and not preview_stage(request):
+    too_big = request.FILES.get("model_file") is not None and request.FILES["model_file"].size > MAX_UPLOAD_BYTES
+    if request.method == "POST" and too_big:
+        # Security sweep, 2026-12-19: anyone who signs up reaches this form, and
+        # an uncapped file could fill the private disk; an STL is read whole
+        # into memory to be measured.
+        upload_error = f"הקובץ גדול מדי. אפשר להעלות קובץ עד {MAX_UPLOAD_MB} MB."
+    elif request.method == "POST" and request.FILES.get("model_file") and not preview_stage(request):
         upload = request.FILES["model_file"]
         # REQ-M.205 - any file may be handed in: a picture, a PDF, a model in
         # another format. Only an STL can be measured, and anything else goes
@@ -190,7 +202,9 @@ def test_task(request):
             target=target_facts(attempt.target_id),
             result=result,
             review=review,
+            upload_error=upload_error,
         ),
+        status=413 if upload_error else 200,
     )
 
 

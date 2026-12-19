@@ -56,7 +56,9 @@ def test_approving_a_meeting_makes_it_done_for_the_student(client, world):
     client.force_login(world["kid"])
     path = _path(client)
     assert "אושר על ידי המוביל/ה" in path
-    assert "ממתין לאישור" not in path
+    # The meeting's own waiting line, not any step's: once a dated step of the
+    # fixture is in the past it waits for the leader too (it broke on 19.12.2026).
+    assert "הנוכחות נרשמה, ממתין לאישור" not in path
 
     html = _leader_page(client, world)
     assert 'value="unapprove_step"' in html
