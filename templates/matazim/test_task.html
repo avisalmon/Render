@@ -124,6 +124,7 @@
       {% if not result.passed and not result.file_only %}
         <section class="mz-panel mz-panel-wide">
           <h2>העלאת המודל</h2>
+          {% if upload_error %}<div class="mz-alert" role="alert" id="mzUploadError">{{ upload_error }}</div>{% endif %}
           <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             <label class="mz-field">

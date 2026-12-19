@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .access import is_program_manager, leader_of, visible_students
+from .entrance_views import MAX_UPLOAD_BYTES, MAX_UPLOAD_MB
 from .history import set_status
 from .gate import entrance_gated
 from .models import Feedback, Notification, Student, Submission
@@ -136,6 +137,9 @@ def my_work(request, submission_id=None):
             error = "צריך שם קצר לעבודה, כדי שהמוביל/ה ידע/תדע מה זה."
         elif not upload and not link:
             error = "צריך קובץ או קישור. אפשר גם וגם."
+        elif upload and upload.size > MAX_UPLOAD_BYTES:
+            # Security sweep, 2026-12-19: an uncapped file could fill the private disk.
+            error = f"הקובץ גדול מדי. אפשר להעלות קובץ עד {MAX_UPLOAD_MB} MB, או לשים קישור."
         else:
             answered = None
             if answers_id:
