@@ -37,11 +37,15 @@ AUTH = [AgentTokenAuthentication, authentication.SessionAuthentication]
 def serializer_for(model):
     """Every field, read and write; the id and the timestamps read-only. A
     file in private storage has no URL: the API gives its name, and the
-    app's checking view serves it."""
+    app's checking view serves it. A field the model names in
+    `API_WRITE_ONLY` (a bearer secret, such as an invitation's token) is
+    never read back, for anyone (security sweep, 2026-12-19)."""
     extra = {}
     for f in model._meta.concrete_fields:
         if isinstance(f, dj_models.FileField) and getattr(f.storage, "base_url", "") is None:
             extra[f.name] = {"use_url": False}
+    for name in getattr(model, "API_WRITE_ONLY", ()):
+        extra[name] = {**extra.get(name, {}), "write_only": True}
     meta = type("Meta", (), {"model": model, "fields": "__all__",
                              "read_only_fields": ("id", "created_at", "updated_at"), "extra_kwargs": extra})
     return type(f"{model.__name__}Serializer", (serializers.ModelSerializer,), {"Meta": meta})

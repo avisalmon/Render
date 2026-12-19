@@ -17,6 +17,35 @@ Newest first.
 
 ---
 
+## PM-149 · 2026-12-19 · academia360: a committee member could read an admin invitation's link from the API
+
+**What happened.** The first daily security sweep found that academia360's
+generic API serves every model with every field. An invitation's token is
+the whole credential (whoever is signed in and opens the link gets the
+role), and invitations are in the committee's circle, so any committee
+member could list the open invitations, read an admin invitation's token
+and make themselves admin. The same rule served comments the admin had
+hidden to anyone. In matazim, the entrance task (open to anyone who signs
+up) and the work hand-in took files of any size into the private disk.
+
+**Why the process let it.** The API was built "every field, filtered by
+circle", which decides which rows a person sees but never which fields of a
+row are secret. No test asked a role to read a credential through the API,
+and rule 51 checked secret compares but not secrets sitting in readable
+fields. Upload size was on the sweep list, but no sprint that added an
+upload ran it.
+
+**Rule.** A field that is a credential (an invitation token, a reset code,
+a key) is write-only in every API, for every role, and a test lists the
+model as the lowest role that sees it and asserts the token is absent. A
+row that is hidden is filtered out of the public read, not only out of the
+page. Every upload has a size cap with a test (mistake 125).
+
+Here: docs/building_an_app.md mistake 125 and rule 51
+BKM: FullStackBKM mistake 146 (7a4555d)
+
+---
+
 ## PM-148 · 2026-12-18 · the mail bots skipped gates the methodology requires
 
 **What happened.** Avi asked whether the matazim and Academia 360 mail
