@@ -636,6 +636,9 @@ class RoleRequest(Row):
 class PublicComment(Row):
     CIRCLE = PUBLIC
     OWN_PATH = "author"
+    # A comment the admin hid is not public any more: its author and the
+    # admin still read it (security sweep, 2026-12-19: the API served it).
+    PUBLIC_Q = Q(hidden=False)
 
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="a360_comments")
     institution = models.ForeignKey(Institution, null=True, blank=True, on_delete=models.CASCADE, related_name="comments")

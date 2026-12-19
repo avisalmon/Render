@@ -111,6 +111,10 @@ class Invitation(Row):
     on first sign-in."""
 
     CIRCLE = COMMITTEE
+    # The token is the bearer credential: whoever is signed in and opens the
+    # link gets the role. Never read back through the API (security sweep,
+    # 2026-12-19: a committee member could read an admin invitation's token).
+    API_WRITE_ONLY = ("token",)
 
     email = models.EmailField()
     role_kind = models.CharField(max_length=20, choices=Role.KINDS)

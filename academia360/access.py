@@ -106,7 +106,15 @@ def visible(queryset, user):
     if c == RESEARCH:
         return queryset.none()  # Q.4: the admin's alone, for now
     if c == PUBLIC:
-        return queryset
+        # A public model may still close some of its rows (a hidden comment):
+        # those are the owner's and the admin's.
+        public_q = getattr(model, "PUBLIC_Q", None)
+        if public_q is None:
+            return queryset
+        own = getattr(model, "OWN_PATH", None)
+        if own and _authenticated(user):
+            public_q = public_q | Q(**{own: user})
+        return queryset.filter(public_q)
     if c == COMMITTEE and is_committee(user):
         return queryset
     if c == INSTITUTION and is_committee(user):
@@ -137,7 +145,7 @@ def visible(queryset, user):
 def can_see(user, obj):
     """One row: the same rule as `visible`."""
     model = type(obj)
-    if circle_of(model) == PUBLIC or is_admin(user):
+    if (circle_of(model) == PUBLIC and getattr(model, "PUBLIC_Q", None) is None) or is_admin(user):
         return True
     return visible(model._default_manager.filter(pk=obj.pk), user).exists()
 

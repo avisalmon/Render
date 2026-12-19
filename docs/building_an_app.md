@@ -1205,6 +1205,10 @@ with insight. Keep the list and run it at every launch:
 - `redirect(request.(POST|GET).get("next")`: validated against the host?
 - `== expected`, `!= expected` on a secret: constant-time compare, and
   fail shut when the setting is empty.
+- `fields = "__all__"` and generic serializers: is any field a credential
+  (a token, a code, a key)? It is write-only, for every role (mistake 125).
+- A `hidden`, `published` or `active` flag: is the hidden row filtered out
+  of the public API too, not only out of the page?
 - `serve(`, `MEDIA_URL`: what lives under the public folder, and is any of
   it private? Private files get their own folder and a checking view.
 - Every paid call site (`OpenAI(`, `responses.create`, `transcriptions`):
@@ -2168,4 +2172,18 @@ taught something (a check caught a miss, a rule was missing or wrong,
 nothing could ship), never for a clean run, so the record stays readable.
 When this file gains a gate, the bot prompts are checked against it the
 same day.
+
+### 125. A row filter is not a field filter: a credential is write-only in every API
+
+Academia360's API served every field of every row the person's circle
+could see. Invitations sat in the committee's circle, and an invitation's
+token is the whole credential, so any committee member could read an admin
+invitation's link and become admin; hidden comments were served to anyone
+too. matazim's two upload forms took files of any size (PM-149). *Rule:* a
+field that is a credential (an invitation token, a reset code, a key) is
+write-only in every API, for every role, and a test logs in as the lowest
+role that sees the row and asserts the token is absent. A flag that hides a
+row (`hidden`, unpublished) filters the public API as well as the page.
+Every upload is capped by size, with a test that a bigger file is refused
+and nothing is stored.
 
