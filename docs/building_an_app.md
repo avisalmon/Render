@@ -2214,3 +2214,17 @@ passed" with N above zero and no "failed", never on the exit code alone. On
 Windows run a command with a file pattern from Bash (Git Bash expands it),
 or expand it yourself (`(Get-ChildItem tests\test_x_*.py).FullName`). A
 prompt or script that names a pattern says which shell runs it.
+
+
+### 128. Check the commit before you ship the branch
+
+The academia360 mail bot committed with an inline here-string message that
+held double quotes; Windows PowerShell 5.1 split it at the quotes, git
+refused the commit, and the push after `;` still ran, so the train branch
+went up equal to main (PM-152). *Rule:* a multi-line commit message on
+Windows goes through a file, `git commit -F msg.txt`; a push runs only
+after its commit succeeded (`if ($?) { git push ... }`, never `;`); and
+before a branch goes to the train, `git rev-parse origin/<branch>` equals
+`git rev-parse HEAD` and differs from `origin/main`. A branch with nothing
+new on it gives the train nothing to ship, and the requester may never
+notice.
