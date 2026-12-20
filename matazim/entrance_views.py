@@ -25,7 +25,8 @@ from django.views.decorators.http import require_POST
 from app.bunny import get_embed_url
 from app.models import Course, Enrollment, Video
 
-from .models import EntranceAttempt, EntranceTarget
+from . import analytics
+from .models import ActivityEvent, EntranceAttempt, EntranceTarget
 from .targets import encouragement, measure_submission, pick_target, target_facts
 from .views import member_profile, shell
 
@@ -79,6 +80,7 @@ def test_lesson(request, order):
     # REQ-M.49 — progress lives in the shared tables, written through the shared
     # path, so it counts everywhere and needs no backfill.
     Enrollment.objects.get_or_create(user=request.user, course=course)
+    analytics.record(request.user, ActivityEvent.TEST_LESSON_VIEW, course.slug, order)
 
     lessons = list(Video.objects.filter(course=course).order_by("lesson_order"))
     orders = [lesson_row.lesson_order for lesson_row in lessons]
@@ -178,6 +180,7 @@ def test_task(request):
         attempt.measured = measured
         attempt.submitted_at = timezone.now()
         attempt.save()
+        analytics.record(request.user, ActivityEvent.TEST_SUBMITTED)
 
         # REQ-M.182 - the measurement is advice. The flag that opens
         # כניסת תלמידים is set by a program manager's approval

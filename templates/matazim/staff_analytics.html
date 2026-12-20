@@ -1,0 +1,239 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  REQ-M.239, SPR-M.99 — מגמות. Avi, 2026-12-20: "לראות כמה עשו איזה [הדרכה], מתי,
+  לפי לוחות זמנים... טרנדים ומגמות... תמונה כללית."
+
+  Every chart here is HTML and CSS drawn from numbers the server computed
+  (`analytics.report`): no script, no chart library, nothing the dark theme or
+  a phone cannot follow. Under every chart sits its table, because a value a
+  reader can only hover for is a value a phone never shows. All numbers are
+  counts; nothing on this page names a child.
+{% endcomment %}
+
+{% block title %}מגמות · מטצים{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-trends">
+  <div class="mz-page-head">
+    <h1>מגמות</h1>
+    <p>מי למד, מה ומתי: התוכנית לאורך זמן, בתקופה שתבחרו. כל המספרים הם ספירות; אף שם לא מופיע כאן.</p>
+  </div>
+
+  <form method="get" class="mz-panel mz-panel-soft mz-trends-filters" aria-label="בחירת תקופה">
+    <div class="mz-trends-filter">
+      <span class="mz-trends-filter-name">תקופה</span>
+      <ul class="mz-chips">
+        {% for p in periods %}
+          <li><a class="mz-chip" aria-pressed="{{ p.on|yesno:'true,false' }}"
+                 href="?days={{ p.days }}&amp;course={{ chosen.course|urlencode }}&amp;school={{ chosen.school|urlencode }}">{{ p.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="mz-trends-filter">
+      <span class="mz-trends-filter-name">חלוקה</span>
+      <ul class="mz-chips">
+        {% for b in buckets %}
+          <li><a class="mz-chip" aria-pressed="{{ b.on|yesno:'true,false' }}"
+                 href="?days={{ chosen.days }}&amp;bucket={{ b.key }}&amp;course={{ chosen.course|urlencode }}&amp;school={{ chosen.school|urlencode }}">{{ b.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="mz-trends-selects">
+      <input type="hidden" name="days" value="{{ chosen.days }}">
+      <input type="hidden" name="bucket" value="{{ chosen.bucket }}">
+      <label class="mz-field">
+        <span>הדרכה</span>
+        <select name="course">
+          <option value="">כל ההדרכות</option>
+          {% for c in data.course_choices %}
+            <option value="{{ c.slug }}" {% if c.slug == chosen.course %}selected{% endif %}>{{ c.title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="mz-field">
+        <span>בית ספר</span>
+        <select name="school">
+          <option value="">כל בתי הספר</option>
+          {% for s in data.school_choices %}
+            <option value="{{ s }}" {% if s == chosen.school %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="mz-btn mz-btn-primary" type="submit">הצגה</button>
+      {% if chosen.course or chosen.school %}
+        <a class="mz-btn mz-btn-ghost" href="?days={{ chosen.days }}&amp;bucket={{ chosen.bucket }}">ניקוי הסינון</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <p class="mz-trends-summary">
+    {{ data.summary }}
+    <span class="mz-muted">{{ data.start|date:"j.n.Y" }} עד {{ data.end|date:"j.n.Y" }}{% if data.course %} · {{ data.courses.0.title }}{% endif %}{% if data.school %} · {{ data.school }}{% endif %} · {{ data.people }} לומדים בטווח הקריאה שלכם.</span>
+  </p>
+
+  <ul class="mz-kpis" aria-label="המספרים של התקופה">
+    {% for k in data.kpis %}
+      <li class="mz-kpi">
+        <span class="mz-kpi-label">{{ k.label }}</span>
+        <span class="mz-kpi-value">{{ k.value }}</span>
+        <span class="mz-kpi-delta mz-kpi-delta-{{ k.delta.sign }}">{{ k.delta.text }} לעומת התקופה הקודמת ({{ k.before }})</span>
+        {% if k.hint %}<span class="mz-kpi-hint">{{ k.hint }}</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+
+  <section class="mz-panel">
+    <h2>לאורך זמן</h2>
+    <p>ארבע ספירות, {% for b in buckets %}{% if b.on %}{{ b.label }}{% endif %}{% endfor %}. מתחת לכל תרשים, הטבלה שלו.</p>
+    <div class="mz-trends-grid">
+      {% include "matazim/_trend_columns.html" with chart=data.timeline.completed title="שיעורים שהושלמו" slot=1 %}
+      {% include "matazim/_trend_columns.html" with chart=data.timeline.active title="לומדים פעילים" slot=1 %}
+      {% include "matazim/_trend_columns.html" with chart=data.timeline.projects title="פרויקטים שנשמרו" slot=1 %}
+      {% include "matazim/_trend_columns.html" with chart=data.timeline.entered title="נכנסו לראשונה" slot=1 %}
+    </div>
+  </section>
+
+  <section class="mz-panel">
+    <h2>שיעורים שהושלמו, לפי הדרכה</h2>
+    {% if data.by_course.total %}
+      <ul class="mz-legend" aria-label="מקרא">
+        {% for s in data.by_course.series %}
+          <li><span class="mz-swatch mz-series-{{ s.slot }}" aria-hidden="true"></span>{{ s.title }} <span class="mz-muted">({{ s.total }})</span></li>
+        {% endfor %}
+      </ul>
+      <div class="mz-cols mz-cols-stacked" role="img" aria-label="שיעורים שהושלמו לפי הדרכה, {{ data.by_course.total }} בסך הכול">
+        {% for col in data.by_course.cols %}
+          <div class="mz-col" title="{{ col.label }}: {{ col.total }}">
+            <div class="mz-col-stack">
+              {% for seg in col.segments %}
+                <span class="mz-col-seg mz-series-{{ seg.slot }}" style="height: {{ seg.pct }}%" title="{{ seg.title }}: {{ seg.value }}"></span>
+              {% endfor %}
+            </div>
+            <span class="mz-col-label{% if not col.labelled %} mz-col-label-quiet{% endif %}">{{ col.label }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      <details class="mz-trends-table">
+        <summary>הטבלה של התרשים</summary>
+        <table class="mz-sheet">
+          <thead><tr><th scope="col">תאריך</th>{% for s in data.by_course.series %}<th scope="col">{{ s.title }}</th>{% endfor %}<th scope="col">סך הכול</th></tr></thead>
+          <tbody>
+            {% for col in data.by_course.cols %}
+              <tr><th scope="row">{{ col.label }}</th>
+                {% for s in data.by_course.series %}<td>{% for seg in col.segments %}{% if seg.slot == s.slot %}{{ seg.value }}{% endif %}{% endfor %}</td>{% endfor %}
+                <td>{{ col.total }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    {% else %}
+      <p class="mz-empty">בתקופה הזאת לא הושלם אף שיעור.</p>
+    {% endif %}
+  </section>
+
+  <section class="mz-panel">
+    <h2>ההדרכות</h2>
+    <p>מה קרה בכל הדרכה בתקופה, ולצידו מאז ומעולם.</p>
+    {% if data.courses %}
+      <div class="mz-sheet-wrap">
+        <table class="mz-sheet">
+          <thead>
+            <tr>
+              <th scope="col">הדרכה</th>
+              <th scope="col">לומדים פעילים</th>
+              <th scope="col">התחילו</th>
+              <th scope="col">פתיחות שיעור</th>
+              <th scope="col">שיעורים שהושלמו</th>
+              <th scope="col">פרויקטים</th>
+              <th scope="col">סיימו</th>
+              <th scope="col">התחילו מאז ומעולם</th>
+              <th scope="col">סיימו מאז ומעולם</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in data.courses %}
+              <tr>
+                <th scope="row">{{ r.title }}{% if r.required %} <span class="mz-tag mz-tag-done">המסלול</span>{% endif %}</th>
+                <td>{{ r.learners }}</td>
+                <td>{{ r.started }}</td>
+                <td>{{ r.views }}</td>
+                <td>{{ r.completed }}</td>
+                <td>{{ r.projects }}</td>
+                <td>{{ r.finished }}</td>
+                <td>{{ r.started_all }}</td>
+                <td>{{ r.finished_all }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="mz-muted mz-trends-note">פתיחות שיעור נספרות מאז 20.12.2026; לפני כן האתר לא שמר אותן.</p>
+    {% else %}
+      <p class="mz-empty">אף אחד מהלומדים בטווח הזה עוד לא התחיל הדרכה.</p>
+    {% endif %}
+  </section>
+
+  <div class="mz-trends-two">
+    <section class="mz-panel">
+      <h2>המסלול כולו</h2>
+      <p>כמה הגיעו לכל שלב, מאז ומעולם, ובסוגריים בתקופה. {% if data.course or data.school %}הסינון לפי הדרכה לא חל כאן; בית ספר כן.{% endif %}</p>
+      <ol class="mz-funnel-bars">
+        {% for step in data.funnel %}
+          <li>
+            <span class="mz-funnel-bar-name">{{ step.label }}</span>
+            <span class="mz-funnel-bar-track"><span class="mz-funnel-bar-fill" style="width: {{ step.pct }}%"></span></span>
+            <span class="mz-funnel-bar-value">{{ step.value }}{% if step.recent is not None %} <span class="mz-muted">({{ step.recent }})</span>{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="mz-panel">
+      <h2>בתי הספר</h2>
+      {% if data.schools %}
+        <div class="mz-sheet-wrap">
+          <table class="mz-sheet">
+            <thead><tr><th scope="col">בית ספר</th><th scope="col">לומדים</th><th scope="col">פעילים</th><th scope="col">שיעורים</th><th scope="col">פרויקטים</th></tr></thead>
+            <tbody>
+              {% for r in data.schools %}
+                <tr><th scope="row">{{ r.school }}</th><td>{{ r.learners }}</td><td>{{ r.active }}</td><td>{{ r.completed }}</td><td>{{ r.projects }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="mz-empty">עוד אין לומדים בטווח הקריאה שלכם.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="mz-panel">
+    <h2>מתי לומדים</h2>
+    {% if data.heat.total %}
+      <p>פתיחות שיעור, השלמות ושמירות פרויקט לפי יום בשבוע ושעה (שעון ישראל). הכי הרבה: {{ data.heat.peak_day }}, בין {{ data.heat.peak_hours }}.</p>
+      <div class="mz-heat" role="img" aria-label="פעילות לפי יום ושעה">
+        <div class="mz-heat-row mz-heat-head">
+          <span class="mz-heat-day"></span>
+          {% for h in data.heat.rows.0.hours %}<span class="mz-heat-hour">{% if h.hour|divisibleby:3 %}{{ h.hour }}{% endif %}</span>{% endfor %}
+        </div>
+        {% for row in data.heat.rows %}
+          <div class="mz-heat-row">
+            <span class="mz-heat-day">{{ row.day }}</span>
+            {% for h in row.hours %}<span class="mz-heat-cell mz-heat-{{ h.level }}" title="יום {{ row.day }}׳ {{ h.hour }}:00: {{ h.value }}"></span>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <p class="mz-muted mz-trends-note">כהה יותר, יותר פעילות. הכי הרבה בתא אחד: {{ data.heat.max }}.</p>
+    {% else %}
+      <p class="mz-empty">בתקופה הזאת לא נרשמה פעילות למידה.</p>
+    {% endif %}
+  </section>
+
+  <div class="mz-page-actions">
+    <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_courses' %}">כל ההדרכות</a>
+    <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_schools' %}">כל בתי הספר</a>
+    <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_home' %}">חזרה לניהול</a>
+  </div>
+</div>
+{% endblock %}

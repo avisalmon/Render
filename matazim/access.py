@@ -1082,3 +1082,18 @@ def open_class_for_code(code):
     if row is None or not code_matches(code, row.code):
         return None
     return row
+
+
+def visible_activity_events(user):
+    """SPR-M.99. A moment belongs to the person it is about: yourself, and the
+    people you are responsible for, through `visible_members`. Read only, and
+    in the product read only in aggregate."""
+    from .models import ActivityEvent
+
+    if not getattr(user, "is_authenticated", False):
+        return ActivityEvent.objects.none()
+    if user.is_superuser:
+        return ActivityEvent.objects.all()
+    return ActivityEvent.objects.filter(
+        Q(user=user) | Q(user__in=visible_members(user).values("user"))
+    )

@@ -5547,3 +5547,18 @@ Lital, 2026-12-16 09:28 (C62): "תוסיף בבקשה למסלול השנתי ל
 - [x] `matazim/track.py`: step `electives_march`, month מרץ 2027, after the good-instruction day; the third and fourth elective count for it.
 - [x] `matazim/api.py`: `PathStepApprovalViewSet.KEYS` accepts `electives_march`.
 - [x] `tests/test_spr_m_98.py` (4); `test_spr_m_69`, `_83`, `_97` count the new step.
+
+## SPR-M.99: מגמות, the programme over time  `DONE 2026-12-20`
+
+Avi, 2026-12-20 (C63), after the bot read a week of Render's request logs to tell him whether
+anybody used the site: "אני רוצה יכולת אנליטיקה מצוינת, לראות כמה עשו איזה קורס, מתי, לפי לוחות
+זמנים. אני רוצה לראות ממש טרנדים ומגמות בוויו שאתה תבנה בשבילי, לראות תמונה כללית." Logs last seven
+days and are not his to open; the rows that already carry a time are. REQ-M.239.
+
+- [x] `matazim/models.py` `ActivityEvent`, migration `0057_activity_event`: the opening of a lesson, the one dated thing nothing kept.
+- [x] `matazim/analytics.py`: `record` (never raises, one row per sitting), `filters_from`, `population`, `moments` (every dated row since twice the period back, fixed query count), `report` (KPIs against the period before, four timelines, lessons stacked by הדרכה with fixed series order, the הדרכות table, the seven-step funnel, the schools table, the weekday-by-hour heatmap in Israel time, one summary sentence).
+- [x] `matazim/analytics_views.py`, `/matazim/staff/trends/`, `templates/matazim/staff_analytics.html` + `_trend_columns.html`: HTML and CSS charts, each with its table; period chips, division chips, a הדרכה and a school select. Linked first in ניהול's דוחות וכלים.
+- [x] `matazim/api.py` `ActivityEventViewSet` (read) + `summary` action; `access.visible_activity_events`; serializer.
+- [x] Hooks: `learn_lesson`, `submit_project`, `finish_course`, `test_lesson`, `test_task` POST.
+- [x] `static/matazim/matazim.css`: the מגמות section; four series tokens validated on both surfaces (dataviz six checks).
+- [x] Tests: `tests/test_spr_m_96.py` (24); screen contract `pm/trends`, `pm/trends-empty`.

@@ -775,3 +775,23 @@ whole reach, kept apart from `visible_students`. A student sees their own member
 sent to them or to their group since they joined, and the meetings they were at, never another
 member. The graduate's leader and the team see the group through `visible_graduates`. Leaving or
 being taken out deletes the membership row only.
+
+## 12. What happened, when (SPR-M.99, Avi 2026-12-20)
+
+| Model | What it is | Key fields |
+|---|---|---|
+| `ActivityEvent` | One moment a learner did something the site kept no dated row for; written once, never edited | `user`, `kind` (lesson_view, test_lesson_view, project_saved, test_submitted, course_finished), `course_slug`, `lesson_order`, `at` (indexed; also by user and by course) |
+
+Written by the lesson views (`learn_views.learn_lesson`, `entrance_views.test_lesson`), the project
+save, the entrance task's POST and `finish_course`, through `analytics.record`, which never raises
+and drops a second opening of the same lesson by the same person within ten minutes. It carries no
+content: no answer, no file, no text. Most of the מגמות page needs no row of its own: lessons
+completed are babook's `UserVideoProgress.completed_at`, projects `LessonModelSubmission.created_at`,
+הדרכות started and finished `Enrollment` and `CourseCertificate`, the funnel the dates `MemberProfile`,
+`EntranceAttempt` and `Student` already keep. This row only adds the sitting down.
+
+Scope: `access.visible_activity_events` (yourself, and the people you are responsible for, through
+`visible_members`). The page and the API read it in aggregate only: `analytics.report` returns counts
+per period, per bucket (Israel's day, a week from Sunday, a month), per הדרכה, per school, per weekday
+and hour, and the funnel; the population is `visible_members` minus the adults in it (leaders, program
+managers, root). API: `activity-events` (read), `activity-events/summary/` (the report, staff only).

@@ -2228,3 +2228,18 @@ before a branch goes to the train, `git rev-parse origin/<branch>` equals
 `git rev-parse HEAD` and differs from `origin/main`. A branch with nothing
 new on it gives the train nothing to ship, and the requester may never
 notice.
+### 129. An app records its own dated activity from the first sprint
+
+Asked whether anybody used מטצים, nothing on the site could answer over
+time: the screens show standing, the rows keep dates nobody asked, and
+the one moment with no row at all (opening a lesson) lived only in
+Render's seven-day request logs, read by hand. *Rule:* every app keeps a
+small activity-event table of its own from sprint one (who, what kind,
+which object, when; never content), written by the views that matter and
+never raising; and has one staff screen that reads the dated rows over a
+chosen period against the period before, with a chart per question and
+the table under each chart. Time is bucketed in the place's own timezone
+(rule: times belong to a place). Logs are not the record: they expire
+and may be closed to the agent on the day they are needed.
+
+

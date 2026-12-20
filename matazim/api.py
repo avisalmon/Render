@@ -48,6 +48,7 @@ from .models import (
     MentorGroup,
     MentorMembership,
     MentorMessage,
+    ActivityEvent,
     MentorSession,
     Feedback,
     Graduate,
@@ -76,6 +77,7 @@ from .models import (
     TeachingSession,
 )
 from .serializers import (
+    ActivityEventSerializer,
     ApplicationSerializer,
     EntranceAttemptSerializer,
     EntranceTargetSerializer,
@@ -1467,6 +1469,30 @@ class MentorSessionViewSet(Scoped):
         instance.delete()
 
 
+class ActivityEventViewSet(ReadOnlyScoped):
+    """SPR-M.99, REQ-M.239. The moments behind מגמות, and the numbers themselves.
+
+    The rows are read through `access.visible_activity_events`: a member their
+    own, a leader their students', a program manager her world's. The page's
+    whole report is `GET .../summary/?days=30&bucket=day&course=&school=`, for
+    the staff only, so a script or a sheet reads the same numbers the page
+    draws without a second implementation of them.
+    """
+
+    serializer_class = ActivityEventSerializer
+    scope = staticmethod(access.visible_activity_events)
+
+    @action(detail=False, methods=["get"], permission_classes=[IsProgramManager])
+    def summary(self, request):
+        from . import analytics
+
+        chosen = analytics.filters_from(request.query_params)
+        data = analytics.report(request.user, **chosen)
+        data["start"] = data["start"].isoformat()
+        data["end"] = data["end"].isoformat()
+        return Response(data)
+
+
 # Every model in this app, and the route it answers on. Kept here rather than in
 # urls.py so that adding a model and forgetting its endpoint is visible in one
 # place: `test_every_model_has_an_endpoint` reads this.
@@ -1510,4 +1536,5 @@ ROUTES = [
     ("mentor-memberships", MentorMembershipViewSet, MentorMembership),
     ("mentor-messages", MentorMessageViewSet, MentorMessage),
     ("mentor-sessions", MentorSessionViewSet, MentorSession),
+    ("activity-events", ActivityEventViewSet, ActivityEvent),
 ]

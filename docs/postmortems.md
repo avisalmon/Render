@@ -17,6 +17,32 @@ Newest first.
 
 ---
 
+## PM-153 · 2026-12-20 · the product could not say whether anyone used it
+
+**What happened.** Avi asked whether anybody uses מטצים: do children
+sign up, sit the test, do the הדרכות. The staff screens show standing
+(who is at which stage, who finished what), not time: nothing on the site
+could say what happened this week against last week. The answer came
+from Render's request logs, which keep seven days, by hand. Then he
+asked for a real analytics view (SPR-M.99).
+
+**Why the process let it.** The data model keeps a date on most rows
+(joined, passed, completed, issued) and that felt like enough. One
+moment had no row at all, the opening of a lesson, because babook's
+progress row holds only its latest update; and no screen ever asked the
+dated rows a question over time. "Is anyone using this" was never a
+requirement, so nothing held it.
+
+**Rule.** Every app records its own dated activity from the first sprint
+(who, what kind, which object, when; never content), and has one staff
+screen that reads the dated rows over time with a period and a
+comparison (mistake 129). Logs are not the record: they expire, and the
+bot could not open them on the day it mattered (C56).
+
+Here: `docs/building_an_app.md` mistake 129; `matazim/analytics.py`,
+`/matazim/staff/trends/`.
+BKM: FullStackBKM lesson 151
+
 ## PM-152 · 2026-12-20 · academia360 bot: a train branch pushed with no new commit
 
 **What happened.** The academia360 mail bot, shipping a new event kind the

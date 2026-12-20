@@ -1,0 +1,27 @@
+{% comment %}
+  SPR-M.99 — one column chart: a title, the period's total, the columns, and
+  its table folded under it. `chart` is `analytics._columns` output. One
+  series, one colour; the title says what is plotted, so no legend.
+{% endcomment %}
+<div class="mz-trend">
+  <h3>{{ title }} <span class="mz-trend-total">{{ chart.total }}</span></h3>
+  {% if chart.total %}
+    <div class="mz-cols" role="img" aria-label="{{ title }}, {{ chart.total }} בסך הכול">
+      {% for col in chart.cols %}
+        <div class="mz-col" title="{{ col.label }}: {{ col.value }}">
+          <div class="mz-col-stack"><span class="mz-col-seg mz-series-{{ slot }}" style="height: {{ col.pct }}%"></span></div>
+          <span class="mz-col-label{% if not col.labelled %} mz-col-label-quiet{% endif %}">{{ col.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <details class="mz-trends-table">
+      <summary>הטבלה של התרשים</summary>
+      <table class="mz-sheet">
+        <thead><tr><th scope="col">תאריך</th><th scope="col">{{ title }}</th></tr></thead>
+        <tbody>{% for col in chart.cols %}<tr><th scope="row">{{ col.label }}</th><td>{{ col.value }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </details>
+  {% else %}
+    <p class="mz-empty">אפס בתקופה הזאת.</p>
+  {% endif %}
+</div>
