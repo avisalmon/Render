@@ -775,6 +775,7 @@ apps on babook or the shared infrastructure. What follows from it:
 | 26 | (by mail, 2026-12-20) **The forum's first meeting**, 5.5.2025, is missing from the calendar | sprint Q.9: added once (migration 0017), public, a forum meeting | built 2026-12-20 |
 | 27 | (same mail) **On the events page, name each output** (the file's name, the link's name) instead of its kind ("חומר") | sprint Q.9: the events list shows each output's title, or its file's name, or for a bare link its site; the kind stays in the tooltip and on the event's page | built 2026-12-20 |
 | 28 | (same mail) **The meeting with the CBS and the engineering-education forum's meeting are not meetings of the Academia 360 forum**, only online meetings | sprint Q.9: a new event kind, "מפגש מקוון" (`online`), offered in the event form; the two seeded rows move to it (migration 0017), only while still marked as forum meetings | built 2026-12-20 |
+| 29 | (by mail, 2026-12-20, a reply in the same thread) **One more way to catalogue events: a milestone** | sprint Q.10: a new event kind, "אבן דרך" (`milestone`), offered in the event form (migration 0018, choices only; no row moves) | built 2026-12-20 |
 
 ### 7.3 What it changes in the existing plan
 
