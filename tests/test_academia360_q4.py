@@ -68,42 +68,53 @@ def member(db):
     return _user("member", Role.COMMITTEE_MEMBER)
 
 
+@pytest.fixture
+def owner(db):
+    """The site's owner (a superuser). Q.11: research is theirs alone."""
+    return User.objects.create_superuser("owner", "owner@example.com", "pw-12345-x")
+
+
 # ---------------------------------------------------------------- research hidden
 
-def test_research_is_the_admins_alone(world, admin, member):
-    assert access.sees_research(admin)
+def test_research_is_the_owners_alone(world, owner, admin, member):
+    assert access.sees_research(owner)
+    assert not access.sees_research(admin), "Q.11: the app's admin role does not open research"
     assert not access.sees_research(member)
     assert not access.sees_research(AnonymousUser())
 
 
-@pytest.mark.parametrize("who", ["public", "member"])
-def test_researcher_pages_are_closed_to_everyone_but_the_admin(client, world, member, who):
-    if who == "member":
-        client.force_login(member)
+@pytest.mark.parametrize("who", ["public", "member", "admin"])
+def test_researcher_pages_are_closed_to_everyone_but_the_owner(client, world, member, admin, who):
+    if who != "public":
+        client.force_login(member if who == "member" else admin)
     for url in (reverse("academia360:researchers"), reverse("academia360:researcher", args=["prof-x"])):
         res = client.get(url)
         assert res.status_code == 403, url
         assert "חוקרת לדוגמה" not in res.content.decode()
 
 
-def test_the_admin_still_sees_the_research_pages(client, world, admin):
-    client.force_login(admin)
+def test_the_owner_still_sees_the_research_pages(client, world, owner):
+    client.force_login(owner)
     assert client.get(reverse("academia360:researchers")).status_code == 200
     assert "חוקרת לדוגמה" in client.get(reverse("academia360:researcher", args=["prof-x"])).content.decode()
 
 
-def test_the_bar_and_footer_drop_researchers_for_the_public(client, world, admin):
+def test_the_bar_and_footer_drop_researchers_for_all_but_the_owner(client, world, admin, owner):
     html = client.get(reverse("academia360:home")).content.decode()
     assert ">החוקרים</a>" not in html
     client.force_login(admin)
+    assert ">החוקרים</a>" not in client.get(reverse("academia360:home")).content.decode()
+    client.force_login(owner)
     assert ">החוקרים</a>" in client.get(reverse("academia360:home")).content.decode()
 
 
-def test_the_institution_page_hides_research_from_the_public(client, world, admin):
+def test_the_institution_page_hides_research_from_the_public(client, world, admin, owner):
     url = reverse("academia360:institution", args=["technion"])
     html = client.get(url).content.decode()
     assert "חוקרת לדוגמה" not in html and "מרכז מחקר לדוגמה" not in html and "פרס ישראל" not in html
     client.force_login(admin)
+    assert "חוקרת לדוגמה" not in client.get(url).content.decode()
+    client.force_login(owner)
     html = client.get(url).content.decode()
     assert "חוקרת לדוגמה" in html and "מוצג למנהלי האתר בלבד" in html
 
@@ -115,8 +126,8 @@ def test_search_and_compare_hide_research(client, world):
     assert "חוקרים מובילים" not in html and "מרכזי מחקר" not in html
 
 
-def test_the_api_hides_research_from_the_public_and_the_committee(client, world, member, admin):
-    for who in (None, member):
+def test_the_api_hides_research_from_the_public_and_the_committee(client, world, member, admin, owner):
+    for who in (None, member, admin):
         if who:
             client.force_login(who)
         for route in ("researchers", "distinctions", "researchcenters"):
@@ -124,7 +135,7 @@ def test_the_api_hides_research_from_the_public_and_the_committee(client, world,
             rows = res.json() if res.status_code == 200 else []
             rows = rows.get("results", rows) if isinstance(rows, dict) else rows
             assert rows == [], (route, who)
-    client.force_login(admin)
+    client.force_login(owner)
     rows = client.get("/academia360/api/researchers/?format=json").json()
     rows = rows.get("results", rows) if isinstance(rows, dict) else rows
     assert len(rows) == 1
@@ -132,13 +143,16 @@ def test_the_api_hides_research_from_the_public_and_the_committee(client, world,
 
 # ---------------------------------------------------------------- the follow-up committee
 
-def test_the_program_page_lists_the_committee_with_its_source(client, world):
+def test_the_committee_page_lists_the_committee_with_its_source(client, world):
+    # Q.11: the roster moved from the program page to the committee's own tab
     FollowUpMember.objects.create(program=world["program"], name="חברה ראשונה", title="פרופ׳",
                                   affiliation="חברת מל״ג", order=1, source="החלטת ות״ת",
                                   source_url="https://che.org.il/decision/x/", as_of=date(2025, 7, 30))
     FollowUpMember.objects.create(program=world["program"], name="יושב ראש", title="פרופ׳", is_chair=True, order=2)
-    html = client.get(reverse("academia360:program")).content.decode()
-    part = html.split('id="committee"', 1)[1]
+    program = client.get(reverse("academia360:program")).content.decode()
+    assert reverse("academia360:committee_page") in program.split('id="committee"', 1)[1]
+    html = client.get(reverse("academia360:committee_page")).content.decode()
+    part = html.split('id="members"', 1)[1]
     assert "ועדת המעקב" in html
     assert part.index("יושב ראש") < part.index("חברה ראשונה"), "the chair comes first"
     assert "יו״ר הוועדה" in part and "חברת מל״ג" in part

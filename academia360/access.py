@@ -76,10 +76,17 @@ def leader_institution_ids(user):
     return cached
 
 
+def is_owner(user):
+    """The site's owner: a superuser of the whole site, not an app admin
+    named by a Role (Q.11)."""
+    return bool(_authenticated(user) and user.is_superuser)
+
+
 def sees_research(user):
-    """Q.4 (the program's lead, 2026-12-13): research and researchers are the
-    admin's alone for now. Every page and the API ask here."""
-    return is_admin(user)
+    """Q.4 (the program's lead, 2026-12-13): research and researchers are
+    hidden. Q.11 (the lead, 2026-12-20): hidden from everyone but the site's
+    owner, the app's other admins included. Every page and the API ask here."""
+    return is_owner(user)
 
 
 def circle(user):
@@ -101,10 +108,11 @@ def visible(queryset, user):
     """The rows of this queryset the person may read. The one filter."""
     model = queryset.model
     c = circle_of(model)
+    if c == RESEARCH:
+        # Q.4, Q.11: the site's owner alone, not the app's other admins
+        return queryset if sees_research(user) else queryset.none()
     if is_admin(user):
         return queryset
-    if c == RESEARCH:
-        return queryset.none()  # Q.4: the admin's alone, for now
     if c == PUBLIC:
         # A public model may still close some of its rows (a hidden comment):
         # those are the owner's and the admin's.
@@ -145,6 +153,8 @@ def visible(queryset, user):
 def can_see(user, obj):
     """One row: the same rule as `visible`."""
     model = type(obj)
+    if circle_of(model) == RESEARCH:
+        return sees_research(user)
     if (circle_of(model) == PUBLIC and getattr(model, "PUBLIC_Q", None) is None) or is_admin(user):
         return True
     return visible(model._default_manager.filter(pk=obj.pk), user).exists()

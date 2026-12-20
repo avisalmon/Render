@@ -1,0 +1,13 @@
+{# Q.11: one follow-up committee member's fields, for adding (m is None) and for editing #}
+<div class="a360-event-grid">
+  <label class="a360-field"><span>תואר</span><input type="text" name="title" maxlength="40" dir="auto" placeholder="פרופ׳" value="{{ m.title|default:'' }}"></label>
+  <label class="a360-field"><span>שם</span><input type="text" name="name" maxlength="160" dir="auto" required value="{{ m.name|default:'' }}"></label>
+</div>
+<label class="a360-field"><span>תפקיד ומוסד, כפי שפורסמו</span><input type="text" name="affiliation" maxlength="300" dir="auto" value="{{ m.affiliation|default:'' }}"></label>
+<label class="a360-field"><span>ביוגרפיה קצרה (עד 600 תווים)</span><textarea name="bio" rows="3" maxlength="600" dir="auto">{{ m.bio|default:'' }}</textarea></label>
+<label class="a360-check"><input type="checkbox" name="is_chair" value="1"{% if m.is_chair %} checked{% endif %}> <span>יו״ר הוועדה</span></label>
+<div class="a360-event-grid">
+  <label class="a360-field"><span>מקור</span><input type="text" name="source" maxlength="200" dir="auto" value="{% if m %}{{ m.source }}{% else %}{{ src.source|default:'החלטת ות״ת על הרכב ועדת המעקב' }}{% endif %}"></label>
+  <label class="a360-field"><span>קישור למקור</span><input type="url" name="source_url" dir="ltr" placeholder="https://" value="{% if m %}{{ m.source_url }}{% else %}{{ src.source_url|default:'' }}{% endif %}"></label>
+  <label class="a360-field"><span>תאריך המקור</span><input type="date" name="as_of" value="{% if m %}{{ m.as_of|date:'Y-m-d' }}{% else %}{{ src.as_of|date:'Y-m-d' }}{% endif %}"></label>
+</div>

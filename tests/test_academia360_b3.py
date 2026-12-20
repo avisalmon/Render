@@ -99,9 +99,15 @@ def test_a_page_without_metrics_says_so_and_an_unknown_slug_is_the_apps_404(clie
     assert r.status_code == 404  # unverified people are not public
 
 
-def test_the_institution_page_links_each_name_and_the_bar_has_the_tab(client, world):
+def test_the_institution_page_links_each_name_and_the_bar_has_the_tab(client, world, monkeypatch):
     html = client.get("/academia360/institutions/technion/").content.decode()
     assert 'href="/academia360/researchers/mannor/"' in html
+    # Q.4, Q.11: the tab follows sees_research (the site owner's alone), which
+    # this file forces open for its own pages
     bar = html.split("<header", 1)[1].split("</header>", 1)[0]
-    # Q.4: the tab is the admin's alone now
-    assert ">החוקרים</a>" not in bar
+    assert ">החוקרים</a>" in bar
+    from academia360 import access as _access
+
+    monkeypatch.setattr(_access, "sees_research", lambda user: False)
+    html = client.get("/academia360/institutions/technion/").content.decode()
+    assert ">החוקרים</a>" not in html.split("<header", 1)[1].split("</header>", 1)[0]

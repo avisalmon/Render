@@ -79,51 +79,19 @@
 </section>
 {% endif %}
 
-{% if members or may_edit_members %}
+{# Q.11 (the program's lead, 2026-12-20): the roster has its own tab, "הוועדה" #}
 <section id="committee" class="a360-band{% if kpis %}{% else %} a360-band-white{% endif %}">
   <div class="a360-wrap a360-two">
     <div>
       <h2 class="a360-h2">ועדת המעקב</h2>
       <p class="a360-lede a360-mute">ות״ת מינתה ועדת מעקב ללוות את התכנית: הוועדה בוחנת את תכניות המוסדות, משיבה להן במכתבי תגובה ומלווה את הביצוע ואת הדיווח.</p>
-      {% if members_source %}<p class="a360-src">מקור: <a href="{{ members_source.source_url }}" rel="noopener">{{ members_source.source|default:"החלטת ות״ת על הרכב ועדת המעקב, אתר המועצה להשכלה גבוהה" }}</a>{% if members_source.as_of %} · {{ members_source.as_of|date:"d.m.Y" }}{% endif %}</p>{% endif %}
     </div>
     <div>
-      {% if members %}
-      <ul class="a360-members">
-        {% for m in members %}
-        <li class="a360-member">
-          <b dir="auto">{% if m.title %}{{ m.title }} {% endif %}{{ m.name }}</b>{% if m.is_chair %} <span class="a360-tag a360-tag-teal">יו״ר הוועדה</span>{% endif %}
-          {% if m.affiliation %}<span class="a360-mute a360-small" dir="auto">{{ m.affiliation }}</span>{% endif %}
-          {% if may_edit_members %}<form method="post" action="{% url 'academia360:follow_up_delete' m.pk %}" class="a360-member-del">{% csrf_token %}<button type="submit" class="a360-link-sm" aria-label="הסרת {{ m.name }} מהרשימה">הסרה</button></form>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="a360-mute">הרכב הוועדה טרם הוזן.</p>
-      {% endif %}
-      {% if may_edit_members %}
-      <details class="a360-fold a360-member-new"{% if not members %} open{% endif %}><summary>הוספת חבר/ת ועדה <span class="a360-mute a360-small">· למנהלי האתר</span></summary>
-        <form method="post" action="{% url 'academia360:follow_up_add' %}" class="a360-form">
-          {% csrf_token %}
-          <div class="a360-event-grid">
-            <label class="a360-field"><span>תואר</span><input type="text" name="title" maxlength="40" dir="auto" placeholder="פרופ׳"></label>
-            <label class="a360-field"><span>שם</span><input type="text" name="name" maxlength="160" dir="auto" required></label>
-          </div>
-          <label class="a360-field"><span>תפקיד ומוסד, כפי שפורסמו</span><input type="text" name="affiliation" maxlength="300" dir="auto"></label>
-          <label class="a360-check"><input type="checkbox" name="is_chair" value="1"> <span>יו״ר הוועדה</span></label>
-          <div class="a360-event-grid">
-            <label class="a360-field"><span>מקור</span><input type="text" name="source" maxlength="200" dir="auto" value="{{ members_source.source|default:'החלטת ות״ת על הרכב ועדת המעקב' }}"></label>
-            <label class="a360-field"><span>קישור למקור</span><input type="url" name="source_url" dir="ltr" placeholder="https://" value="{{ members_source.source_url|default:'' }}"></label>
-            <label class="a360-field"><span>תאריך המקור</span><input type="date" name="as_of" value="{{ members_source.as_of|date:'Y-m-d' }}"></label>
-          </div>
-          <button type="submit" class="a360-pill a360-pill-dark">הוספה לרשימה</button>
-        </form>
-      </details>
-      {% endif %}
+      <p class="a360-prose">{% if members_count %}חברי הוועדה ותפקידיהם מפורטים בעמוד הוועדה.{% else %}הרכב הוועדה יפורסם בעמוד הוועדה.{% endif %}</p>
+      <a class="a360-pill a360-pill-dark" href="{% url 'academia360:committee_page' %}">לעמוד הוועדה</a>
     </div>
   </div>
 </section>
-{% endif %}
 
 <section class="a360-band">
   <svg class="a360-arc a360-arc-bl" aria-hidden="true" viewBox="0 0 420 420"><circle cx="210" cy="210" r="150" fill="none" stroke="#FCE7E6" stroke-width="54" stroke-dasharray="420 600" stroke-linecap="round" transform="rotate(200 210 210)"/></svg>

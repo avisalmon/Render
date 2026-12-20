@@ -115,12 +115,11 @@ def program_page(request):
         s.html = render_markdown(s.body)
         sections.append(s)
     kpis = list(KpiDefinition.objects.filter(program=program, submission__isnull=True, is_mandatory=True).order_by("order"))
-    # Q.4: the follow-up committee as the CHE published it
-    members = list(FollowUpMember.objects.filter(Q(program=program) | Q(program__isnull=True)))
+    # Q.11: the follow-up committee's roster moved to its own tab; the program
+    # page keeps a pointer to it
     return render(request, "academia360/program.html", {
         "section": "program", "program": program, "criteria": criteria, "sections": sections, "kpis": kpis,
-        "members": members, "may_edit_members": access.may_write(request.user, FollowUpMember),
-        "members_source": next((m for m in members if m.source_url), None),
+        "members_count": FollowUpMember.objects.filter(Q(program=program) | Q(program__isnull=True)).count(),
         "budget_m": round(program.total_budget_nis / 1_000_000) if program.total_budget_nis else None,
         "timeline": PROGRAM_TIMELINE,
     })
