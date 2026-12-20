@@ -853,7 +853,8 @@ place where 2026 worked differently from what the spec decided.
 
 - **Q1. How challenges open.** *Answered 2026-12-20:* in stages, at times
   the organisers set (Rule 15.1.1), not per team on request.
-- **Q2. A speed bonus for completion challenges.** The 2026 site promised
+- **Q2. A speed bonus for completion challenges.** *Answered 2026-12-20: no,*
+  completion pays flat points. The 2026 site promised
   "completion: pass/fail + time" and "first team done gets the maximum time
   bonus"; the challenge sheet itself paid flat points. Pay a bonus to the
   first N teams to finish a completion challenge, or not?

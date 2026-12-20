@@ -1098,9 +1098,8 @@ by a hidden rule. An event with no questions registers exactly as today.
 Answers are about eligibility, not research: research questions stay in
 section 8, behind consent.
 
-**Still open, unchanged:** Q2 (a speed bonus on completion challenges,
-`Challenge.speed_points`, a list paid to the first teams to finish; empty
-means none) and Q4 (whether each judge ranks separately, which would move
+**Q2, a speed bonus: no** (Avi, 2026-12-20). Completion challenges pay
+flat points. **Still open:** Q4 (whether each judge ranks separately, which would move
 `placement` into a `JudgePlacement` row shaped like `JudgeGrade`). Q1
 on request is dropped: staged opening replaces it.
 
