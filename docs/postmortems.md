@@ -17,6 +17,33 @@ Newest first.
 
 ---
 
+## PM-150 · 2026-12-20 · academia360: a comment's author could un-hide a comment the admin had hidden
+
+**What happened.** The daily security sweep found that academia360's API
+lets a signed-in person change their own public comment, including its
+`hidden` flag. The admin hides a comment to moderate it; its author could
+PATCH `hidden` back to false and the comment was public again, or post a
+comment already hidden so that it skipped the moderation view. The
+previous day's sweep (PM-149) had made hidden comments leave the public
+read, but not the owner's write.
+
+**Why the process let it.** The write policy is decided per row ("is this
+your comment?"), and only two models had a list of fields another role
+decides (CHAIR_ONLY_FIELDS). A moderation flag on a row its owner writes was
+never asked about, and PM-149's fix looked at reading the flag, not at who
+may set it.
+
+**Rule.** On every model its owner may write, the fields someone else
+decides are guarded by role on create and update (here ADMIN_ONLY_FIELDS),
+with a test that writes each as the owner and is refused. A fix to the read
+side of a flag checks the write side in the same change (mistake 126, rule
+51).
+
+Here: docs/building_an_app.md mistake 126 and rule 51
+BKM: FullStackBKM mistake 147 (a18ba77)
+
+---
+
 ## PM-149 · 2026-12-19 · academia360: a committee member could read an admin invitation's link from the API
 
 **What happened.** The first daily security sweep found that academia360's
