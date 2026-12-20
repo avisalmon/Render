@@ -17,6 +17,32 @@ Newest first.
 
 ---
 
+## PM-153 · 2026-12-20 · academia360 bot: the train started under a limit shorter than the train
+
+**What happened.** Shipping the committee tab the program's lead asked for,
+the academia360 mail bot ran `train.py ship ... --run --wait 3600` as a
+background command with a ten-minute limit. The train ran as that
+command's child, and trains on this repo take longer than ten minutes, so
+the limit would have ended it part way, possibly between the push to main
+and the deploy check. The bot noticed a minute in, saw from the board and
+`origin/main` that nothing had been published, stopped the run, let
+`train.py watchdog` break the stale lock (the request went back to queued),
+and ran `train.py run` under an hour's limit.
+
+**Why the process let it.** STEP 5 gives the train's own wait (`--wait
+3600`) but says nothing about the limit of the command that starts it, and
+the harness's default background limit is ten minutes.
+
+**Rule.** A long job started in the background gets a command limit above
+its longest wait, with a margin; one started too short is stopped only
+while it is provably before its point of no return, then run again; a
+limit never cuts a job that publishes (mistake 129).
+
+Here: docs/building_an_app.md mistake 129
+BKM: FullStackBKM mistake 150 (3785188)
+
+---
+
 ## PM-152 · 2026-12-20 · academia360 bot: a train branch pushed with no new commit
 
 **What happened.** The academia360 mail bot, shipping a new event kind the

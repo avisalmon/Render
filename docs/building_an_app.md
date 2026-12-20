@@ -2228,3 +2228,18 @@ before a branch goes to the train, `git rev-parse origin/<branch>` equals
 `git rev-parse HEAD` and differs from `origin/main`. A branch with nothing
 new on it gives the train nothing to ship, and the requester may never
 notice.
+
+### 129. A long job runs under a limit longer than the job
+
+The academia360 mail bot started the release train as a background command
+with a ten-minute limit, while the train itself waits up to an hour and the
+command was its parent; a limit that ends a parent can end the train with
+it, mid-way through publishing (PM-153). The bot noticed a minute in,
+stopped it while it was still testing (nothing pushed), let the watchdog
+free the lock, and ran the train again under an hour's limit. *Rule:*
+before starting a long job (the train, the full suite, a deploy) in the
+background, set the command's own time limit above the job's longest wait
+(`--wait 3600` needs at least 3600 seconds, plus a margin); if a job was
+started too short, stop it only while it is provably before its point of no
+return (for the train: before the push to main), then run it again. Never
+let a limit cut a job that publishes.
