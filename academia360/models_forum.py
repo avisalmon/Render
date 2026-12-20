@@ -38,8 +38,10 @@ class ForumEvent(Row):
     # Q.9: an online meeting of the program that is not one of the forum's
     # own meetings (the lead, 2026-12-20)
     ONLINE = "online"
+    # Q.10: a milestone of the program (the lead, 2026-12-20)
+    MILESTONE = "milestone"
     KINDS = [(FORUM, "מפגש פורום"), (ONLINE, "מפגש מקוון"), (CONFERENCE, "כנס"), (COMMITTEE_SESSION, "ישיבת ועדה"),
-             (OTHER, "אירוע")]
+             (MILESTONE, "אבן דרך"), (OTHER, "אירוע")]
 
     program = models.ForeignKey(Program, null=True, blank=True, on_delete=models.SET_NULL, related_name="events")
     title = models.CharField(max_length=200)
