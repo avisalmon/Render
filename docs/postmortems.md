@@ -17,6 +17,37 @@ Newest first.
 
 ---
 
+## PM-152 · 2026-12-20 · academia360 bot: a train branch pushed with no new commit
+
+**What happened.** The academia360 mail bot, shipping a new event kind the
+program's lead asked for, ran `git commit -m @'...'@; git push ...` as one
+PowerShell line. The message held double quotes around Hebrew words;
+Windows PowerShell 5.1 passes such an argument to a native program split at
+the quotes, so git took the rest as file names and refused the commit. The
+`;` ran the push anyway, and the train branch went up pointing at main's
+own tip. The bot saw `git log -1` still showing the old commit, committed
+again from a message file (`git commit -F`), pushed again, checked the
+branch tip with `git rev-parse`, and only then asked the train to ship.
+Had it not looked, the train would have had nothing of the request to
+ship, and the reply would have promised a change that was not there.
+
+**Why the process let it.** STEP 5 said "commit, then push to a side
+branch, then ship", with no check between the steps, and nothing in the
+methodology said how to pass a multi-line message to git from PowerShell
+5.1 or that `;` does not stop on a failure.
+
+**Rule.** A multi-line commit message on Windows goes through a file
+(`git commit -F msg.txt`), never an inline argument with quotes in it; a
+push runs only after its commit succeeded (`if ($?)`, never `;`); and
+before a branch is handed to the train its tip must be the new commit
+(`git rev-parse origin/<branch>` equals `git rev-parse HEAD`, and differs
+from `origin/main`) (mistake 128).
+
+Here: docs/building_an_app.md mistake 128
+BKM: FullStackBKM mistake 149 (55ed401)
+
+---
+
 ## PM-151 · 2026-12-20 · academia360 bot: the test gate ran no tests and exited 0
 
 **What happened.** The academia360 mail bot, building three event changes
