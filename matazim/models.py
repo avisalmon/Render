@@ -14,6 +14,7 @@ stay shared, and only our own flags are ours. See docs/matazim/spec.md §4.
 from django.contrib.auth.models import User
 from django.db import models
 from django.dispatch import receiver
+from django.utils import timezone
 
 from .storage import entrance_upload_path, private_storage, submission_upload_path
 
@@ -2029,3 +2030,49 @@ class MentorSession(models.Model):
 
     def __str__(self):
         return f"{self.group} · {self.on} · {self.topic}"
+
+
+# ---------------------------------------------------------------- SPR-M.99
+# What happened, when. Avi, 2026-12-20: "אני רוצה יכולת אנליטיקה מצוינת, לראות
+# כמה עשו איזה [הדרכה], מתי, לפי לוחות זמנים... טרנדים ומגמות".
+#
+# Most of the picture is already in rows that carry a time: a lesson completed
+# (babook's `UserVideoProgress.completed_at`), a project saved, a certificate,
+# an entrance attempt, a join. What nobody kept was the *opening* of a lesson:
+# babook's progress row holds only its latest `updated_at`, so "how many sat
+# down to learn this week" could be read from Render's request logs and from
+# nowhere else, and those are kept for seven days. This row keeps it. It is a
+# fact about a moment, written once and never edited, read only in aggregate
+# by the staff's מגמות page and its API, and it carries no content: no answer,
+# no file, no text.
+class ActivityEvent(models.Model):
+    LESSON_VIEW = "lesson_view"
+    TEST_LESSON_VIEW = "test_lesson_view"
+    PROJECT_SAVED = "project_saved"
+    TEST_SUBMITTED = "test_submitted"
+    COURSE_FINISHED = "course_finished"
+    KINDS = [
+        (LESSON_VIEW, "פתיחת שיעור"),
+        (TEST_LESSON_VIEW, "פתיחת שיעור במבחן הכניסה"),
+        (PROJECT_SAVED, "שמירת פרויקט"),
+        (TEST_SUBMITTED, "הגשת מבחן הכניסה"),
+        (COURSE_FINISHED, "סיום הדרכה"),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="matazim_activity")
+    kind = models.CharField(max_length=32, choices=KINDS)
+    course_slug = models.CharField(max_length=80, blank=True, default="")
+    lesson_order = models.PositiveIntegerField(null=True, blank=True)
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+        indexes = [
+            models.Index(fields=["user", "at"]),
+            models.Index(fields=["course_slug", "at"]),
+        ]
+        verbose_name = "פעולה"
+        verbose_name_plural = "פעולות"
+
+    def __str__(self):
+        return f"{self.user_id} · {self.kind} · {self.course_slug} · {self.at:%Y-%m-%d %H:%M}"

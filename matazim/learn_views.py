@@ -36,10 +36,11 @@ from django.views.decorators.http import require_POST
 from app.bunny import get_embed_url
 from app.models import Course, Enrollment, Video
 
+from . import analytics
 from .content import REQUIRED_COURSE_SLUGS
 from .handin import handin_state, needs_handin
 from .gate import entrance_gated
-from .models import Student
+from .models import ActivityEvent, Student
 from .progress import cohort_progress
 from .views import shell
 
@@ -139,6 +140,8 @@ def learn_lesson(request, slug, order):
     # guards against. You cannot watch a lesson without one, and babook's own
     # lesson view creates it with this same line in six places.
     Enrollment.objects.get_or_create(user=request.user, course=course)
+    # SPR-M.99 - the one moment babook keeps no row for: sitting down to a lesson.
+    analytics.record(request.user, ActivityEvent.LESSON_VIEW, slug, order)
 
     lessons = list(Video.objects.filter(course=course).order_by("lesson_order"))
     orders = [row.lesson_order for row in lessons]
@@ -294,6 +297,7 @@ def submit_project(request, slug, order):
     row.model_file = ""
     row.caption = (request.POST.get("caption", "") or "").strip()[:200]
     row.save()
+    analytics.record(request.user, ActivityEvent.PROJECT_SAVED, slug, order)
     return back("saved")
 
 
@@ -321,6 +325,7 @@ def finish_course(request, slug):
         return redirect(f"{url}?cert=handin")
 
     issue_certificate(request.user, course)
+    analytics.record(request.user, ActivityEvent.COURSE_FINISHED, slug)
     return redirect(f"{url}?cert=issued")
 
 

@@ -9,6 +9,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from . import (
+    analytics_views,
     api,
     site_updates,
     certificate_views,
@@ -88,6 +89,7 @@ urlpatterns = [
     path("staff/courses/", overview_views.staff_courses, name="staff_courses"),
     path("staff/people/", overview_views.staff_people, name="staff_people"),
     path("staff/schools/", overview_views.staff_schools, name="staff_schools"),
+    path("staff/trends/", analytics_views.staff_analytics, name="staff_analytics"),
     # SPR-M.57 — the two tutorials. Read-only, so they sit with the reports
     # rather than with the tools that change something.
     path("staff/guide/", guide_views.staff_guide, name="staff_guide"),

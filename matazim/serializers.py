@@ -49,6 +49,7 @@ from .models import (
     MentorGroup,
     MentorMembership,
     MentorMessage,
+    ActivityEvent,
     MentorSession,
     PracticumReport,
     LeaderCourse,
@@ -686,3 +687,13 @@ class MentorSessionSerializer(serializers.ModelSerializer):
         model = MentorSession
         fields = ["id", "group", "on", "topic", "present", "created_at"]
         read_only_fields = ["id", "group", "created_at"]
+
+
+class ActivityEventSerializer(serializers.ModelSerializer):
+    """SPR-M.99. A moment: who (by id), what, which הדרכה, when. Never written
+    through the API; the lesson views write it."""
+
+    class Meta:
+        model = ActivityEvent
+        fields = ["id", "user", "kind", "course_slug", "lesson_order", "at"]
+        read_only_fields = fields

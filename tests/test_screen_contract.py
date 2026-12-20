@@ -602,6 +602,9 @@ SCREENS = [
     # the state a new programme actually starts in.
     ("pm/people", "/matazim/staff/people/", "pm@example.com", dict(students="mixed")),
     ("pm/people-empty", "/matazim/staff/people/", "pm@example.com", dict(students="none")),
+    # SPR-M.99 — מגמות: the charts with data, and the page with nothing to draw.
+    ("pm/trends", "/matazim/staff/trends/", "pm@example.com", dict(students="mixed")),
+    ("pm/trends-empty", "/matazim/staff/trends/", "pm@example.com", dict(students="none")),
     ("pm/all-courses", "/matazim/staff/courses/", "pm@example.com", dict(students="mixed")),
     ("pm/all-courses-empty", "/matazim/staff/courses/", "pm@example.com",
      dict(students="none")),
