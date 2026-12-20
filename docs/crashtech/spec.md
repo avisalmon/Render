@@ -577,12 +577,15 @@ shortlist. Seventy submissions get a rubber stamp; fifteen finalists get
 real attention. A shortlisted team is told, because it is good news during
 a quiet wait.
 
-Rule 8.2.1 *(2027)*: in a placement-mode challenge the judges **place**
-the shortlist instead of grading it: 1, 2, 3 and so on, one entry per
-place, recorded with the judge who set it. Placing, like grading, happens
-only while the event is `closed`, and publishing waits until every place
-that pays a bonus is filled or the shortlist is shorter than the bonus
-list.
+Rule 8.2.1 *(2027, decided 2026-12-20)*: a **creativity** challenge can
+pay by **places** instead of in proportion to its grade; only creativity
+challenges, never completion or measured ones. Each judge grades every
+shortlisted entry, and the highest average grade takes 1st place. As a
+fallback a judge may set the whole order by hand (the panel conferred, or a
+tie), recorded with who set it. A tie on a paying place is never broken by
+the code: it waits for a judge. Grading and placing happen only while the
+event is `closed`, and publishing waits until every paying place is
+settled.
 
 Rule 8.3: measured top scores get a **spot check, not an audit**: the
 reported number and the artifacts side by side, with three outcomes,
@@ -859,7 +862,9 @@ place where 2026 worked differently from what the spec decided.
   bonus"; the challenge sheet itself paid flat points. Pay a bonus to the
   first N teams to finish a completion challenge, or not?
 - **Q3. Capacity.** *Answered 2026-12-20:* yes (Rule 15.1.2).
-- **Q4. Who places.** In placement mode, does one judge set the order (any
+- **Q4. Who places.** *Answered 2026-12-20:* the average of the judges'
+  grades sets the order, and a judge may set it by hand as a fallback
+  (Rule 8.2.1). In placement mode, does one judge set the order (any
   judge, recorded), or does each judge rank and the system combine them?
 - **Q5. Dates, new devices, size.** Dates answered: 8-9 April 2027.
   Devices and number of participants still open.

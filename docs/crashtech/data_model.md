@@ -940,12 +940,32 @@ ESP32 bridge, PC game), then the judges ranked the games: 250 / 200 / 150 /
 | Field | Type | Notes |
 | --- | --- | --- |
 | `Challenge.judging` | choice, default `grade` | `grade` (today) / `placement` |
-| `Submission.placement` | PositiveSmallInt, null | 1, 2, 3... |
+| `Submission.placement` | PositiveSmallInt, null | 1, 2, 3... **set by hand only**, the fallback below |
 | `Submission.placed_by` | FK User, null | the judge who set it |
 | `Submission.placed_at` | DateTime, null | |
 
 Constraint: unique on (`challenge`, `placement`) where `placement` is not
 null. Two entries cannot share a place.
+
+**How the order is decided** (Avi, 2026-12-20: "C with A as fallback").
+Placement mode exists **only for creativity challenges**; completion and
+measured challenges are decided on the bench and by the number, never by
+judges' opinion.
+
+1. **By grades (normal).** Every judge grades every shortlisted entry with
+   the existing `JudgeGrade` (out of `max_grade`, on `criteria`). The order
+   is the average grade, highest first, and nothing is stored: the places
+   are worked out like the standings.
+2. **By hand (fallback).** A judge sets the whole order with `placement`,
+   for example when the panel prefers to confer, or to break a tie. Once
+   any entry of the challenge has a `placement`, the hand order is the
+   order, it must cover every paying place, and the screen says who set it.
+   Clearing it returns to the grades.
+
+A tie in average grade on a paying place is not broken by the code:
+publishing waits, and the screen names the tied entries and asks a judge to
+set the order by hand. A judge who has not graded every shortlisted entry
+is named on the screen as missing, never averaged in as a zero.
 
 How a creativity challenge pays in `placement` mode:
 
@@ -959,12 +979,14 @@ This is a deliberate change to one sentence of section 6: "tentative
 points are always 0 for creativity challenges" now holds for `grade` mode
 only. In `placement` mode the base is a "does it work" claim, which can be
 reported and spot-checked like any completion, and only the bonus waits for
-a human. `JudgeGrade` is not used in `placement` mode, and `max_grade` and
-`criteria` keep their meaning (`criteria` is what the judges place by).
+a human. `JudgeGrade`, `max_grade` and `criteria` keep their meaning; in
+`placement` mode the grades decide the places instead of being paid in
+proportion.
 
-Placing happens on the existing shortlist screen, while the event is
-`closed` (Rule 8.1). Publishing (§7, "Publishing is gated") also waits
-until every paying place is filled, or the shortlist is shorter than
+Grading and placing happen on the existing shortlist screen, while the
+event is `closed` (Rule 8.1). Publishing (§7, "Publishing is gated") also
+waits until every paying place has an entry with no tie: every judge has
+graded, or the order was set by hand, or the shortlist is shorter than
 `rank_points`.
 
 ### 10.4 ChallengeFile: starter files, sealed until kickoff
@@ -1099,8 +1121,9 @@ Answers are about eligibility, not research: research questions stay in
 section 8, behind consent.
 
 **Q2, a speed bonus: no** (Avi, 2026-12-20). Completion challenges pay
-flat points. **Still open:** Q4 (whether each judge ranks separately, which would move
-`placement` into a `JudgePlacement` row shaped like `JudgeGrade`). Q1
+flat points. **Q4, answered** (Avi, 2026-12-20): grades decide the places,
+a judge may set the order by hand as a fallback (10.3). Each judge
+ranking separately (a `JudgePlacement` row) was rejected. Q1
 on request is dropped: staged opening replaces it.
 
 **Later, not in this model: automatic checking.** The meeting asked for a
