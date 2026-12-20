@@ -266,7 +266,7 @@ From spec chapter 7.
 
 | Model | What it is | Main fields |
 | --- | --- | --- |
-| **ForumEvent** | A meeting of the forum, a conference, a committee session or another event of the program, past or coming (built in K.1, `models_forum.py`) | program, title, kind: `forum` / `conference` / `committee` / `other`, starts on (date), starts time (optional), ends on (optional, for several days), place (text, optional), online link (optional), description (markdown), circle (public / institution / committee; default institution), published (a draft is the committee's) |
+| **ForumEvent** | A meeting of the forum, a conference, a committee session or another event of the program, past or coming (built in K.1, `models_forum.py`) | program, title, kind: `forum` / `online` (Q.9) / `conference` / `committee` / `other`, starts on (date), starts time (optional), ends on (optional, for several days), place (text, optional), online link (optional), description (markdown), circle (public / institution / committee; default institution), published (a draft is the committee's) |
 | **EventMaterial** | An output attached to an event: a recording, a presentation, a summary, a link (built in K.1) | event, kind: `recording` / `presentation` / `summary` / `link` / `other`, title, file (private storage, up to 100 MB) with original name and size, or url, note, order, circle (defaults to the event's; never seen wider than the event, enforced in the read rule), added by |
 
 **Who reads an event (K.1).** The models sit in the institution circle with two per-row rules: `PUBLIC_Q` (circle public and published, for a material also its event's) and `LEADER_Q`, new in `access.visible`: rows any program leader of any institution may read (circle public or institution, published). The committee and the admin read all, drafts included; they write (`WRITE_POLICY`).
@@ -300,6 +300,8 @@ From spec 7.2, rows 13 to 16. The lead's word stands for Avi's.
 | **FollowUpMember** | A member of the program's follow-up committee as the CHE published it, for the program page (`models_forum.py`). Public facts, not an account and not a role: who enters the committee's room is still `Role` | program, name, title (פרופ׳, ד״ר), affiliation (as published), is chair, order, source, source url, as of. The chair is listed first. Written by the admin only; the names live in production, never in the repo |
 
 **ForumEvent** gains `month_only` (a planned event whose day is not set: stored on the first of the month, shown as month and year, "coming" until the month ends).
+
+**ForumEvent.kind** gains `online` (Q.9, 2026-12-20: "מפגש מקוון", an online meeting of the program that is not one of the forum's own meetings).
 
 **ForumEvent** gains `date_unknown` (Q.5, 2026-12-13: a planned event with no date at all, shown as "not set yet", always among the coming events, after the dated ones; `starts_on` then only orders such events among themselves).
 

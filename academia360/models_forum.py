@@ -35,7 +35,11 @@ class ForumEvent(Row):
     LEADER_Q = Q(circle__in=OPEN_TO_LEADERS, published=True)
 
     FORUM, CONFERENCE, COMMITTEE_SESSION, OTHER = "forum", "conference", "committee", "other"
-    KINDS = [(FORUM, "מפגש פורום"), (CONFERENCE, "כנס"), (COMMITTEE_SESSION, "ישיבת ועדה"), (OTHER, "אירוע")]
+    # Q.9: an online meeting of the program that is not one of the forum's
+    # own meetings (the lead, 2026-12-20)
+    ONLINE = "online"
+    KINDS = [(FORUM, "מפגש פורום"), (ONLINE, "מפגש מקוון"), (CONFERENCE, "כנס"), (COMMITTEE_SESSION, "ישיבת ועדה"),
+             (OTHER, "אירוע")]
 
     program = models.ForeignKey(Program, null=True, blank=True, on_delete=models.SET_NULL, related_name="events")
     title = models.CharField(max_length=200)
@@ -139,3 +143,18 @@ class EventMaterial(Row):
 
     def __str__(self):
         return f"{self.event} · {self.title}"
+
+    @property
+    def shown_name(self):
+        """Q.9: the name the events list shows for this output (the lead
+        asked for the file's or link's name, not its kind): the title, the
+        file's own name, or for a bare link its site."""
+        if self.title and self.title != self.url:
+            return self.title
+        if self.original_name:
+            return self.original_name
+        if self.url:
+            from urllib.parse import urlsplit
+
+            return urlsplit(self.url).netloc.removeprefix("www.") or self.url
+        return self.get_kind_display()

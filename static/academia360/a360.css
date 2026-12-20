@@ -707,6 +707,8 @@ a.a360-state:hover { border-color: var(--a360-char); }
 .a360-event-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .a360-event-main b { font-size: 17px; }
 .a360-event-mats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.a360-event-mat { max-width: 100%; min-width: 0; font-weight: 500; }
+.a360-event-mat > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .a360-event-who { white-space: nowrap; }
 .a360-event-new { margin: 6px 0 18px; }
 .a360-event-form { margin-top: 12px; display: grid; gap: 12px; }
