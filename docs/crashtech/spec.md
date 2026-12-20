@@ -769,6 +769,33 @@ Avi, 2026-12-13:
 - **CrashTech VLSI 2026 becomes the museum's first exhibit**, recorded after
   the fact (15.4).
 
+The Technion's planning meeting, 2026-12-13 (summary by Tami Sasporta),
+approved for the model by Avi on 2026-12-20:
+
+- **8-9 April 2027**, a week earlier than planned. Two prep sessions as in
+  2026: installing and meeting the FPGA boards, then developing with AI
+  tools two days before the event (`ScheduleItem` rows).
+- **One hackathon, 8 or 9 challenges**, one or two of them joining
+  technology with art (music, visual art, writing, movement), with the
+  humanities department. FPGA with cameras, microphones and speakers.
+- Rule 15.1.1: **challenges open in stages** during the event, including an
+  advanced one in the evening. Each challenge has its own opening time; one
+  without a time opens at kickoff (data model §10.7).
+- Rule 15.1.2: **an event can have a number of places.** When full, the
+  page says so and new applications wait (data model §10.7).
+- Rule 15.1.3: **an event asks its own registration questions** (finished
+  Lab 1, semester, department), and the admin decides with the answers in
+  view. No eligibility rule is built into the code (data model §10.7).
+- **Questionnaires before and after** the event, for research (section 10,
+  C.7).
+- **Judging mixes automatic checks and human judges.** The automatic check
+  (a model reading the team's Verilog) is a later capability, specified
+  when it is built; until then a judge confirms correctness.
+- **Participants' demo videos on a main screen**, from the video links
+  they hand in.
+- Open on the Technion side: AI licences and budget (about $100 per pair
+  was raised), and hiring about three graduate students.
+
 ### 15.2 What the 2026 event was, read from its sources
 
 Sources: the public repo `github.com/avisalmon/TechCrash2026` (site, README,
@@ -824,17 +851,14 @@ highlights. Photos can be added by anyone who was there, like any museum.
 These came from reading the 2026 site against this spec. Each one is a
 place where 2026 worked differently from what the spec decided.
 
-- **Q1. How challenges open.** The 2026 site says teams "request challenges
-  one at a time from the pool". Rule 3.2 opens all of them at kickoff. Keep
-  all at once, or open per team on request? On request needs one more
-  model (data_model.md §10.6) and gives a real "time to solve" per team.
+- **Q1. How challenges open.** *Answered 2026-12-20:* in stages, at times
+  the organisers set (Rule 15.1.1), not per team on request.
 - **Q2. A speed bonus for completion challenges.** The 2026 site promised
   "completion: pass/fail + time" and "first team done gets the maximum time
   bonus"; the challenge sheet itself paid flat points. Pay a bonus to the
   first N teams to finish a completion challenge, or not?
-- **Q3. Capacity.** 2026 closed when "all spots filled". Should an event
-  carry a number of places, so the page says "full" by itself, or does the
-  admin's accept and decline stay the only control?
+- **Q3. Capacity.** *Answered 2026-12-20:* yes (Rule 15.1.2).
 - **Q4. Who places.** In placement mode, does one judge set the order (any
   judge, recorded), or does each judge rank and the system combine them?
-- **Q5. Dates, new devices, size.** Asked 2026-12-13.
+- **Q5. Dates, new devices, size.** Dates answered: 8-9 April 2027.
+  Devices and number of participants still open.
