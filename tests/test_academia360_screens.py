@@ -320,6 +320,18 @@ def build_world():
     EventMaterial.objects.create(event=past, title="המצגת של המפגש עם כותרת ארוכה מאוד כדי לבדוק שבירת שורות", kind="presentation",
                                  circle="public", url="https://example.org/deck")
     EventMaterial.objects.create(event=past, title="הסיכום", kind="summary", circle="public", url="https://example.org/sum")
+    # Q.11: the committee's own page, members with a bio, one closed meeting with its summary
+    from academia360.models import FollowUpMember
+    FollowUpMember.objects.create(program=program, title="פרופ׳", name="דנה כהן-אברהמי", is_chair=True, order=0,
+                                  affiliation="יו״ר הוועדה, פרופסורית לחינוך מדעי",
+                                  bio="חוקרת הוראת מדעים בהשכלה הגבוהה, לשעבר דיקנית ללימודי הסמכה.",
+                                  source="החלטת ות״ת על הרכב ועדת המעקב", source_url="https://example.org/decision",
+                                  as_of=date(2025, 7, 30))
+    FollowUpMember.objects.create(program=program, title="ד״ר", name="יוסי לוי", order=1, affiliation="חבר הוועדה",
+                                  bio="מהנדס ומנהל בתעשייה, מלווה תכניות התנסות מעשית לסטודנטים.")
+    FollowUpMember.objects.create(program=program, title="גב׳", name="רונית שמש", order=2, affiliation="נציגת הציבור")
+    meeting = ForumEvent.objects.create(title="ישיבת ועדת המעקב", kind="committee", starts_on=date(2026, 3, 1), circle="committee")
+    EventMaterial.objects.create(event=meeting, title="סיכום הישיבה", kind="summary", circle="committee", url="https://example.org/minutes")
     return {"technion": technion, "sub": sub.pk, "file": plan.pk, "thread": thread.pk, "sent": sent.pk, "event": past.pk}
 
 
@@ -328,6 +340,10 @@ SCREENS = [
     ("institution-in", "avi", "/academia360/institutions/technion/"), ("me", "avi", "/academia360/me/"),
     ("compare", None, "/academia360/compare/?a=technion&b=long&c=c1"), ("compare-empty", None, "/academia360/compare/"),
     ("program", None, "/academia360/program/"),
+    ("committee-page", None, "/academia360/follow-up-committee/"),
+    ("committee-page-member", "shira", "/academia360/follow-up-committee/"),
+    ("committee-page-admin", "avi", "/academia360/follow-up-committee/"),
+    ("committee-page-leader", "lead", "/academia360/follow-up-committee/"),
     ("events", None, "/academia360/events/"), ("events-admin", "avi", "/academia360/events/"),
     ("events-howto", None, "/academia360/events/how-to/"),
     ("event", None, "/academia360/events/{event}/"), ("event-admin", "avi", "/academia360/events/{event}/"),
@@ -435,7 +451,7 @@ def test_every_screen_holds_on_the_narrowest_phones_and_a_desktop(browser, live_
                     problems.append(f"{name}@{width}: landed on {page.url}")
                 else:
                     _check(page, name, width, problems)
-                    if width in (390, DESKTOP):
+                    if width in (320, 390, DESKTOP):
                         page.screenshot(path=str(SHOTS / f"{name}-{width}.png"), full_page=True)
                 page.close()
         finally:

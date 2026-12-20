@@ -1,0 +1,77 @@
+{% extends "academia360/base.html" %}
+{% block title %}ועדת המעקב · אקדמיה 360°{% endblock %}
+{% block content %}
+{# Q.11 (the program's lead, 2026-12-20): the members and a short bio for everyone; the committee's materials for its members only #}
+<section class="a360-band">
+  <div class="a360-wrap a360-narrow">
+    <h1 class="a360-h1 a360-h1-page">ועדת המעקב</h1>
+    <p class="a360-lede">ות״ת מינתה ועדת מעקב ללוות את תכנית אקדמיה 360: הוועדה בוחנת את תכניות המוסדות, משיבה להן במכתבי תגובה ומלווה את הביצוע ואת הדיווח.</p>
+
+    <h2 class="a360-h2" id="members" style="margin-top:24px">חברי הוועדה</h2>
+    {% if members %}
+    <ul class="a360-members">
+      {% for m in members %}
+      <li class="a360-member" id="member-{{ m.pk }}">
+        <b dir="auto">{% if m.title %}{{ m.title }} {% endif %}{{ m.name }}</b>{% if m.is_chair %} <span class="a360-tag a360-tag-teal">יו״ר הוועדה</span>{% endif %}
+        {% if m.affiliation %}<span class="a360-mute a360-small" dir="auto">{{ m.affiliation }}</span>{% endif %}
+        {% if m.bio %}<p class="a360-member-bio" dir="auto">{{ m.bio|linebreaksbr }}</p>{% endif %}
+        {% if may_edit_members %}
+        <details class="a360-fold a360-member-edit"><summary>עריכה <span class="a360-mute a360-small">· למנהלי האתר</span></summary>
+          <form method="post" action="{% url 'academia360:follow_up_save' m.pk %}" class="a360-form">
+            {% csrf_token %}
+            {% include "academia360/_member_fields.html" with m=m %}
+            <button type="submit" class="a360-pill a360-pill-dark">שמירה</button>
+          </form>
+          <form method="post" action="{% url 'academia360:follow_up_delete' m.pk %}" class="a360-member-del">{% csrf_token %}<button type="submit" class="a360-link-sm" aria-label="הסרת {{ m.name }} מהרשימה">הסרה מהרשימה</button></form>
+        </details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if members_source %}<p class="a360-src">מקור: <a href="{{ members_source.source_url }}" rel="noopener">{{ members_source.source|default:"החלטת ות״ת על הרכב ועדת המעקב, אתר המועצה להשכלה גבוהה" }}</a>{% if members_source.as_of %} · {{ members_source.as_of|date:"d.m.Y" }}{% endif %}</p>{% endif %}
+    {% else %}
+    <p class="a360-mute">הרכב הוועדה טרם הוזן.</p>
+    {% endif %}
+
+    {% if may_edit_members %}
+    <details class="a360-fold a360-member-new"{% if not members %} open{% endif %}><summary>הוספת חבר/ת ועדה <span class="a360-mute a360-small">· למנהלי האתר</span></summary>
+      <form method="post" action="{% url 'academia360:follow_up_add' %}" class="a360-form">
+        {% csrf_token %}
+        {% include "academia360/_member_fields.html" with m=None src=members_source %}
+        <button type="submit" class="a360-pill a360-pill-dark">הוספה לרשימה</button>
+      </form>
+    </details>
+    {% endif %}
+
+    <h2 class="a360-h2" id="materials" style="margin-top:28px">חומרי הוועדה</h2>
+    {% if committee %}
+    <p class="a360-small a360-mute">החלק הזה פתוח לחברי הוועדה ולמנהלי האתר בלבד.</p>
+    <div class="a360-card a360-pad a360-committee-materials">
+      <div class="a360-rows">
+        <div class="a360-row"><span>הגשות המוסדות</span><span class="a360-b">{{ materials.proposals }}</span></div>
+        <div class="a360-row"><span>מכתבי מענה להגשות</span><span class="a360-b"><span dir="rtl">{{ materials.proposal_letters }}{% if materials.proposal_letters %} <span class="a360-mute a360-small">· נשלחו: {{ materials.proposal_letters_sent }}</span>{% endif %}</span></span></div>
+        <div class="a360-row"><span>הדוח הראשון (דוחות ביצוע)</span><span class="a360-b">{{ materials.reports }}</span></div>
+        <div class="a360-row"><span>מכתבי מענה לדוח הראשון</span><span class="a360-b"><span dir="rtl">{{ materials.report_letters }}{% if materials.report_letters %} <span class="a360-mute a360-small">· נשלחו: {{ materials.report_letters_sent }}</span>{% endif %}</span></span></div>
+      </div>
+      <p class="a360-src">מקור: מערכת האתר, נכון להיום. <a href="{% url 'academia360:committee' %}">לחדר הוועדה</a>, שם כל מוסד, ההגשה שלו ומכתב המענה.</p>
+    </div>
+    <h3 class="a360-h3" style="margin-top:18px">סיכומי ישיבות הוועדה</h3>
+    {% if materials.meetings %}
+    <ul class="a360-meetings">
+      {% for ev in materials.meetings %}
+      <li><a href="{% url 'academia360:event' ev.pk %}" dir="auto">{{ ev.title }}</a> <span class="a360-mute a360-small">· {% if ev.date_unknown %}המועד טרם נקבע{% elif ev.month_only %}{{ ev.starts_on|date:"m.Y" }}{% else %}{{ ev.starts_on|date:"d.m.Y" }}{% endif %} · {% with n=ev.materials.all|length %}{% if n %}{{ n }} תוצרים{% else %}אין עדיין סיכום{% endif %}{% endwith %}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="a360-mute">טרם נוספו ישיבות ועדה ללוח האירועים.</p>
+    {% endif %}
+    <p class="a360-small a360-mute">סיכום ישיבה מוסיפים בדף הישיבה בלוח האירועים ("להוסיף תוצר"). בישיבת ועדה התוצר נפתח כברירת מחדל לחברי הוועדה בלבד.</p>
+    {% else %}
+    <div class="a360-card a360-pad a360-committee-closed">
+      <p>ההגשות של המוסדות, מכתבי המענה להגשות, הדוח הראשון, מכתבי המענה לדוח הראשון וסיכומי ישיבות הוועדה פתוחים לחברי ועדת המעקב בלבד.</p>
+      {% if not user.is_authenticated %}<p class="a360-small"><a href="{% url 'academia360:login' %}?next={{ request.get_full_path|urlencode }}">כניסה לחברי הוועדה</a></p>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

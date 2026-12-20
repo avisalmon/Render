@@ -100,6 +100,8 @@ class FollowUpMember(Row):
     title = models.CharField(max_length=40, blank=True, help_text="פרופ׳, ד״ר, מר, גב׳")
     affiliation = models.CharField(max_length=300, blank=True, help_text="As published, e.g. the role and institution")
     is_chair = models.BooleanField(default=False)
+    # Q.11 (the lead, 2026-12-20): a short bio, public, on the committee page
+    bio = models.TextField(max_length=600, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
     source = models.CharField(max_length=200, blank=True)
     source_url = models.URLField(max_length=500, blank=True)

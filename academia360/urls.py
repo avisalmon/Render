@@ -58,7 +58,10 @@ urlpatterns = [
     path("no-access/", views.no_access_page, name="no_access"),
     path("program/", views.program_page, name="program"),
     path("program/committee/add/", follow_up.add, name="follow_up_add"),
+    path("program/committee/<int:pk>/save/", follow_up.save, name="follow_up_save"),
     path("program/committee/<int:pk>/delete/", follow_up.delete, name="follow_up_delete"),
+    # Q.11: the committee's tab, open to everyone (the room itself stays at committee/)
+    path("follow-up-committee/", follow_up.page, name="committee_page"),
     path("institutions/", views.institutions, name="institutions"),
     path("events/", events.events_page, name="events"),
     path("events/new/", events.save_event, name="event_new"),

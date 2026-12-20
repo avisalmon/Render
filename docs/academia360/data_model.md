@@ -305,6 +305,8 @@ From spec 7.2, rows 13 to 16. The lead's word stands for Avi's.
 
 **ForumEvent.kind** gains `milestone` (Q.10, 2026-12-20: "אבן דרך", a milestone of the program).
 
+**FollowUpMember** gains `bio` (Q.11, 2026-12-20: a short public bio, up to 600 characters, shown as plain text on the committee's page, `/follow-up-committee/`, where the roster now lives). Written by the admin only.
+
 **ForumEvent** gains `date_unknown` (Q.5, 2026-12-13: a planned event with no date at all, shown as "not set yet", always among the coming events, after the dated ones; `starts_on` then only orders such events among themselves).
 
 **The research circle.** Researcher, ResearcherMetric, ResearcherLink, Publication, Grant, ResearchCenter and Distinction move from the public circle to a new `research` circle that only the admin reads (`access.visible`, `access.sees_research`). No column changes and nothing is deleted; putting research back in public is one word per model.

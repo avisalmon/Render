@@ -44,7 +44,7 @@
         <label class="a360-field"><span>קובץ (עד {{ max_mb }} MB)</span><input type="file" name="file"></label>
         <label class="a360-field"><span>או קישור (YouTube, Drive, אתר)</span><input type="url" name="url" dir="ltr" placeholder="https://"></label>
         <label class="a360-field"><span>הערה (לא חובה)</span><input type="text" name="note" dir="auto" maxlength="400"></label>
-        <label class="a360-field"><span>מי רואה את התוצר (לא יותר ממי שרואה את האירוע)</span><select name="circle">{% for v, l in circles %}<option value="{{ v }}"{% if event.circle == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="a360-field"><span>מי רואה את התוצר (לא יותר ממי שרואה את האירוע)</span><select name="circle">{% for v, l in circles %}<option value="{{ v }}"{% if event.kind == 'committee' %}{% if v == 'committee' %} selected{% endif %}{% elif event.circle == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>{% if event.kind == 'committee' %}<p class="a360-src">בישיבת ועדה, תוצר חדש (למשל סיכום הישיבה) נפתח כברירת מחדל לחברי הוועדה בלבד.</p>{% endif %}
         <button type="submit" class="a360-pill a360-pill-dark">להוסיף</button>
       </form>
     </details>

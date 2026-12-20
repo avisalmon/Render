@@ -14,6 +14,12 @@ def a360_is_admin(user):
 
 
 @register.simple_tag
+def a360_sees_research(user):
+    """The researchers tab: the site's owner alone (Q.11)."""
+    return access.sees_research(user)
+
+
+@register.simple_tag
 def a360_is_committee(user):
     """The committee's room in the bar: members and the admin (the higher
     role wins)."""

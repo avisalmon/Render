@@ -102,16 +102,23 @@ def test_each_filter_narrows(client, world):
 
 
 def test_the_tab_shows_for_a_member_and_not_for_a_leader_and_the_overview_links_in(client, world):
+    # Q.11 (the program's lead, 2026-12-20): the committee's tab is open to
+    # everyone and leads to its public page; the room stays the members'
     sign_in(client, world["noa"])
     html = client.get("/academia360/").content.decode()
-    assert 'class="a360-nav-committee"' in html and ">הוועדה<" in html
+    assert 'class="a360-nav-the-committee"' in html and ">הוועדה<" in html
     assert 'class="a360-nav-room"' not in html
+    page = client.get("/academia360/follow-up-committee/").content.decode()
+    assert 'href="/academia360/committee/"' in page, "a member reaches the room from the committee's page"
     sign_in(client, world["lead"])
     html = client.get("/academia360/").content.decode()
-    assert "a360-nav-committee" not in html and ">הוועדה<" not in html
+    assert 'class="a360-nav-the-committee"' in html
+    page = client.get("/academia360/follow-up-committee/").content.decode()
+    assert 'href="/academia360/committee/"' not in page, "a leader gets no way into the room"
+    assert client.get("/academia360/committee/").status_code == 403
     sign_in(client, world["avi"])
     html = client.get("/academia360/").content.decode()
-    assert 'class="a360-nav-room"' in html and "a360-nav-committee" not in html  # the admin keeps one tab
+    assert 'class="a360-nav-room"' in html and 'class="a360-nav-the-committee"' in html
     overview = client.get("/academia360/manage/").content.decode()
     assert 'href="/academia360/committee/"' in overview
     me = client.get("/academia360/me/").content.decode()
