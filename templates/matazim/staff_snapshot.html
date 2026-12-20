@@ -1,0 +1,79 @@
+{% extends "matazim/base.html" %}
+
+{% comment %}
+  REQ-M.240, SPR-M.100 — תמונת מצב. Lital, 2026-12-20: "כמה תלמידים רשומים לנו,
+  כמה סיימו כבר 2 [הדרכות], כמה סיימו [הדרכה] 1, חלוקה לפי בתי ספר."
+  Numbers from `snapshot.snapshot`, all counts, all time; nothing names a child.
+{% endcomment %}
+
+{% block title %}תמונת מצב · מטצים{% endblock %}
+
+{% block content %}
+<div class="mz-container mz-page mz-trends">
+  <div class="mz-page-head">
+    <h1>תמונת מצב</h1>
+    <p>כל התלמידים בטווח הקריאה שלכם, נכון לרגע זה: כמה רשומים, וכמה כבר סיימו הדרכה אחת או שתיים. כל המספרים הם ספירות; אף שם לא מופיע כאן.</p>
+  </div>
+
+  <ul class="mz-kpis" aria-label="המספרים של היום">
+    <li class="mz-kpi" id="mzSnapTotal">
+      <span class="mz-kpi-label">תלמידים רשומים</span>
+      <span class="mz-kpi-value">{{ data.total }}</span>
+    </li>
+    {% for b in data.bands %}
+      <li class="mz-kpi" id="mzSnap-{{ b.key }}">
+        <span class="mz-kpi-label">{{ b.label }}</span>
+        <span class="mz-kpi-value">{{ b.value }}</span>
+        <span class="mz-kpi-hint">{{ b.pct }}% מהרשומים</span>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if data.total %}
+    <section class="mz-panel">
+      <h2>בתי הספר</h2>
+      <p>לכל בית ספר: כמה תלמידים רשומים, וכמה מהם סיימו שתי הדרכות או יותר, הדרכה אחת, או עוד לא סיימו. הדרכה נספרת כשהתלמיד לחץ על סיום וקיבל תעודה.</p>
+      <div class="mz-sheet-wrap">
+        <table class="mz-sheet mz-sheet-tight" id="mzSnapSchools">
+          <thead>
+            <tr>
+              <th scope="col">בית ספר</th>
+              <th scope="col">רשומים</th>
+              <th scope="col">סיימו 2 ומעלה</th>
+              <th scope="col">סיימו 1</th>
+              <th scope="col">עוד לא</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in data.schools %}
+              <tr>
+                <th scope="row">{{ r.school }}</th>
+                <td>{{ r.total }}</td>
+                <td>{{ r.two }}</td>
+                <td>{{ r.one }}</td>
+                <td>{{ r.none }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">סך הכול</th>
+              <td>{{ data.total }}</td>
+              {% for b in data.bands %}<td>{{ b.value }}</td>{% endfor %}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  {% else %}
+    <section class="mz-panel">
+      <p class="mz-empty">עוד אין תלמידים בטווח הקריאה שלכם.</p>
+    </section>
+  {% endif %}
+
+  <div class="mz-page-actions">
+    <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_analytics' %}">מגמות</a>
+    <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_home' %}">חזרה לניהול</a>
+  </div>
+</div>
+{% endblock %}
