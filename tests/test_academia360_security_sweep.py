@@ -78,3 +78,37 @@ def test_a_hidden_comment_is_not_served_to_the_public(client, world):
     assert "moderated-away-text" in client.get("/academia360/api/publiccomments/").content.decode()
     client.force_login(world["avi"])
     assert "moderated-away-text" in client.get("/academia360/api/publiccomments/").content.decode()
+
+
+def test_the_author_cannot_unhide_a_comment_the_admin_hid(client, world):
+    """Security sweep, 2026-12-20: hiding a comment is the admin's moderation;
+    its author may still edit the text, never the flag."""
+    row = PublicComment.objects.create(author=world["stranger"], institution=world["technion"],
+                                       body="moderated-away-text", hidden=True)
+    client.force_login(world["stranger"])
+    r = client.patch(f"/academia360/api/publiccomments/{row.pk}/", {"hidden": False},
+                     content_type="application/json")
+    assert r.status_code == 403
+    row.refresh_from_db()
+    assert row.hidden
+    client.logout()
+    assert "moderated-away-text" not in client.get("/academia360/api/publiccomments/").content.decode()
+
+
+def test_a_new_comment_cannot_be_born_hidden_by_its_author_either_way(client, world):
+    client.force_login(world["stranger"])
+    r = client.post("/academia360/api/publiccomments/", {"author": world["stranger"].pk,
+                    "institution": world["technion"].pk, "body": "hi", "hidden": True},
+                    content_type="application/json")
+    assert r.status_code == 403
+    assert not PublicComment.objects.exists()
+
+
+def test_the_admin_still_hides_and_unhides_through_the_api(client, world):
+    row = PublicComment.objects.create(author=world["stranger"], institution=world["technion"], body="x")
+    client.force_login(world["avi"])
+    r = client.patch(f"/academia360/api/publiccomments/{row.pk}/", {"hidden": True},
+                     content_type="application/json")
+    assert r.status_code == 200
+    row.refresh_from_db()
+    assert row.hidden

@@ -164,7 +164,7 @@ class CircleViewSet(viewsets.ModelViewSet):
             touched = access.chair_only_fields_touched(self.request.user, type(instance),
                                                        _defaults_snapshot(type(instance)), _snapshot(instance))
             if touched:
-                raise PermissionDenied(f"only a chair sets {sorted(touched)}")
+                raise PermissionDenied(f"not yours to set: {sorted(touched)}")
             log_change(self.request, instance)
         if isinstance(instance, RoleRequest):
             people.announce_request(instance)  # a request through the API reaches the admin like any other
@@ -187,7 +187,7 @@ class CircleViewSet(viewsets.ModelViewSet):
             after = _snapshot(instance)
             touched = access.chair_only_fields_touched(self.request.user, type(instance), before, after)
             if touched:
-                raise PermissionDenied(f"only a chair changes {sorted(touched)}")
+                raise PermissionDenied(f"not yours to change: {sorted(touched)}")
             if not access.may_write(self.request.user, type(instance), instance):
                 raise PermissionDenied  # moved into a package that is not theirs
             log_change(self.request, instance, before=before)

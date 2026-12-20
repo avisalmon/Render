@@ -259,11 +259,22 @@ def may_write(user, model, obj=None):
     return False
 
 
+# Fields only the admin may change, on models others may write: moderation.
+# Security sweep, 2026-12-20: a comment's author could un-hide, through the
+# API, a comment the admin had hidden.
+ADMIN_ONLY_FIELDS = {
+    "PublicComment": {"hidden"},
+}
+
+
 def chair_only_fields_touched(user, model, before, after):
-    """The names of chair-only fields a non-chair is trying to change."""
-    if is_chair(user):
-        return set()
-    guarded = CHAIR_ONLY_FIELDS.get(model.__name__, set())
+    """The names of chair-only (or admin-only) fields this person is trying
+    to change and may not."""
+    guarded = set()
+    if not is_admin(user):
+        guarded |= ADMIN_ONLY_FIELDS.get(model.__name__, set())
+    if not is_chair(user):
+        guarded |= CHAIR_ONLY_FIELDS.get(model.__name__, set())
     return {f for f in guarded if before.get(f) != after.get(f)}
 
 

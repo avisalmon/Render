@@ -1208,7 +1208,8 @@ with insight. Keep the list and run it at every launch:
 - `fields = "__all__"` and generic serializers: is any field a credential
   (a token, a code, a key)? It is write-only, for every role (mistake 125).
 - A `hidden`, `published` or `active` flag: is the hidden row filtered out
-  of the public API too, not only out of the page?
+  of the public API too, not only out of the page? And can the row's owner
+  write the flag back through the API (mistake 126)?
 - `serve(`, `MEDIA_URL`: what lives under the public folder, and is any of
   it private? Private files get their own folder and a checking view.
 - Every paid call site (`OpenAI(`, `responses.create`, `transcriptions`):
@@ -2186,4 +2187,18 @@ role that sees the row and asserts the token is absent. A flag that hides a
 row (`hidden`, unpublished) filters the public API as well as the page.
 Every upload is capped by size, with a test that a bigger file is refused
 and nothing is stored.
+
+### 126. Owning a row is not owning every field: moderation flags are the moderator's
+
+Academia360's API lets a person edit their own comment, and checked only
+that the row was theirs. The `hidden` flag the admin sets to moderate a
+comment is a field of that same row, so the author could PATCH it back to
+false, or post a comment already hidden from the moderation queue
+(PM-150). The day before, the sweep had filtered hidden rows out of the
+public read and stopped there. *Rule:* on every model its owner may write,
+list the fields someone else decides (moderation, approval, status,
+verified, a decision's outcome) and guard them by role on create and on
+update, not only by row; a test writes each guarded field as the owner and
+expects a refusal with the row unchanged. When a fix closes the read side
+of a flag, check the write side in the same change.
 
