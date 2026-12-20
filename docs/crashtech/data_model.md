@@ -875,7 +875,7 @@ their meaning without a data migration.
 | 10.4 | `ChallengeFile` | new model | starter files, sealed until kickoff |
 | 10.5 | `Hackathon.recorded` | new field | the 2026 event in the museum |
 | 10.6 | Storage | settings, not schema | Core Rule 7: the shared bucket |
-| 10.7 | Only if Avi chooses | optional | spec 15.5 Q1 to Q4 |
+| 10.7 | `Challenge.opens_at`, `Hackathon.capacity`, `RegistrationQuestion`, `RegistrationAnswer` | new fields, new models | the planning meeting: staged challenges, a number of places, eligibility questions |
 | 10.8 | `EventSeries`, `Hackathon.series`, `Hackathon.copied_from`, `Challenge.copied_from` | new model, new fields | repeat events: a series, and a new event started from a previous one |
 
 ```mermaid
@@ -883,6 +883,9 @@ erDiagram
     EventSeries ||--o{ Hackathon : "editions"
     Hackathon |o--o{ Hackathon : "copied_from"
     Hackathon ||--o{ Challenge : "has"
+    Hackathon ||--o{ RegistrationQuestion : "asks"
+    RegistrationQuestion ||--o{ RegistrationAnswer : "answered in"
+    Registration ||--o{ RegistrationAnswer : "gives"
     Challenge |o--o{ Challenge : "copied_from"
     Challenge ||--o{ ChallengeFile : "seals (until kickoff)"
     Challenge ||--o{ Submission : "receives"
@@ -937,12 +940,32 @@ ESP32 bridge, PC game), then the judges ranked the games: 250 / 200 / 150 /
 | Field | Type | Notes |
 | --- | --- | --- |
 | `Challenge.judging` | choice, default `grade` | `grade` (today) / `placement` |
-| `Submission.placement` | PositiveSmallInt, null | 1, 2, 3... |
+| `Submission.placement` | PositiveSmallInt, null | 1, 2, 3... **set by hand only**, the fallback below |
 | `Submission.placed_by` | FK User, null | the judge who set it |
 | `Submission.placed_at` | DateTime, null | |
 
 Constraint: unique on (`challenge`, `placement`) where `placement` is not
 null. Two entries cannot share a place.
+
+**How the order is decided** (Avi, 2026-12-20: "C with A as fallback").
+Placement mode exists **only for creativity challenges**; completion and
+measured challenges are decided on the bench and by the number, never by
+judges' opinion.
+
+1. **By grades (normal).** Every judge grades every shortlisted entry with
+   the existing `JudgeGrade` (out of `max_grade`, on `criteria`). The order
+   is the average grade, highest first, and nothing is stored: the places
+   are worked out like the standings.
+2. **By hand (fallback).** A judge sets the whole order with `placement`,
+   for example when the panel prefers to confer, or to break a tie. Once
+   any entry of the challenge has a `placement`, the hand order is the
+   order, it must cover every paying place, and the screen says who set it.
+   Clearing it returns to the grades.
+
+A tie in average grade on a paying place is not broken by the code:
+publishing waits, and the screen names the tied entries and asks a judge to
+set the order by hand. A judge who has not graded every shortlisted entry
+is named on the screen as missing, never averaged in as a zero.
 
 How a creativity challenge pays in `placement` mode:
 
@@ -956,12 +979,14 @@ This is a deliberate change to one sentence of section 6: "tentative
 points are always 0 for creativity challenges" now holds for `grade` mode
 only. In `placement` mode the base is a "does it work" claim, which can be
 reported and spot-checked like any completion, and only the bonus waits for
-a human. `JudgeGrade` is not used in `placement` mode, and `max_grade` and
-`criteria` keep their meaning (`criteria` is what the judges place by).
+a human. `JudgeGrade`, `max_grade` and `criteria` keep their meaning; in
+`placement` mode the grades decide the places instead of being paid in
+proportion.
 
-Placing happens on the existing shortlist screen, while the event is
-`closed` (Rule 8.1). Publishing (§7, "Publishing is gated") also waits
-until every paying place is filled, or the shortlist is shorter than
+Grading and placing happen on the existing shortlist screen, while the
+event is `closed` (Rule 8.1). Publishing (§7, "Publishing is gated") also
+waits until every paying place has an entry with no tie: every judge has
+graded, or the order was set by hand, or the shortlist is shorter than
 `rank_points`.
 
 ### 10.4 ChallengeFile: starter files, sealed until kickoff
@@ -1036,36 +1061,77 @@ buckets of their own). Setting it up is a step of F-C.9.3, done the way
 Books did its own (mistake 110). Until then, dev uses the local folder and
 production logs a warning, never a silent fallback.
 
-### 10.7 Only if Avi chooses (spec 15.5)
+### 10.7 From the planning meeting (Technion, 2026-12-13; Avi, 2026-12-20)
 
-Each of these is written so the answer can be "no" with nothing left over.
+The Technion's planning meeting for 2027 decided three things the model
+cannot hold yet. Avi approved adding all three. Each is general, for any
+future event, and each defaults to today's behaviour.
 
-**Q1, challenges open per team on request.** One model:
+**Challenges open in stages.** The meeting: challenges are revealed
+gradually during the event, including an advanced one in the evening to
+keep people going through the night. This replaces Q1: it is not teams
+asking for challenges, it is the organisers opening each at its own time.
 
-| ChallengeOpening | Type | Notes |
+| Field | Type | Notes |
 | --- | --- | --- |
-| `challenge` | FK | CASCADE |
-| `team` | FK Team | CASCADE |
-| `opened_by` | FK User, null | which member asked |
-| `opened_at` | DateTime | starts that team's clock on that challenge |
+| `Challenge.opens_at` | DateTime, null | When this challenge opens. **Null means at kickoff**, today's behaviour |
 
-Unique on (`challenge`, `team`). Plus `Hackathon.release` choice, `all`
-(today) / `on_request`. Gives every submission a real "time to solve",
-which a speed bonus (Q2) and the research (Rule 10.5) would both use.
+Before `opens_at` a challenge is sealed exactly as before kickoff (Rule
+7.8): participants do not see it, its starter files (10.4) stay closed, and
+it takes no submissions. Staff see it, marked with its opening time. The
+standings add its column when it opens, and the big screen announces it.
+A new edition (10.8) moves `opens_at` with the other dates.
 
-**Q2, a speed bonus on completion challenges.** `Challenge.speed_points`,
-a list like `[30, 20, 10]`, paid to the first teams to submit a completed
-entry, by submission time (from `ChallengeOpening.opened_at` when Q1 is
-yes). Empty means none, today's behaviour.
+**A number of places.** The meeting expects high demand.
 
-**Q3, capacity.** `Hackathon.capacity`, int, null. When the number of
-accepted registrations reaches it, the page says the event is full and new
-applications join a waiting list. Null means no limit, today's behaviour.
+| Field | Type | Notes |
+| --- | --- | --- |
+| `Hackathon.capacity` | PositiveInt, null | Places for participants. **Null means no limit**, today's behaviour |
 
-**Q4, how judges place.** Answered by 10.3 as "one judge sets the order,
-recorded". If each judge should rank separately, `placement` moves off
-`Submission` into a `JudgePlacement` row (judge, submission, place),
-shaped like `JudgeGrade`, and the final order is the average place.
+When accepted registrations reach `capacity`, the event page says the event
+is full, an admin cannot accept more, and new applications stay `applied`:
+that is the waiting list, no new status needed. Freeing a place (a
+withdrawal) lets the admin accept the next.
+
+**Questions at registration.** The meeting: priority to students who
+finished Lab 1, then to later semesters; the computer engineering rule is
+being checked. Each event writes its own questions, so no event's rules are
+built into the code. Two models:
+
+| RegistrationQuestion | Type | Notes |
+| --- | --- | --- |
+| `hackathon` | FK | CASCADE |
+| `text` | Char | "Have you finished Lab 1?" |
+| `kind` | choice | `yes_no` / `choice` / `number` / `text` |
+| `options` | JSON list, blank | the choices, for `choice` (departments) |
+| `required` | bool | default true |
+| `order` | small int | ordering `[order, id]` (mistake 86) |
+
+| RegistrationAnswer | Type | Notes |
+| --- | --- | --- |
+| `registration` | FK | CASCADE |
+| `question` | FK RegistrationQuestion | CASCADE |
+| `value` | Char | the answer as given |
+
+Unique on (`registration`, `question`). The admin's registrations screen
+shows the answers as columns and can sort and filter by them, which is how
+"Lab 1 first, then later semesters" is applied: by the admin, visibly, not
+by a hidden rule. An event with no questions registers exactly as today.
+Answers are about eligibility, not research: research questions stay in
+section 8, behind consent.
+
+**Q2, a speed bonus: no** (Avi, 2026-12-20). Completion challenges pay
+flat points. **Q4, answered** (Avi, 2026-12-20): grades decide the places,
+a judge may set the order by hand as a fallback (10.3). Each judge
+ranking separately (a `JudgePlacement` row) was rejected. Q1
+on request is dropped: staged opening replaces it.
+
+**Later, not in this model: automatic checking.** The meeting asked for a
+system that checks the technical results automatically. Avi, 2026-12-20:
+it is a capability to build later, a model (LLM) reading the team's
+Verilog, and it is discussed when it is implemented. Until then a judge
+confirms correctness (10.2). It will most likely add a check record per
+submission; nothing here blocks it.
 
 ### 10.8 Repeat events: a series, and starting from the last one
 
@@ -1099,7 +1165,8 @@ with every date moved by the same amount (new `starts_at` minus old
 
 | Copied | How |
 | --- | --- |
-| Settings: team size, kits per team, time zone, repo link, standings visibility | as is |
+| Settings: team size, kits per team, time zone, repo link, standings visibility, capacity | as is |
+| Registration questions | as is, to be edited |
 | Milestones and schedule items | dates moved |
 | Content pages (rules, venue, FAQ) | as is, to be edited |
 | Kit items | as is; new devices are added after |
