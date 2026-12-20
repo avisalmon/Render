@@ -3376,6 +3376,11 @@ div.mz-grad-meeting { display: block; margin-block-end: 18px; }
 .mz-sheet thead th { font-weight: 500; color: var(--mz-muted); font-size: .82rem; white-space: nowrap; }
 .mz-sheet tbody th { font-weight: 500; color: var(--mz-ink); }
 .mz-sheet td { font-variant-numeric: tabular-nums; color: var(--mz-body); }
+/* SPR-M.100: a narrow table that must fit a 320px phone without a sideways scroll. */
+@media (max-width: 600px) {
+  .mz-sheet-tight th, .mz-sheet-tight td { padding: 8px 4px; }
+  .mz-sheet-tight thead th { white-space: normal; }
+}
 .mz-trends-note { font-size: .85rem; margin: 10px 0 0; }
 .mz-empty { color: var(--mz-muted); margin: 0; }
 

@@ -5562,3 +5562,13 @@ days and are not his to open; the rows that already carry a time are. REQ-M.239.
 - [x] Hooks: `learn_lesson`, `submit_project`, `finish_course`, `test_lesson`, `test_task` POST.
 - [x] `static/matazim/matazim.css`: the מגמות section; four series tokens validated on both surfaces (dataviz six checks).
 - [x] Tests: `tests/test_spr_m_96.py` (24); screen contract `pm/trends`, `pm/trends-empty`.
+
+## SPR-M.100: תמונת מצב, students and finished הדרכות by school  `DONE 2026-12-20`
+
+Lital, 2026-12-20 22:40 (C64): "אני רוצה שתתן לי תמונת מצב על כלל התלמידים. כמה תלמידים רשומים לנו, כמה סיימו כבר 2 קורסים, כמה סיימו קורס 1, חלוקה לפי בתי ספר" (REQ-M.240).
+
+- [x] `matazim/snapshot.py`: `snapshot(user)`, the population and school as מגמות reads them, finish certificates counted per student, bands 2 or more / 1 / none, per school, three queries.
+- [x] `matazim/analytics_views.py` `staff_snapshot`, `/matazim/staff/snapshot/`, `templates/matazim/staff_snapshot.html`: four numbers and the schools table with a total row. Linked first in ניהול's דוחות וכלים.
+- [x] `matazim/api.py`: `activity-events/snapshot/` for the staff. No new model.
+- [x] Tests: `tests/test_spr_m_100.py` (8); screen contract `pm/snapshot`, `pm/snapshot-empty`.
+- Asked back: whether "2 קורסים" means any two הדרכות (built) or the two of the path, Scratch and Tinkercad.
