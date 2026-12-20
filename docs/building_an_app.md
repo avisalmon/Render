@@ -2202,3 +2202,15 @@ update, not only by row; a test writes each guarded field as the owner and
 expects a refusal with the row unchanged. When a fix closes the read side
 of a flag, check the write side in the same change.
 
+
+### 127. A green test run says how many tests ran
+
+The academia360 mail bot ran its own STEP 4 command,
+`pytest tests/test_academia360_*.py`, from PowerShell. PowerShell does not
+expand `*` for a native program, so pytest got the pattern as a name,
+reported "no tests ran" and exited 0; the bot nearly read that as a pass
+(PM-151). *Rule:* a test gate passes only on a count: the output says "N
+passed" with N above zero and no "failed", never on the exit code alone. On
+Windows run a command with a file pattern from Bash (Git Bash expands it),
+or expand it yourself (`(Get-ChildItem tests\test_x_*.py).FullName`). A
+prompt or script that names a pattern says which shell runs it.

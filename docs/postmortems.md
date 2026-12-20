@@ -17,6 +17,32 @@ Newest first.
 
 ---
 
+## PM-151 · 2026-12-20 · academia360 bot: the test gate ran no tests and exited 0
+
+**What happened.** The academia360 mail bot, building three event changes
+the program's lead asked for, ran its STEP 4 command
+`pytest tests/test_academia360_*.py -n 6` from PowerShell. PowerShell passes
+the `*` to a native program as is, so pytest found no such file, printed
+"no tests ran" and exited 0. The bot saw the empty result, re-ran the suite
+from Bash (280 passed), and only then went on. The same run's screenshots
+also caught that an online meeting read "מפגש מקוון · מקוון"; a dev server
+left from the first round, still serving old templates, hid the fix once
+(PM-2 already covers that: suspect the server before the code).
+
+**Why the process let it.** Every gate was phrased as "must pass", and a
+green exit code reads as a pass. Neither the bot's prompt nor this repo's
+methodology said a passing run must show how many tests ran, or which shell
+runs a command that carries a file pattern.
+
+**Rule.** A test gate passes only on "N passed" with N above zero and no
+"failed", never on the exit code alone; a command with a file pattern runs
+from Bash on Windows, or the pattern is expanded first (mistake 127).
+
+Here: docs/building_an_app.md mistake 127
+BKM: FullStackBKM mistake 148 (ac427aa)
+
+---
+
 ## PM-150 · 2026-12-20 · academia360: a comment's author could un-hide a comment the admin had hidden
 
 **What happened.** The daily security sweep found that academia360's API
