@@ -5572,3 +5572,15 @@ Lital, 2026-12-20 22:40 (C64): "אני רוצה שתתן לי תמונת מצב 
 - [x] `matazim/api.py`: `activity-events/snapshot/` for the staff. No new model.
 - [x] Tests: `tests/test_spr_m_100.py` (8); screen contract `pm/snapshot`, `pm/snapshot-empty`.
 - Asked back: whether "2 קורסים" means any two הדרכות (built) or the two of the path, Scratch and Tinkercad.
+
+## SPR-M.101: תמונת מצב, the right students and the progress so far  `DONE 2026-12-21`
+
+Lital, 2026-12-21 08:50 and 08:51 (C65): "הנתונים לא נכונים, לא מבחינת מספר תלמידים בבתי ספר ולא מבחינת ביצוע" and "אני רוצה לקבל תמונת מצב לגבי ההתקדמות שלהם עד עכשיו" (REQ-M.241).
+
+Why SPR-M.100 was wrong. Its population was מגמות's (`visible_members` minus adults), which for root is every account that ever opened מטצים, and for a program manager includes the rejected and the taken out; the כל בתי הספר page counts students. And it counted a הדרכה as finished only by certificate, of any הדרכה, while a certificate waits for the hand-in to the leader (REQ-M.179), so students who did every lesson read as not finished.
+
+- [x] `matazim/snapshot.py`: students from `visible_students` minus rejected and revoked, school by `schools._school_of`; finished is every lesson done (`progress.cohort_progress`) or the certificate; bands on the path's Scratch pair (two, one, started, not started); per school two, one, not yet; a table per path הדרכה (started, finished, certificate, average); `not_joined` as one number.
+- [x] `templates/matazim/staff_snapshot.html`: the four numbers, the line about who signed up and has not joined, the schools table with a link to כל בתי הספר for names, the new table ההתקדמות בהדרכות של המסלול.
+- [x] `static/matazim/matazim.css`: the tight tables a little smaller on a phone, so five columns fit 320px.
+- [x] Tests: `tests/test_spr_m_101.py` (8, one in a browser at 320px); `tests/test_spr_m_100.py` follows the new meaning.
+- Corrected in the reply: the bot's question of 20.12 named Scratch and Tinkercad as the path's two; the path's first step is the two Scratch הדרכות.

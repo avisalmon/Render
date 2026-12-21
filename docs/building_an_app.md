@@ -2259,4 +2259,17 @@ by slug or id, and every row that links to it, passes the same check as the
 model's own page, with a test per door that the closed reader gets 404 and
 nothing of the row.
 
+### 131. A new count of something already counted uses the same definition, and a test says so
+
+A snapshot report counted "students" as every profile in reach and "finished"
+as a certificate of any course, while the schools page beside it counted
+enrolled students and the student's own path counted a course done by its
+lessons (the certificate waits on a hand-in). The owner saw at once that the
+numbers were wrong (PM-155). *Rule:* before writing a new count, find the
+screen that already shows that number and call its function rather than the
+nearest similar one; "finished" is what the person sees on their own page. A
+test builds one fixture and asserts the new report and the existing screen
+give the same number. When the request is ambiguous, read the product's own
+plan before asking back.
+
 

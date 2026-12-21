@@ -9,6 +9,8 @@ the bands (2 or more, 1, none) and the schools add up; the page names no child;
 and it does not grow a query per child.
 """
 
+from html import unescape
+
 import pytest
 from django.contrib.auth.models import User
 from django.db import connection
@@ -117,8 +119,9 @@ def test_a_manager_counts_her_world_by_band(world):
     from matazim.snapshot import snapshot
 
     data = snapshot(world["pm"])
+    # SPR-M.101: the bands are on the path's Scratch pair; only "scratch" exists here.
     assert data["total"] == 4
-    assert _bands(data) == {"two": 2, "one": 1, "none": 1}
+    assert _bands(data) == {"two": 0, "one": 3, "doing": 0, "none": 1}
     assert data["done_pct"] == 75
 
 
@@ -128,8 +131,8 @@ def test_the_schools_add_up(world):
     rows = {r["school"]: r for r in snapshot(world["pm"])["schools"]}
     assert set(rows) == {"עתיד רמלה", "עתיד לוד"}
     assert (rows["עתיד רמלה"]["total"], rows["עתיד רמלה"]["two"], rows["עתיד רמלה"]["one"],
-            rows["עתיד רמלה"]["none"], rows["עתיד רמלה"]["done_pct"]) == (3, 1, 1, 1, 67)
-    assert (rows["עתיד לוד"]["total"], rows["עתיד לוד"]["two"], rows["עתיד לוד"]["done_pct"]) == (1, 1, 100)
+            rows["עתיד רמלה"]["not_yet"], rows["עתיד רמלה"]["done_pct"]) == (3, 0, 2, 1, 67)
+    assert (rows["עתיד לוד"]["total"], rows["עתיד לוד"]["one"], rows["עתיד לוד"]["done_pct"]) == (1, 1, 100)
     # Most students first.
     assert snapshot(world["pm"])["schools"][0]["school"] == "עתיד רמלה"
 
@@ -139,14 +142,14 @@ def test_root_counts_everybody_and_never_an_adult(world):
 
     data = snapshot(world["root"])
     assert data["total"] == 5
-    assert _bands(data) == {"two": 3, "one": 1, "none": 1}
+    assert _bands(data) == {"two": 0, "one": 4, "doing": 0, "none": 1}
 
 
 def test_the_page_shows_the_numbers_and_no_name(client, world):
     client.force_login(world["pm"])
-    html = client.get(URL).content.decode()
+    html = unescape(client.get(URL).content.decode())
     assert "תמונת מצב" in html
-    assert "סיימו 2 הדרכות או יותר" in html and "סיימו הדרכה אחת" in html
+    assert "סיימו את 2 הדרכות הסקראץ'" in html and "סיימו הדרכת סקראץ' אחת" in html
     assert "עתיד רמלה" in html and "עתיד לוד" in html
     for name in ("דנה כהן", "יוסי לוי", "רוני מזרחי", "שירה פרץ", "פלוני אלמוני"):
         assert name not in html
@@ -158,7 +161,7 @@ def test_the_api_gives_the_same_numbers(client, world):
     client.force_login(world["pm"])
     data = client.get(API).json()
     assert data["total"] == 4
-    assert _bands(data) == {"two": 2, "one": 1, "none": 1}
+    assert _bands(data)["one"] == 3
 
 
 def test_the_staff_home_links_to_it(client, world):

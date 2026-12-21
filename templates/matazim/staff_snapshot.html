@@ -3,7 +3,9 @@
 {% comment %}
   REQ-M.240, SPR-M.100 — תמונת מצב. Lital, 2026-12-20: "כמה תלמידים רשומים לנו,
   כמה סיימו כבר 2 [הדרכות], כמה סיימו [הדרכה] 1, חלוקה לפי בתי ספר."
-  Numbers from `snapshot.snapshot`, all counts, all time; nothing names a child.
+  REQ-M.241, SPR-M.101 — Lital, 2026-12-21: the numbers were wrong; she wants the
+  progress so far. The students are the ones כל בתי הספר counts; finished is every
+  lesson done, as on the path. Numbers from `snapshot.snapshot`; nothing names a child.
 {% endcomment %}
 
 {% block title %}תמונת מצב · מטצים{% endblock %}
@@ -12,13 +14,14 @@
 <div class="mz-container mz-page mz-trends">
   <div class="mz-page-head">
     <h1>תמונת מצב</h1>
-    <p>כל התלמידים בטווח הקריאה שלכם, נכון לרגע זה: כמה רשומים, וכמה כבר סיימו הדרכה אחת או שתיים. כל המספרים הם ספירות; אף שם לא מופיע כאן.</p>
+    <p>כל התלמידים בתכנית, נכון לרגע זה: כמה רשומים, וכמה כבר סיימו את הדרכות הסקראץ' של המסלול. הדרכה נחשבת שהסתיימה כשכל השיעורים בה הושלמו, גם אם התעודה עוד מחכה להגשה למוביל/ה. כל המספרים הם ספירות; אף שם לא מופיע כאן.</p>
   </div>
 
-  <ul class="mz-kpis" aria-label="המספרים של היום">
+  <ul class="mz-kpis mz-kpis-odd" aria-label="המספרים של היום">
     <li class="mz-kpi" id="mzSnapTotal">
       <span class="mz-kpi-label">תלמידים רשומים</span>
       <span class="mz-kpi-value">{{ data.total }}</span>
+      <span class="mz-kpi-hint">כמו בעמוד כל בתי הספר</span>
     </li>
     {% for b in data.bands %}
       <li class="mz-kpi" id="mzSnap-{{ b.key }}">
@@ -28,18 +31,21 @@
       </li>
     {% endfor %}
   </ul>
+  {% if data.not_joined %}
+    <p class="mz-muted" id="mzSnapNotJoined">ועוד {{ data.not_joined }} נרשמו לאתר מבית ספר ועוד לא הצטרפו לתכנית. הם לא נספרים כאן.</p>
+  {% endif %}
 
   {% if data.total %}
     <section class="mz-panel">
       <h2>בתי הספר</h2>
-      <p>לכל בית ספר: כמה תלמידים רשומים, וכמה מהם סיימו שתי הדרכות או יותר, הדרכה אחת, או עוד לא סיימו. הדרכה נספרת כשהתלמיד לחץ על סיום וקיבל תעודה.</p>
+      <p>לכל בית ספר: כמה תלמידים רשומים, וכמה מהם סיימו את 2 הדרכות הסקראץ', הדרכה אחת, או עוד לא סיימו. את השמות של כל בית ספר רואים <a href="{% url 'matazim:staff_schools' %}">בעמוד כל בתי הספר</a>.</p>
       <div class="mz-sheet-wrap">
         <table class="mz-sheet mz-sheet-tight" id="mzSnapSchools">
           <thead>
             <tr>
               <th scope="col">בית ספר</th>
               <th scope="col">רשומים</th>
-              <th scope="col">סיימו 2 ומעלה</th>
+              <th scope="col">סיימו 2</th>
               <th scope="col">סיימו 1</th>
               <th scope="col">עוד לא</th>
             </tr>
@@ -51,7 +57,7 @@
                 <td>{{ r.total }}</td>
                 <td>{{ r.two }}</td>
                 <td>{{ r.one }}</td>
-                <td>{{ r.none }}</td>
+                <td>{{ r.not_yet }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -59,20 +65,53 @@
             <tr>
               <th scope="row">סך הכול</th>
               <td>{{ data.total }}</td>
-              {% for b in data.bands %}<td>{{ b.value }}</td>{% endfor %}
+              <td>{{ data.foot.two }}</td>
+              <td>{{ data.foot.one }}</td>
+              <td>{{ data.foot.not_yet }}</td>
             </tr>
           </tfoot>
         </table>
       </div>
     </section>
+
+    {% if data.courses %}
+      <section class="mz-panel">
+        <h2>ההתקדמות בהדרכות של המסלול</h2>
+        <p>לכל הדרכה במסלול: כמה התחילו, כמה סיימו את כל השיעורים, כמה כבר קיבלו תעודה (אחרי הגשה למוביל/ה), וכמה מהשיעורים הושלמו בממוצע.</p>
+        <div class="mz-sheet-wrap">
+          <table class="mz-sheet mz-sheet-tight" id="mzSnapCourses">
+            <thead>
+              <tr>
+                <th scope="col">הדרכה</th>
+                <th scope="col">התחילו</th>
+                <th scope="col">סיימו</th>
+                <th scope="col">תעודה</th>
+                <th scope="col">ממוצע</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in data.courses %}
+                <tr>
+                  <th scope="row">{{ c.title }}</th>
+                  <td>{{ c.started }}</td>
+                  <td>{{ c.finished }}</td>
+                  <td>{{ c.certified }}</td>
+                  <td>{{ c.avg_pct }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
   {% else %}
     <section class="mz-panel">
-      <p class="mz-empty">עוד אין תלמידים בטווח הקריאה שלכם.</p>
+      <p class="mz-empty">עוד אין תלמידים בתכנית.</p>
     </section>
   {% endif %}
 
   <div class="mz-page-actions">
-    <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_analytics' %}">מגמות</a>
+    <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_schools' %}">כל בתי הספר</a>
     <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_home' %}">חזרה לניהול</a>
   </div>
 </div>
