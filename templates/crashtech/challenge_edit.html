@@ -2,7 +2,7 @@
 {% block title %}{% if challenge %}{{ challenge.title }}{% else %}New challenge{% endif %} &middot; {{ hackathon.name }}{% endblock %}
 {% block screen %}challenge-edit{% endblock %}
 {% block nav %}{% include "crashtech/_event_nav.html" %}{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}
 A PLANNING screen: a laptop, days before the event, with time to think.
 Dense and explanatory, which is the opposite of the submit screen it

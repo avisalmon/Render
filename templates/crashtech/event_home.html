@@ -3,7 +3,7 @@
 {% block description %}{{ hackathon.name }}{% if hackathon.tagline %}: {{ hackathon.tagline }}{% endif %}{% endblock %}
 {% block screen %}event-home{% endblock %}
 {% block nav %}{% include "crashtech/_event_nav.html" %}{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}
 The role-aware home (Rule 11.3), and the event's public page for anybody
 with no role at all.

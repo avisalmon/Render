@@ -2,7 +2,7 @@
 {% block title %}Shortlist &middot; {{ challenge.title }}{% endblock %}
 {% block screen %}shortlist{% endblock %}
 {% block nav %}<a href="{% url 'crashtech:judging' hackathon.slug %}">&larr; Judging</a>{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}
 Rule 8.2, step one, as a COMPARISON. Every entry on one screen rather than
 one at a time, because the question is not "is this good" but "is this one
@@ -27,10 +27,10 @@ the work does.
     {% comment %}A shortlisted card has to be obvious at a glance. With
     seventy entries, reading the button text on each one to find out which
     are in is not a comparison any more.{% endcomment %}
-    <div class="ct-card" style="margin:0;display:flex;flex-direction:column;gap:9px{% if entry.submission.is_finalist %};border-color:var(--ct-primary){% endif %}">
+    <div class="ct-card" style="margin:0;display:flex;flex-direction:column;gap:9px{% if entry.submission.is_finalist %};border-color:var(--ct-purple){% endif %}">
       <p class="ct-cap" style="margin:0;display:flex;justify-content:space-between;gap:8px">
         <span>{{ entry.submission.team.anon_label }}</span>
-        {% if entry.submission.is_finalist %}<span style="color:var(--ct-primary)">Shortlisted</span>{% endif %}
+        {% if entry.submission.is_finalist %}<span style="color:var(--ct-purple)">Shortlisted</span>{% endif %}
       </p>
 
       {% for file in entry.files %}

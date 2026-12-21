@@ -387,7 +387,7 @@ section (mistake 115).
 | F-C.9.10 | A number of places: "full" on the event page, accepting refused past it, the waiting list | §10.7 |
 | F-C.9.11 | Registration questions written per event, answered when applying, shown, sorted and filtered on the admin's registrations screen | §10.7 |
 | F-C.9.8 | Repeat events: a series with its page, and "New edition" that copies a past event's setup with dates moved, ticked staff and ticked challenges as copies | §10.8 |
-| F-C.9.12 | The race-control look: crashtech.css rewritten to spec 11.9 (tokens, type, components), every existing screen looked at as an image once at desktop and phone width | none |
+| F-C.9.12 | The race-control look: crashtech.css rewritten to spec 11.9 (tokens, type, components), every existing screen looked at as an image once at desktop and phone width. `DONE (dev), 2026-12-21`: fonts self-hosted, class names kept so all 34 templates changed at once | none |
 | F-C.9.13 | The hall's big screen: a full-screen page an admin opens on the hall's display. The clock, each challenge announced as it opens (9.9), the demo videos from the links handed in, and the timing tower and measured cut line only if the event's standings visibility (Rule 8.4) allows it. Refreshes itself | none |
 
 **Order inside the sprint.** F-C.9.12 first, so every new screen after it

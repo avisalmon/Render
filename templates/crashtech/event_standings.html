@@ -2,7 +2,7 @@
 {% block title %}Standings &middot; {{ hackathon.name }}{% endblock %}
 {% block screen %}standings{% endblock %}
 {% block nav %}{% include "crashtech/_event_nav.html" %}{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}
 Computed on every request, never stored (Rule 8.4). A stored total is a
 second source of truth and goes stale the moment a verification changes a

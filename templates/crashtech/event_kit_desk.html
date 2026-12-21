@@ -5,7 +5,7 @@
 and a seven-item menu pushing the search field down the phone is exactly
 what Rule 11.2 is about. One way back, nothing else.{% endcomment %}
 {% block nav %}<a href="{% url 'crashtech:event_home' hackathon.slug %}">&larr; {{ hackathon.name|truncatechars:22 }}</a>{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}
 An EVENT screen, not a planning one (Rule 11.1). Thirty people in a
 corridor, one admin, a box of boards. Everything here is the five-second

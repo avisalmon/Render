@@ -5,7 +5,7 @@
 holding a soldering iron. The nav is a single way back for the same reason
 the kit desk has one, and everything below is one column of large taps.{% endcomment %}
 {% block nav %}<a href="{% url 'crashtech:challenges' hackathon.slug %}">&larr; Challenges</a>{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% block content %}
 
 {% if preview %}
@@ -76,7 +76,7 @@ nowhere in this product.
   {% for row in checklist %}
     <div class="ct-card" style="margin-bottom:10px">
       <p class="ct-cap" style="margin-bottom:7px">
-        {% if row.done %}<span style="color:var(--ct-primary)">In</span>
+        {% if row.done %}<span style="color:var(--ct-go)">In</span>
         {% elif row.required %}<span style="color:var(--ct-amber)">Still needed</span>
         {% else %}Optional{% endif %}
         &middot; {{ row.purpose }}
