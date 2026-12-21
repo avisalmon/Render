@@ -112,6 +112,7 @@ going, and what watches it:
 | The train goes silent | The bot checks the train's heartbeat (`release-train\last-tick.txt`) on every run; 40 minutes silent mails Avi |
 | A night missed | Alert if the last nightly is over 30 hours old |
 | A task removed or disabled | Every tick checks both tasks exist and are enabled |
+| A task removed, healed | Task `pc-heal` (every 5 minutes, at logon) keeps each needed task's saved definition in `C:\Users\avisa\.claude\pc-heal\tasks\` and registers a missing one again (added 2026-12-21 after `release-train` vanished on 2026-11-02 and stayed gone seven weeks, PM-154). To retire a task, delete its xml there first |
 | Alert spam | Each alert is sent once, again only after 12 hours if still true, and cleared on the board when it stops |
 
 **What it cannot survive by itself:** the PC off, or on but signed out. Both
