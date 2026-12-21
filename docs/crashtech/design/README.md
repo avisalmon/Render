@@ -28,4 +28,5 @@ All data is sample (`round1/sample.js`); the challenge names are invented,
 because the real 2027 challenges are sealed (Rule 7.8).
 
 Decision (Avi, 2026-12-14): **B, race control.** Its rules (palette,
-type, grid, components) go into a design chapter of the spec next.
+type, grid, components) are written in
+[spec.md section 11.9](../spec.md) (2026-12-21).

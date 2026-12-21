@@ -841,10 +841,11 @@ being true, moving is a settings change rather than a rewrite.
 
 ---
 
-## 10. Repeat events, starting with the Technion 2027 (for Avi's review, 2026-12-14)
+## 10. Repeat events, starting with the Technion 2027 (approved 2026-12-21)
 
-> **Status: ready for review, not approved.** Nothing here is built. The
-> spec side is [spec.md](spec.md) chapter 15 and the rules marked *(2027)*.
+> **Status: approved by Avi, 2026-12-21.** Not built yet; SPR-C.9 builds
+> it. The spec side is [spec.md](spec.md) chapter 15 and the rules marked
+> *(2027)*.
 
 **CrashTech is a system for running events again and again**, at the
 Technion and anywhere else, year after year (Avi, 2026-12-14). The Technion

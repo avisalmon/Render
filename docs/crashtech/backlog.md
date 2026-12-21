@@ -6,8 +6,8 @@ and the spec, updated together in the commit that acts on them
 (Rule 14.1).
 
 **Status: C.1 to C.6.5 live in production. Next: the Technion 2027 event
-(SPR-C.9), whose data model changes (data_model.md §10) await Avi's
-approval.** An admin can
+(SPR-C.9). Its data model changes (data_model.md §10) were approved
+2026-12-21, and its look is race control (spec 11.9).** An admin can
 create an event, shape it, lay out its timeline, appoint people by email
 before they have accounts, decide applications, and hand out hardware at a
 desk built for a queue. A tech lead can write challenges of three kinds
@@ -34,7 +34,7 @@ The event then ends in a permanent public page that assembles itself.
 | C.6.5 | The checkpoint | Everything a review of C.1 to C.6 found: correctness, privacy, and every role's home | `DONE (dev), 2026-10-16` |
 | C.7 | Research | Studies, questionnaires per milestone, consent, data for researchers | `TODO` |
 | C.8 | The public face and the retirement | The public event page, the API surface, and taking `/crashtech/` from the 2026 app | `TODO` |
-| C.9 | Repeat events, Technion 2027 first | The 2026 challenge shapes, starter files, content screens, series and new editions, the 2026 exhibit, and the real event created | `TODO`, data model §10 awaits approval |
+| C.9 | Repeat events, Technion 2027 first | The 2026 challenge shapes, starter files, content screens, series and new editions, the 2026 exhibit, and the real event created, in the race-control look | `TODO`, data model §10 approved 2026-12-21 |
 
 **Order and reasoning.** C.1 first because nothing can be reviewed until
 the app has its own front door. C.2 and C.3 next because they are the
@@ -387,6 +387,13 @@ section (mistake 115).
 | F-C.9.10 | A number of places: "full" on the event page, accepting refused past it, the waiting list | §10.7 |
 | F-C.9.11 | Registration questions written per event, answered when applying, shown, sorted and filtered on the admin's registrations screen | §10.7 |
 | F-C.9.8 | Repeat events: a series with its page, and "New edition" that copies a past event's setup with dates moved, ticked staff and ticked challenges as copies | §10.8 |
+| F-C.9.12 | The race-control look: crashtech.css rewritten to spec 11.9 (tokens, type, components), every existing screen looked at as an image once at desktop and phone width | none |
+| F-C.9.13 | The hall's big screen: a full-screen page an admin opens on the hall's display. The clock, each challenge announced as it opens (9.9), the demo videos from the links handed in, and the timing tower and measured cut line only if the event's standings visibility (Rule 8.4) allows it. Refreshes itself | none |
+
+**Order inside the sprint.** F-C.9.12 first, so every new screen after it
+is built once in the final look, not restyled later. Then the scoring
+changes (9.1, 9.2) with their tests, then 9.9 to 9.11, then 9.8, then the
+rest. 9.7 last, on production, on Avi's word.
 
 Before the event date, also: the emails (F-C.8.3) and a post-event
 questionnaire (C.7) so 2027's feedback can be compared with 2026's.
