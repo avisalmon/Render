@@ -277,6 +277,21 @@ ADMIN_ONLY_FIELDS = {
 }
 
 
+def points_at_hidden_research(user, instance):
+    """A row that links to a research row (a comment or a like on a
+    researcher) when research is closed to this person (Q.4, Q.11). Security
+    sweep, 2026-12-21: a comment pointed at a researcher's id, then /me/ named
+    the researcher. The app's admins (and the agent acting as one) keep
+    writing research rows as before; /me/ names nothing to them either."""
+    if sees_research(user) or is_admin(user):
+        return False
+    for f in instance._meta.concrete_fields:
+        if f.is_relation and f.related_model is not None and circle_of(f.related_model) == RESEARCH \
+                and getattr(instance, f.attname, None) is not None:
+            return True
+    return False
+
+
 def chair_only_fields_touched(user, model, before, after):
     """The names of chair-only (or admin-only) fields this person is trying
     to change and may not."""

@@ -17,6 +17,35 @@ Newest first.
 
 ---
 
+## PM-154 · 2026-12-21 · academia360: anyone signed in could read a hidden researcher through the talk-back forms
+
+**What happened.** The daily security sweep found that academia360's
+talk-back forms (comment, like, propose a correction on a fact) looked a
+researcher up by slug with no check, although research has been hidden
+since Q.4 and is the site owner's alone since Q.11. A signed-in person
+(sign-up is open) could post to a researcher's slug, then read the
+researcher's name and, for a correction, the title, areas or unit read from
+the hidden row, on their own page /academia360/me/. The API also accepted a
+comment or a like pointed at any researcher id, and /me/ then named it.
+
+**Why the process let it.** Q.4 and Q.11 closed research where it is read:
+`access.visible`, `can_see` and the researchers' own pages, search and
+compare. The forms that take a researcher as their target are in another
+file and never asked; the tests checked the pages, not every door that
+looks the model up.
+
+**Rule.** When a model's circle narrows, grep the model and every foreign
+key to it; every lookup by slug or id and every row linking to it passes the
+same check, with a test per door (mistake 130, rule 51). Here: `talk._target`
+gives 404 unless `sees_research`, /me/ names no hidden researcher, and the
+API refuses a non-admin row pointing at a research row
+(`access.points_at_hidden_research`).
+
+Here: docs/building_an_app.md mistake 130 and rule 51
+BKM: FullStackBKM mistake 152 (173ee2b)
+
+---
+
 ## PM-153 · 2026-12-20 · the product could not say whether anyone used it
 
 **What happened.** Avi asked whether anybody uses מטצים: do children

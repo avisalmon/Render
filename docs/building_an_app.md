@@ -1210,6 +1210,9 @@ with insight. Keep the list and run it at every launch:
 - A `hidden`, `published` or `active` flag: is the hidden row filtered out
   of the public API too, not only out of the page? And can the row's owner
   write the flag back through the API (mistake 126)?
+- A model whose circle narrowed (hidden, owner-only): every
+  `get_object_or_404(Model, slug=...)`, every form that takes its id and
+  every foreign key to it asks the same check as its own page (mistake 130).
 - `serve(`, `MEDIA_URL`: what lives under the public folder, and is any of
   it private? Private files get their own folder and a checking view.
 - Every paid call site (`OpenAI(`, `responses.create`, `transcriptions`):
@@ -2241,5 +2244,19 @@ chosen period against the period before, with a chart per question and
 the table under each chart. Time is bucketed in the place's own timezone
 (rule: times belong to a place). Logs are not the record: they expire
 and may be closed to the agent on the day they are needed.
+
+### 130. Closing a model closes every door that looks it up, not only its own pages
+
+Academia360 hid its researchers (Q.4, then the site owner's alone in Q.11)
+through the one read filter and the researchers' own pages. The talk-back
+forms (comment, like, propose a correction) found a researcher by slug with
+no check, and the person's own page then printed the researcher's name and
+the value read from the hidden row; the API took a comment pointed at any
+researcher id the same way. Sign-up is open, so anyone could read them
+(PM-154). *Rule:* when a model's circle narrows, grep the model's name and
+every foreign key to it across views, forms and serializers; every lookup
+by slug or id, and every row that links to it, passes the same check as the
+model's own page, with a test per door that the closed reader gets 404 and
+nothing of the row.
 
 
