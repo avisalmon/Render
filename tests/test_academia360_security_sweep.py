@@ -104,6 +104,65 @@ def test_a_new_comment_cannot_be_born_hidden_by_its_author_either_way(client, wo
     assert not PublicComment.objects.exists()
 
 
+def _hidden_researcher(world):
+    from academia360.models import Researcher
+
+    return Researcher.objects.create(institution=world["technion"], slug="hidden-prof", name_he="חוקרת-חבויה-שם",
+                                     title="פרופ׳-חבוי", areas="תחום-חבוי")
+
+
+@pytest.mark.parametrize("action", ["comment", "like", "correct"])
+def test_talk_back_cannot_reach_a_hidden_researcher(client, world, action):
+    """Security sweep, 2026-12-21: research is the site owner's alone (Q.4,
+    Q.11), but the talk-back forms found a researcher by slug with no check,
+    and /me/ then printed the researcher's name and the proposal's current
+    value. Anyone may sign up, so anyone could read hidden researchers."""
+    from academia360.models import CorrectionProposal, Like
+
+    _hidden_researcher(world)
+    client.force_login(world["stranger"])
+    r = client.post(f"/academia360/talk/{action}/", {"researcher": "hidden-prof", "body": "hello there",
+                                                      "field": "title", "proposed_value": "x"})
+    assert r.status_code == 404
+    assert not PublicComment.objects.exists() and not Like.objects.exists()
+    assert not CorrectionProposal.objects.exists()
+    me = client.get("/academia360/me/").content.decode()
+    assert "חוקרת-חבויה-שם" not in me and "פרופ׳-חבוי" not in me
+
+
+def test_the_api_cannot_point_a_comment_at_a_hidden_researcher(client, world):
+    row = _hidden_researcher(world)
+    client.force_login(world["stranger"])
+    r = client.post("/academia360/api/publiccomments/", {"author": world["stranger"].pk, "researcher": row.pk,
+                    "body": "hi"}, content_type="application/json")
+    assert r.status_code == 403
+    assert not PublicComment.objects.exists()
+    assert "חוקרת-חבויה-שם" not in client.get("/academia360/me/").content.decode()
+
+
+def test_me_does_not_name_a_hidden_researcher_from_an_older_row(client, world):
+    from academia360.models import CorrectionProposal
+
+    row = _hidden_researcher(world)
+    PublicComment.objects.create(author=world["stranger"], researcher=row, body="old comment")
+    CorrectionProposal.objects.create(proposer=world["stranger"], model="academia360.Researcher", row_id=str(row.pk),
+                                      field="title", current_value="פרופ׳-חבוי", proposed_value="x")
+    client.force_login(world["stranger"])
+    r = client.get("/academia360/me/")
+    assert r.status_code == 200
+    assert "חוקרת-חבויה-שם" not in r.content.decode()
+    assert "פרופ׳-חבוי" not in r.content.decode()
+
+
+def test_the_owner_still_talks_back_on_a_researcher(client, world):
+    _hidden_researcher(world)
+    client.force_login(world["avi"])
+    r = client.post("/academia360/talk/comment/", {"researcher": "hidden-prof", "body": "hello there"})
+    assert r.status_code == 302
+    assert PublicComment.objects.filter(researcher__slug="hidden-prof").exists()
+    assert "חוקרת-חבויה-שם" in client.get("/academia360/me/").content.decode()
+
+
 def test_the_admin_still_hides_and_unhides_through_the_api(client, world):
     row = PublicComment.objects.create(author=world["stranger"], institution=world["technion"], body="x")
     client.force_login(world["avi"])

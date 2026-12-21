@@ -161,6 +161,8 @@ class CircleViewSet(viewsets.ModelViewSet):
             instance = serializer.save()
             if not access.may_write(self.request.user, type(instance), instance):
                 raise PermissionDenied
+            if access.points_at_hidden_research(self.request.user, instance):
+                raise PermissionDenied  # Q.4, Q.11: research is the site owner's alone
             touched = access.chair_only_fields_touched(self.request.user, type(instance),
                                                        _defaults_snapshot(type(instance)), _snapshot(instance))
             if touched:
@@ -190,6 +192,8 @@ class CircleViewSet(viewsets.ModelViewSet):
                 raise PermissionDenied(f"not yours to change: {sorted(touched)}")
             if not access.may_write(self.request.user, type(instance), instance):
                 raise PermissionDenied  # moved into a package that is not theirs
+            if access.points_at_hidden_research(self.request.user, instance):
+                raise PermissionDenied  # Q.4, Q.11: research is the site owner's alone
             log_change(self.request, instance, before=before)
         if type(instance).__name__ == "Submission" and after.get("status") == "submitted" and before.get("status") != "submitted":
             from . import notify

@@ -9,12 +9,14 @@ for the agent and for anyone who prefers them.
 """
 
 from django.contrib import messages
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from . import access
 from .models import ChangeLog, CorrectionProposal, Institution, Like, PublicComment, Researcher
 
 MAX_BODY = 2000
@@ -36,6 +38,11 @@ def _target(request):
         return get_object_or_404(Institution, slug=slug, active=True), "institution"
     slug = request.POST.get("researcher") or request.GET.get("researcher")
     if slug:
+        # Q.4, Q.11: research is the site owner's alone. Security sweep,
+        # 2026-12-21: without this, anyone signed in reached a hidden
+        # researcher by slug and read the name back on /me/.
+        if not access.sees_research(request.user):
+            raise Http404
         return get_object_or_404(Researcher, slug=slug, verified=True), "researcher"
     return None, ""
 
@@ -168,17 +175,23 @@ def me(request):
         return redirect(f"{reverse('academia360:login')}?next={request.get_full_path()}")
     proposals = list(CorrectionProposal.objects.filter(proposer=request.user).order_by("-created_at"))
     inst_ids = {int(p.row_id) for p in proposals if p.model == "academia360.Institution" and p.row_id.isdigit()}
+    research = access.sees_research(request.user)  # Q.4, Q.11; security sweep 2026-12-21
     res_ids = {int(p.row_id) for p in proposals if p.model == "academia360.Researcher" and p.row_id.isdigit()}
     names = {("academia360.Institution", str(i.pk)): (i.name_he, reverse("academia360:institution", args=[i.slug]))
              for i in Institution.objects.filter(pk__in=inst_ids)}
-    names.update({("academia360.Researcher", str(r.pk)): (r.name_he, reverse("academia360:researcher", args=[r.slug]))
-                  for r in Researcher.objects.filter(pk__in=res_ids)})
+    if research:
+        names.update({("academia360.Researcher", str(r.pk)): (r.name_he, reverse("academia360:researcher", args=[r.slug]))
+                      for r in Researcher.objects.filter(pk__in=res_ids)})
     labels = {f: label for rows in FACTS.values() for f, label in rows}
     for p in proposals:
         p.about, p.url = names.get((p.model, p.row_id), ("", ""))
         p.field_label = labels.get(p.field, "אחר")
-    comments = list(PublicComment.objects.filter(author=request.user).select_related("institution", "researcher")
-                    .order_by("-created_at")[:50])
+        if p.model == "academia360.Researcher" and not research:
+            p.current_value = ""  # the server read it from a hidden row
+    comments = PublicComment.objects.filter(author=request.user)
+    if not research:
+        comments = comments.filter(researcher__isnull=True)
+    comments = list(comments.select_related("institution", "researcher").order_by("-created_at")[:50])
     from . import people
     from .models import RoleRequest
 
