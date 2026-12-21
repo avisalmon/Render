@@ -54,7 +54,8 @@ has rebuilt the 2026 event the feedback complained about.
             {% else %}
               There is no number, so there is no honest score on trust. Judges
               shortlist and grade this one <b>after</b> the event, and until
-              they do the team sees "judged later" rather than a zero.
+              they do the team sees "judged later" rather than a zero. It can
+              also pay by place: points for working, a bonus for the place.
             {% endif %}
           </span>
         </span>
@@ -81,10 +82,22 @@ has rebuilt the 2026 event the feedback complained about.
         {% endfor %}
       </select></label>
     <label class="ct-field"><span>Points by finishing position</span>
-      <input class="ct-input ct-mono" name="rank_points" value="{{ rank_points_text }}"
+      <input class="ct-input ct-mono" name="rank_points" value="{% if not challenge.by_placement %}{{ rank_points_text }}{% endif %}"
              placeholder="50, 30, 20, 10">
       <span class="ct-fine">First gets the first number, second the second, and
         anyone past the end of the list gets nothing. Commas or spaces, either.</span></label>
+    <label class="ct-field"><span>The bar, optional</span>
+      <input class="ct-input ct-mono" name="qualify_value" inputmode="decimal"
+             value="{{ challenge.qualify_text|default:'' }}" placeholder="2600">
+      <span class="ct-fine">A number a team has to meet to count at all. Meeting it
+        pays the points above, and only those who met it take a place, so the
+        positions become a bonus on top. Empty: no bar, positions only.</span></label>
+    <label class="ct-field"><span>Counts only when correct, optional</span>
+      <input class="ct-input" name="correctness" maxlength="200"
+             value="{{ challenge.correctness|default:'' }}" placeholder="Checksum matches">
+      <span class="ct-fine">One line the team ticks when they submit, such as
+        "LEDR[0] = 1 after all 4,096 vectors". An unticked number is not
+        ranked. Judges check it in the spot check like any other claim.</span></label>
   </div>
 
   <p class="ct-cap">If it is judged for creativity</p>
@@ -95,6 +108,23 @@ has rebuilt the 2026 event the feedback complained about.
     <label class="ct-field"><span>What the judges are looking for</span>
       <textarea class="ct-input" name="criteria" rows="3"
                 placeholder="Named in advance, so a grade is a judgement and not a surprise.">{{ challenge.criteria|default:'' }}</textarea></label>
+    <p class="ct-field" style="margin-bottom:6px"><span>How it pays</span></p>
+    {% for value, label in judgings %}
+      <label class="ct-row" style="align-items:flex-start;cursor:pointer">
+        <input type="radio" name="judging" value="{{ value }}" style="margin-top:4px"
+               {% if challenge.judging == value %}checked{% elif not challenge and value == 'grade' %}checked{% endif %}>
+        <span class="ct-row-main"><b>{{ label }}</b>
+          <span>{% if value == 'grade' %}The points above, scaled by the average
+            grade: 7 out of 10 pays 70% of them.{% else %}The points above when the
+            team says it works, at once, then a bonus by the place the judges give.
+            The average grade sets the places; a judge can set the order by hand
+            to confer or settle a tie.{% endif %}</span></span>
+      </label>
+    {% endfor %}
+    <label class="ct-field" style="margin-top:8px"><span>Bonus by place, if paid by place</span>
+      <input class="ct-input ct-mono" name="place_points"
+             value="{% if challenge.by_placement %}{{ rank_points_text }}{% endif %}"
+             placeholder="250, 200, 150"></label>
   </div>
 
   <button class="ct-btn ct-btn--primary" type="submit">

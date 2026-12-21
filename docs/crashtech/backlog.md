@@ -376,8 +376,8 @@ section (mistake 115).
 
 | Feature | Description | Data model |
 | --- | --- | --- |
-| F-C.9.1 | Measured challenges with a qualifying bar and a correctness condition: base points for meeting it, podium bonus among those that did | §10.1, §10.2 |
-| F-C.9.2 | Creativity judged by placement: base points for a working entry, bonus by the place the judges give | §10.3 |
+| F-C.9.1 | Measured challenges with a qualifying bar and a correctness condition: base points for meeting it, podium bonus among those that did. `DONE (dev), 2026-12-21` | §10.1, §10.2 |
+| F-C.9.2 | Creativity judged by placement: base points for a working entry, bonus by the place the judges give. The average grade sets the places, a judge may set the order by hand, ties and missing graders are named and hold publishing. `DONE (dev), 2026-12-21` | §10.3 |
 | F-C.9.3 | Starter files on a challenge, sealed until kickoff, in the shared bucket (set the bucket up) | §10.4, §10.6 |
 | F-C.9.4 | Edit screens for pages, schedule and sponsors; the event page shows the schedule (pre-events) and sponsors | §4 |
 | F-C.9.5 | A recorded event: CrashTech VLSI 2026 entered with its 8 challenges, sponsors and feedback, museum published | §10.5 |

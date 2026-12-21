@@ -23,12 +23,36 @@ the kit desk has one, and everything below is one column of large taps.{% endcom
 <div class="ct-card">
   {% if challenge.kind == 'measured' %}
     <p class="ct-cap" style="margin-bottom:6px">Ranked</p>
+    {% if challenge.qualify_value is not None %}
+      <p>Meet the bar of <b class="ct-mono">{{ challenge.qualify_text }}{% if challenge.metric_unit %} {{ challenge.metric_unit }}{% endif %}</b>
+        for <b class="ct-mono">{{ challenge.points }}</b> points{% if challenge.correctness %}, correct{% endif %}.
+        Then the best of those who met it take the podium as a bonus.
+        {{ challenge.get_metric_direction_display }}.
+        <b>Your place moves if another team beats your number.</b></p>
+    {% else %}
     <p>Report your {{ challenge.metric_name|default:"result" }} and the points go
       by finishing position. {{ challenge.get_metric_direction_display }}.
       <b>Your score here moves if another team beats your number.</b></p>
+    {% endif %}
+    {% if challenge.correctness %}
+      <p class="ct-fine">It counts only when correct: {{ challenge.correctness }}.</p>
+    {% endif %}
     {% if challenge.rank_points %}
-      <p class="ct-fine">Positions pay
-        {% for n in challenge.rank_points %}<b class="ct-mono">{{ n }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+      <p class="ct-fine">{% if challenge.qualify_value is not None %}The podium adds
+        {% for n in challenge.rank_points %}<b class="ct-mono">+{{ n }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Positions pay
+        {% for n in challenge.rank_points %}<b class="ct-mono">{{ n }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+    {% endif %}
+  {% elif challenge.by_placement %}
+    <p class="ct-cap" style="margin-bottom:6px">Worth {{ challenge.points }}, then placed by the judges</p>
+    <p>Get it working and say so: the {{ challenge.points }} points land at once,
+      on your word. After the 24 hours the judges place the entries, and the
+      places pay a bonus.</p>
+    {% if challenge.rank_points %}
+      <p class="ct-fine">Places pay
+        {% for n in challenge.rank_points %}<b class="ct-mono">+{{ n }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    {% endif %}
+    {% if challenge.criteria %}
+      <p class="ct-fine">What they are looking for: {{ challenge.criteria }}</p>
     {% endif %}
   {% elif challenge.kind == 'creativity' %}
     <p class="ct-cap" style="margin-bottom:6px">Judged after the event</p>
@@ -111,11 +135,11 @@ nowhere in this product.
   <label class="ct-field"><span>Anything the judges should know</span>
     <textarea class="ct-input" name="reported_note" rows="2">{{ submission.reported_note|default:'' }}</textarea></label>
 
-  {% if challenge.kind != 'creativity' %}
+  {% if challenge.kind != 'creativity' or challenge.by_placement %}
     <label class="ct-row" style="align-items:flex-start;cursor:pointer">
       <input type="checkbox" name="claimed_complete" value="1" style="margin-top:4px"
              {% if submission.claimed_complete %}checked{% endif %}>
-      <span class="ct-row-main"><b>It worked</b>
+      <span class="ct-row-main"><b>{% if challenge.correctness %}It is correct: {{ challenge.correctness }}{% else %}It worked{% endif %}</b>
         <span>This is the claim the points are paid on, and the one a judge may
           spot-check later.
           {% if missing %}Still needs {{ missing|join:", " }} before you can make it.{% endif %}</span></span>
@@ -134,7 +158,10 @@ nowhere in this product.
 {% if submission and not preview %}
   <div class="ct-card" style="margin-top:20px">
     <p class="ct-cap">Where this stands</p>
-    {% if challenge.kind == 'creativity' %}
+    {% if challenge.by_placement and not missing %}
+      <p><b class="ct-mono" style="font-size:26px">{{ points }}</b> points, on trust.
+        The place bonus comes after the event.</p>
+    {% elif challenge.kind == 'creativity' and not challenge.by_placement %}
       <p><b class="ct-tag ct-tag--wait">Judged after the event</b></p>
     {% elif missing %}
       <p>Part of it is in. Still needed: <b>{{ missing|join:", " }}</b>.</p>

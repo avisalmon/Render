@@ -410,7 +410,9 @@ a.ct-row:hover { border-color: var(--ct-primary); }
 .ct-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 .ct-field { display: block; margin-bottom: 14px; }
-.ct-field > span { display: block; font: 700 14px var(--ct-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-dim); margin-bottom: 5px; }
+/* The label only: a helper line under the input is .ct-fine and stays
+   in running text, not in condensed capitals. */
+.ct-field > span:not(.ct-fine) { display: block; font: 700 14px var(--ct-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-dim); margin-bottom: 5px; }
 
 .ct-input {
   width: 100%;
