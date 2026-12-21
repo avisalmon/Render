@@ -17,6 +17,40 @@ Newest first.
 
 ---
 
+## PM-155 · 2026-12-21 · matazim: a new report counted students and "finished" differently from the screens beside it
+
+**What happened.** Lital asked (C64) for a snapshot: how many students, how
+many finished two הדרכות, how many one, by school. The bot built it in one run
+(SPR-M.100) on מגמות's population, every `MemberProfile` in reach minus the
+adults, and on certificates of any הדרכה. The next morning she wrote that the
+numbers were wrong, both the students per school and the completions. The כל
+בתי הספר page counts `Student` rows minus the rejected and the taken out, and
+the path counts a הדרכה done by its lessons; a certificate waits for the
+hand-in to the leader (REQ-M.179). So the new page disagreed with the screens
+she already trusts, and read almost nobody as finished. The question the bot
+asked back even named the wrong pair (Scratch and Tinkercad; the path's first
+step is the two Scratch הדרכות).
+
+**Why the process let it.** The sprint reused the nearest function (מגמות's
+`population`) instead of asking which screen already answers "who is a
+student" and "what is finished". Its tests pinned the numbers to its own
+fixture, which agreed with itself; nothing compared the new page with the
+schools page or the path. Screenshots cannot catch it: every number matched
+the seed.
+
+**Rule.** A report that counts something another screen already counts takes
+that screen's definition, by calling the same function, and a test pins the
+two numbers equal on the same data. "Finished" is the one the person sees on
+their own path, not a side record that waits on a further step. When the user's
+words are ambiguous, read the product's own plan (the year path) before asking.
+Here: `snapshot` reads `visible_students` minus rejected and revoked and
+`schools._school_of`; finished is every lesson done or the certificate;
+`test_the_schools_add_up_and_match_the_schools_page` (SPR-M.101).
+
+Here: docs/building_an_app.md mistake 131
+BKM: FullStackBKM mistake 153 (7144510)
+
+---
 ## PM-154 · 2026-12-21 · academia360: anyone signed in could read a hidden researcher through the talk-back forms
 
 **What happened.** The daily security sweep found that academia360's
