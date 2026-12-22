@@ -2286,3 +2286,14 @@ a day without an answer is a failed channel: it changes channel (a chat
 that starts work and reads the board fixes or raises it first, before its
 own task) rather than repeating louder (PM-156).
 
+### 133. "Blocked" is not "nothing to do"; history is trimmed by time
+
+The release train hit a conflict merging the shared tree, found no change
+left, and said "nothing to ship"; then its history trimmed the request the
+moment it finished (a waiting request sits first in the list, and the trim
+kept the last 100 by position), so `ship --wait` printed `null`. *Rule:* a
+tool that does nothing because something stopped it names that as its
+result; history is trimmed by time, never by position, with a test that a
+just-finished record can be read while the history is full (PM-157).
+
+

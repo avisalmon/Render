@@ -301,6 +301,37 @@ def test_a_conflict_is_reported_not_forced(world):
     assert world.request(rid)["status"] == "conflict"
 
 
+def test_a_conflict_in_the_shared_tree_is_called_a_conflict_not_nothing_to_ship(world):
+    """2026-12-22: local main and origin both edited one file; the train
+    said "nothing to ship" and the chat could not tell why."""
+    write(world.bot, "docs/readme.md", "from main\n")
+    commit(world.bot, "main edits the readme")
+    sh("git", "push", "-q", "origin", "HEAD:main", cwd=world.bot, env={**os.environ, "RELEASE_TRAIN": "1"})
+    write(world.shared, "docs/readme.md", "from the shared tree\n")
+    commit(world.shared, "shared edits the same line")
+    rid = train.ship("alpha")
+    result = train.run_train()
+    assert result["result"] == "conflict"
+    assert world.request(rid)["status"] == "conflict"
+
+
+def test_a_finished_request_can_still_be_read_when_the_history_is_full(world):
+    """2026-12-22: a waiting request sits first in the list, so when it
+    finished it was the one trimmed, and ship --wait printed null."""
+    def fill(state):
+        state["requests"] = [
+            {"id": f"Rold{i:03d}", "app": "alpha", "status": "shipped", "created": f"2026-10-01T00:00:{i % 60:02d}+02:00"}
+            for i in range(100)
+        ]
+    train.update(fill)
+    write(world.shared, "alpha/logic.py", "VALUE = 3\n")
+    commit(world.shared, "alpha change")
+    rid = train.ship("alpha")
+    train.run_train()
+    assert world.request(rid)["status"] == "shipped"
+    assert train.wait_for(rid, 5)["status"] == "shipped"
+
+
 # ------------------------------------------------------- one at a time, healed
 
 
