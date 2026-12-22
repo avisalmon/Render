@@ -17,7 +17,7 @@ Newest first.
 
 ---
 
-## PM-154 · 2026-12-21 · the release train's task was gone for seven weeks
+## PM-156 · 2026-12-21 · the release train's task was gone for seven weeks
 
 **What happened.** The scheduled task `release-train` disappeared on
 2026-11-02 at about 18:07 (its last heartbeat). From then on trains ran
@@ -35,13 +35,75 @@ task. Who or what deleted the task is unknown: Task Scheduler's history
 log is off on this PC, no chat transcript shows a delete, and the system
 log shows no reboot or crash that evening.
 
-**Rule.** Mistake 130: every scheduled job the site depends on keeps a
+**Rule.** Mistake 132: every scheduled job the site depends on keeps a
 saved definition and the `pc-heal` watchdog registers a missing one
 again; an alert repeated for a day without an answer is a failed
 channel, and a chat that sees it on the board fixes or raises it first.
 
-Here: docs/building_an_app.md mistake 130; docs/procedures/release_train.md "Staying alive"; CLAUDE.md (board alerts)
+Here: docs/building_an_app.md mistake 132; docs/procedures/release_train.md "Staying alive"; CLAUDE.md (board alerts)
 BKM: FullStackBKM mistake 154 (dd50bdf)
+
+---
+## PM-155 · 2026-12-21 · matazim: a new report counted students and "finished" differently from the screens beside it
+
+**What happened.** Lital asked (C64) for a snapshot: how many students, how
+many finished two הדרכות, how many one, by school. The bot built it in one run
+(SPR-M.100) on מגמות's population, every `MemberProfile` in reach minus the
+adults, and on certificates of any הדרכה. The next morning she wrote that the
+numbers were wrong, both the students per school and the completions. The כל
+בתי הספר page counts `Student` rows minus the rejected and the taken out, and
+the path counts a הדרכה done by its lessons; a certificate waits for the
+hand-in to the leader (REQ-M.179). So the new page disagreed with the screens
+she already trusts, and read almost nobody as finished. The question the bot
+asked back even named the wrong pair (Scratch and Tinkercad; the path's first
+step is the two Scratch הדרכות).
+
+**Why the process let it.** The sprint reused the nearest function (מגמות's
+`population`) instead of asking which screen already answers "who is a
+student" and "what is finished". Its tests pinned the numbers to its own
+fixture, which agreed with itself; nothing compared the new page with the
+schools page or the path. Screenshots cannot catch it: every number matched
+the seed.
+
+**Rule.** A report that counts something another screen already counts takes
+that screen's definition, by calling the same function, and a test pins the
+two numbers equal on the same data. "Finished" is the one the person sees on
+their own path, not a side record that waits on a further step. When the user's
+words are ambiguous, read the product's own plan (the year path) before asking.
+Here: `snapshot` reads `visible_students` minus rejected and revoked and
+`schools._school_of`; finished is every lesson done or the certificate;
+`test_the_schools_add_up_and_match_the_schools_page` (SPR-M.101).
+
+Here: docs/building_an_app.md mistake 131
+BKM: FullStackBKM mistake 153 (7144510)
+
+---
+## PM-154 · 2026-12-21 · academia360: anyone signed in could read a hidden researcher through the talk-back forms
+
+**What happened.** The daily security sweep found that academia360's
+talk-back forms (comment, like, propose a correction on a fact) looked a
+researcher up by slug with no check, although research has been hidden
+since Q.4 and is the site owner's alone since Q.11. A signed-in person
+(sign-up is open) could post to a researcher's slug, then read the
+researcher's name and, for a correction, the title, areas or unit read from
+the hidden row, on their own page /academia360/me/. The API also accepted a
+comment or a like pointed at any researcher id, and /me/ then named it.
+
+**Why the process let it.** Q.4 and Q.11 closed research where it is read:
+`access.visible`, `can_see` and the researchers' own pages, search and
+compare. The forms that take a researcher as their target are in another
+file and never asked; the tests checked the pages, not every door that
+looks the model up.
+
+**Rule.** When a model's circle narrows, grep the model and every foreign
+key to it; every lookup by slug or id and every row linking to it passes the
+same check, with a test per door (mistake 130, rule 51). Here: `talk._target`
+gives 404 unless `sees_research`, /me/ names no hidden researcher, and the
+API refuses a non-admin row pointing at a research row
+(`access.points_at_hidden_research`).
+
+Here: docs/building_an_app.md mistake 130 and rule 51
+BKM: FullStackBKM mistake 152 (173ee2b)
 
 ---
 

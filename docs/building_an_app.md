@@ -1210,6 +1210,9 @@ with insight. Keep the list and run it at every launch:
 - A `hidden`, `published` or `active` flag: is the hidden row filtered out
   of the public API too, not only out of the page? And can the row's owner
   write the flag back through the API (mistake 126)?
+- A model whose circle narrowed (hidden, owner-only): every
+  `get_object_or_404(Model, slug=...)`, every form that takes its id and
+  every foreign key to it asks the same check as its own page (mistake 130).
 - `serve(`, `MEDIA_URL`: what lives under the public folder, and is any of
   it private? Private files get their own folder and a checking view.
 - Every paid call site (`OpenAI(`, `responses.create`, `transcriptions`):
@@ -2242,8 +2245,35 @@ the table under each chart. Time is bucketed in the place's own timezone
 (rule: times belong to a place). Logs are not the record: they expire
 and may be closed to the agent on the day they are needed.
 
+### 130. Closing a model closes every door that looks it up, not only its own pages
 
-### 130. A job that keeps things alive is kept alive itself; an alarm nobody reads is not an alarm
+Academia360 hid its researchers (Q.4, then the site owner's alone in Q.11)
+through the one read filter and the researchers' own pages. The talk-back
+forms (comment, like, propose a correction) found a researcher by slug with
+no check, and the person's own page then printed the researcher's name and
+the value read from the hidden row; the API took a comment pointed at any
+researcher id the same way. Sign-up is open, so anyone could read them
+(PM-154). *Rule:* when a model's circle narrows, grep the model's name and
+every foreign key to it across views, forms and serializers; every lookup
+by slug or id, and every row that links to it, passes the same check as the
+model's own page, with a test per door that the closed reader gets 404 and
+nothing of the row.
+
+### 131. A new count of something already counted uses the same definition, and a test says so
+
+A snapshot report counted "students" as every profile in reach and "finished"
+as a certificate of any course, while the schools page beside it counted
+enrolled students and the student's own path counted a course done by its
+lessons (the certificate waits on a hand-in). The owner saw at once that the
+numbers were wrong (PM-155). *Rule:* before writing a new count, find the
+screen that already shows that number and call its function rather than the
+nearest similar one; "finished" is what the person sees on their own page. A
+test builds one fixture and asserts the new report and the existing screen
+give the same number. When the request is ambiguous, read the product's own
+plan before asking back.
+
+
+### 132. A job that keeps things alive is kept alive itself; an alarm nobody reads is not an alarm
 
 The release train's scheduled task vanished on 2026-11-02 (cause unknown:
 the PC's Task Scheduler history was off) and stayed gone seven weeks. No
@@ -2254,5 +2284,5 @@ keeps its saved definition, and a watchdog that runs often registers a
 missing one again by itself and logs it. An alert that has repeated for
 a day without an answer is a failed channel: it changes channel (a chat
 that starts work and reads the board fixes or raises it first, before its
-own task) rather than repeating louder.
+own task) rather than repeating louder (PM-156).
 

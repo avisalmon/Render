@@ -3376,6 +3376,12 @@ div.mz-grad-meeting { display: block; margin-block-end: 18px; }
 .mz-sheet thead th { font-weight: 500; color: var(--mz-muted); font-size: .82rem; white-space: nowrap; }
 .mz-sheet tbody th { font-weight: 500; color: var(--mz-ink); }
 .mz-sheet td { font-variant-numeric: tabular-nums; color: var(--mz-body); }
+/* SPR-M.100: a narrow table that must fit a 320px phone without a sideways scroll. */
+@media (max-width: 600px) {
+  .mz-sheet-tight { font-size: .84rem; }
+  .mz-sheet-tight th, .mz-sheet-tight td { padding: 8px 3px; }
+  .mz-sheet-tight thead th { white-space: normal; }
+}
 .mz-trends-note { font-size: .85rem; margin: 10px 0 0; }
 .mz-empty { color: var(--mz-muted); margin: 0; }
 
@@ -3406,6 +3412,8 @@ div.mz-grad-meeting { display: block; margin-block-end: 18px; }
 }
 @media (max-width: 640px) {
   .mz-kpis { grid-template-columns: repeat(2, 1fr); }
+  /* SPR-M.101: an odd number of tiles; the first takes the whole row, none is left alone. */
+  .mz-kpis-odd > .mz-kpi:first-child { grid-column: 1 / -1; }
   .mz-kpi-value { font-size: 1.6rem; }
   .mz-cols { height: 130px; }
   .mz-cols-stacked { height: 170px; }

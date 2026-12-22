@@ -78,7 +78,7 @@ A pre-push hook refuses everything else.
   `C:\Users\avisa\.claude\release-train\board.md`. A failure it names as your
   app's is yours to fix. An alert under "Alerts" that belongs to no app (a
   missing task, no nightly, a silent bot) goes to Avi in your first message,
-  before your own task, every chat, until it clears (PM-154: one stayed
+  before your own task, every chat, until it clears (PM-156: one stayed
   seven weeks while every chat read past it).
 - Before editing a shared file (`render.yaml`, `mysite/settings.py`,
   `mysite/urls.py`, `requirements*.txt`, `pyproject.toml`, `CLAUDE.md`):

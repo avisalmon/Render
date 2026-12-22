@@ -1492,6 +1492,13 @@ class ActivityEventViewSet(ReadOnlyScoped):
         data["end"] = data["end"].isoformat()
         return Response(data)
 
+    @action(detail=False, methods=["get"], permission_classes=[IsProgramManager])
+    def snapshot(self, request):
+        """SPR-M.100, REQ-M.240: the numbers of תמונת מצב."""
+        from .snapshot import snapshot
+
+        return Response(snapshot(request.user))
+
 
 # Every model in this app, and the route it answers on. Kept here rather than in
 # urls.py so that adding a model and forgetting its endpoint is visible in one

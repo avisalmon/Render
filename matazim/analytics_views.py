@@ -35,3 +35,13 @@ def staff_analytics(request):
         "matazim/staff_analytics.html",
         shell(request, "staff", data=data, periods=periods, buckets=buckets, chosen=chosen),
     )
+
+
+@login_required(login_url=LOGIN_URL)
+def staff_snapshot(request):
+    """REQ-M.240. Lital, 2026-12-20: כמה תלמידים רשומים, כמה סיימו 2, כמה סיימו 1,
+    חלוקה לפי בתי ספר."""
+    from .snapshot import snapshot
+
+    _staff_or_403(request)
+    return render(request, "matazim/staff_snapshot.html", shell(request, "staff", data=snapshot(request.user)))

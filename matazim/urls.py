@@ -90,6 +90,7 @@ urlpatterns = [
     path("staff/people/", overview_views.staff_people, name="staff_people"),
     path("staff/schools/", overview_views.staff_schools, name="staff_schools"),
     path("staff/trends/", analytics_views.staff_analytics, name="staff_analytics"),
+    path("staff/snapshot/", analytics_views.staff_snapshot, name="staff_snapshot"),
     # SPR-M.57 — the two tutorials. Read-only, so they sit with the reports
     # rather than with the tools that change something.
     path("staff/guide/", guide_views.staff_guide, name="staff_guide"),
