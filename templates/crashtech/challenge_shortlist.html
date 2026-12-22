@@ -1,8 +1,8 @@
-{% extends "crashtech/base.html" %}
+{% extends "crashtech/base.html" %}{% load crashtech_tags %}
 {% block title %}Shortlist &middot; {{ challenge.title }}{% endblock %}
 {% block screen %}shortlist{% endblock %}
 {% block nav %}<a href="{% url 'crashtech:judging' hackathon.slug %}">&larr; Judging</a>{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}
 Rule 8.2, step one, as a COMPARISON. Every entry on one screen rather than
 one at a time, because the question is not "is this good" but "is this one
@@ -27,10 +27,10 @@ the work does.
     {% comment %}A shortlisted card has to be obvious at a glance. With
     seventy entries, reading the button text on each one to find out which
     are in is not a comparison any more.{% endcomment %}
-    <div class="ct-card" style="margin:0;display:flex;flex-direction:column;gap:9px{% if entry.submission.is_finalist %};border-color:var(--ct-primary){% endif %}">
+    <div class="ct-card" style="margin:0;display:flex;flex-direction:column;gap:9px{% if entry.submission.is_finalist %};border-color:var(--ct-purple){% endif %}">
       <p class="ct-cap" style="margin:0;display:flex;justify-content:space-between;gap:8px">
         <span>{{ entry.submission.team.anon_label }}</span>
-        {% if entry.submission.is_finalist %}<span style="color:var(--ct-primary)">Shortlisted</span>{% endif %}
+        {% if entry.submission.is_finalist %}<span style="color:var(--ct-purple)">Shortlisted</span>{% endif %}
       </p>
 
       {% for file in entry.files %}
@@ -66,4 +66,49 @@ the work does.
     <div class="ct-empty">Nobody submitted to this challenge.</div>
   {% endfor %}
 </div>
+
+{% if places and places.rows %}
+  {% comment %}Data model §10.3 (Avi, 2026-12-20: "C with A as fallback").
+  The average grade sets the places and nothing is stored; a judge may set
+  the whole order by hand. A tie on a paying place and a judge who has not
+  graded are NAMED here, because publishing waits for both and a blocked
+  button that does not say why reads as broken.{% endcomment %}
+  <h2 style="margin-top:30px">Places</h2>
+  <p class="ct-lede" style="margin-bottom:12px">
+    {% if places.state.by_hand %}
+      Set by hand by {{ places.state.set_by|ct_name:"a judge" }}{% if places.state.set_at %}, {{ places.state.set_at|date:"d M, H:i" }}{% endif %}.
+      The grades no longer decide the order until it is cleared.
+    {% else %}
+      By the average grade, highest first. Every place that pays needs an
+      entry with no tie before the results can be published.
+    {% endif %}
+  </p>
+
+  {% for problem in places.problems %}<p class="ct-note ct-note--warn">{{ problem }}</p>{% endfor %}
+
+  <form method="post">{% csrf_token %}
+    {% for row in places.rows %}
+      <div class="ct-row ct-row--still">
+        <span class="ct-mono" style="font-size:22px;min-width:2.2em;color:var(--ct-yellow)">{% if row.place %}{{ row.place }}{% else %}-{% endif %}</span>
+        <span class="ct-row-main"><b>{{ row.submission.team.anon_label }}</b>
+          <span>{% if row.average is not None %}Average grade <span class="ct-mono">{{ row.average|floatformat:"-2" }}</span>{% elif not places.state.by_hand %}Not graded yet{% endif %}</span></span>
+        <span class="ct-mono">{% if row.bonus %}+{{ row.bonus }}{% endif %}</span>
+        {% if may_grade and not blocker %}
+          <input class="ct-input ct-mono" name="place_{{ row.submission.pk }}" inputmode="numeric"
+                 aria-label="Place for {{ row.submission.team.anon_label }}"
+                 style="width:70px;min-height:40px" value="{% if places.state.by_hand and row.place %}{{ row.place }}{% endif %}">
+        {% endif %}
+      </div>
+    {% endfor %}
+    {% if may_grade and not blocker %}
+      <p class="ct-fine">Set the order by hand: type 1, 2, 3 against the entries,
+        at least down to the last place that pays, and save. Use it when the
+        panel would rather confer, or to settle a tie.</p>
+      <button class="ct-btn ct-btn--primary" name="set_places" value="1">Set the order by hand</button>
+      {% if places.state.by_hand %}
+        <button class="ct-btn" name="clear_places" value="1">Clear it, back to the grades</button>
+      {% endif %}
+    {% endif %}
+  </form>
+{% endif %}
 {% endblock %}

@@ -2,7 +2,7 @@
 {% block title %}The museum &middot; {{ hackathon.name }}{% endblock %}
 {% block screen %}museum-edit{% endblock %}
 {% block nav %}{% include "crashtech/_event_nav.html" %}{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}The only two things a human adds to a museum: a paragraph and a
 decision about photographs. Everything else on that page computed itself
 (Rule 9.1), which is the point: opening a blank page after a sleepless

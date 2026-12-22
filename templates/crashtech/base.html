@@ -17,10 +17,11 @@ has no reason to know babook exists.
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}CrashTech{% endblock %}</title>
   <meta name="description" content="{% block description %}CrashTech runs hardware hackathons: kits, secret challenges, 24 hours, and a permanent public exhibition of what was made.{% endblock %}">
-  <meta name="theme-color" content="#0A1020">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <meta name="theme-color" content="#0a0a0a">
+  {% comment %}The fonts are self-hosted in static/crashtech/fonts and
+  declared in the stylesheet (spec Rule 11.9.6): nothing is fetched from
+  Google at run time.{% endcomment %}
+  <link rel="preload" href="{% static 'crashtech/fonts/barlow-condensed-normal-800.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'crashtech/crashtech.css' %}">
 </head>
 <body data-screen="{% block screen %}page{% endblock %}">
@@ -53,6 +54,7 @@ it.
       </div>
     </div>
   </header>
+  {% block stripe %}{% endblock %}
 
   <main class="ct-main">
     {% if messages %}

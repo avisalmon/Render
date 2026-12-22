@@ -2,7 +2,7 @@
 {% block title %}Grade {{ submission.team.anon_label }}{% endblock %}
 {% block screen %}grade{% endblock %}
 {% block nav %}<a href="{% url 'crashtech:shortlist' hackathon.slug challenge.pk %}">&larr; {{ challenge.title|truncatechars:24 }}</a>{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}Rule 8.2, step two. The criteria are ON THE SCREEN, because a
 grade given against remembered criteria is a different grade from one
 given against the written ones, and the team was told what they were.{% endcomment %}

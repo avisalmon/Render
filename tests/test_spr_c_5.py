@@ -781,7 +781,8 @@ def test_a_shortlisted_card_is_marked_as_shortlisted(client):
         f"/crashtech/e/{event.slug}/judging/{challenge.pk}/shortlist/"
     ).content.decode()
     assert "Shortlisted" in body
-    assert "border-color:var(--ct-primary)" in body
+    # Purple: a creativity entry (spec Rule 11.9.1, race control).
+    assert "border-color:var(--ct-purple)" in body
 
 
 def test_the_spot_check_shows_the_teams_own_note(client):

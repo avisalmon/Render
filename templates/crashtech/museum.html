@@ -14,7 +14,8 @@ from consent on every request (Rule 9.4), so a team withdrawing in three
 years disappears without anybody deleting anything.
 {% endcomment %}
 {% block nav %}<a href="{% url 'crashtech:museum_index' %}">All events</a>{% endblock %}
-{% block milestone %}<span class="ct-milestone">Finished</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="museum">Finished</span>{% endblock %}
+{% block stripe %}<div class="ct-stripe"></div>{% endblock %}
 {% block content %}
 
 <h1>{{ hackathon.name }}</h1>

@@ -1,42 +1,137 @@
-/* CrashTech — its own look, never babook's (spec Rule 2.2.1).
+/* CrashTech: its own look, never babook's (spec Rule 2.2.1).
  *
- * Dark, technical, English and LTR. It inherits the deep navy ground of
- * the 2026 TechCrash site so a returning participant recognises the thing,
- * with one deliberate change: that site's primary was #0071c5, which is
- * Intel's brand blue, and Intel was a sponsor on it. Tying the product's
- * identity to one sponsor is awkward the year they are not one, and wrong
- * the moment the kit becomes a Raspberry Pi. So the teal that was already
- * the accent is promoted to primary. It is distinctive and belongs to
- * nobody.
+ * Race control (spec 11.9, chosen by Avi 2026-12-14 from design round 1,
+ * docs/crashtech/design/round1/B_race.html). The event is a race: black,
+ * one signal yellow, condensed capitals, a timing tower. Loud on purpose,
+ * built for a hall at 3 am and a phone held at arm's length.
  *
- * The type carries the identity more than the colour does. IBM Plex was
- * commissioned for an engineering company and has the right edge to it,
- * and Plex Mono is the part that matters: EVERY NUMBER THAT MEANS
- * SOMETHING IS SET IN MONO. Fmax, logic elements, the countdown, points,
- * a team's label, a search field. At a hardware event the numbers are the
- * content, and treating them as a typographic class is what makes this
- * read as an instrument rather than a landing page.
+ * Colour carries meaning and is never decoration (Rule 11.9.1):
+ *   yellow  the brand, the one thing to press, a measured challenge, the podium
+ *   purple  the best measured result; a creativity challenge
+ *   green   done, verified, running
+ *   red     the bar of a measured challenge, a refusal, a real error
+ *   grey    secondary text, and "waiting for a person"
+ * Red never means "not yet" (Rule 11.8).
+ *
+ * EVERY NUMBER THAT MEANS SOMETHING IS SET IN MONO (Rule 11.9.2): points,
+ * times, the clock, a measured value, a place. At a hardware event the
+ * numbers are the content.
+ *
+ * The fonts are served from here, not from Google (Rule 11.9.6): the
+ * hall's wifi is bad, and a visitor's address is nobody else's business.
+ * Barlow and Roboto Mono, both SIL OFL, licences beside the files.
  */
 
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/barlow-normal-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/barlow-normal-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/barlow-normal-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url("fonts/barlow-condensed-italic-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/barlow-condensed-normal-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/barlow-condensed-normal-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("fonts/barlow-condensed-normal-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Roboto Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/roboto-mono-variable.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Roboto Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/roboto-mono-variable.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  --ct-ground: #0A1020;
-  --ct-surface: #141C2E;
-  --ct-raised: #1C2740;
-  --ct-line: #243247;
-  --ct-ink: #E6EDF7;
-  --ct-dim: #8FA3BE;
+  --ct-black: #0a0a0a;
+  --ct-carbon: #141414;
+  --ct-raised: #1c1c1c;
+  --ct-line: #262626;
+  --ct-white: #f5f5f0;
+  --ct-grey: #8a8a85;
+  --ct-yellow: #ffd400;
+  --ct-purple: #b14bff;
+  --ct-green: #2ee06b;
+  --ct-red: #ff2e2e;
 
-  --ct-primary: #00C7B7;
-  --ct-primary-ink: #04211F;
-  /* Amber is "waiting, or a human has to look at this". It is why a
-     creativity challenge never reads as a failure (Rule 11.8). */
-  --ct-amber: #FFB020;
-  --ct-red: #FF5C5C;
+  /* The roles the templates speak in. Kept as names so a template says
+     what it means ("ground", "dim", "go"), and the race palette fills them. */
+  --ct-ground: var(--ct-black);
+  --ct-surface: var(--ct-carbon);
+  --ct-ink: var(--ct-white);
+  --ct-dim: var(--ct-grey);
+  --ct-primary: var(--ct-yellow);
+  --ct-primary-ink: #000;
+  --ct-go: var(--ct-green);
+  /* "Still needed": something the team must act on, so the act colour. */
+  --ct-amber: var(--ct-yellow);
 
-  --ct-r: 8px;
+  --ct-r: 0;
   --ct-tap: 44px;
-  --ct-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --ct-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ct-cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --ct-sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ct-mono: "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -49,12 +144,10 @@ body {
   background: var(--ct-ground);
   color: var(--ct-ink);
   font-family: var(--ct-sans);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
-
-/* ---- layout ---------------------------------------------------------- */
 
 .ct-app {
   min-height: 100dvh;
@@ -76,7 +169,14 @@ body {
 
 .ct-head {
   border-bottom: 1px solid var(--ct-line);
-  background: var(--ct-surface);
+  background: var(--ct-black);
+}
+
+/* The hazard stripe, public pages only (Rule 11.9.3): a template opts in
+   with {% block stripe %}. Never on a working screen. */
+.ct-stripe {
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, var(--ct-yellow) 0 14px, var(--ct-black) 14px 28px);
 }
 
 .ct-head-in {
@@ -90,10 +190,12 @@ body {
 }
 
 .ct-brand {
-  font-family: var(--ct-mono);
-  font-weight: 600;
-  font-size: 15px;
-  letter-spacing: -0.02em;
+  font-family: var(--ct-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0.02em;
   color: var(--ct-ink);
   text-decoration: none;
   white-space: nowrap;
@@ -111,7 +213,9 @@ body {
 .ct-nav a {
   color: var(--ct-dim);
   text-decoration: none;
-  font-size: 13.5px;
+  font: 700 15px/1.2 var(--ct-cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   padding: 4px 0;
 }
 
@@ -121,57 +225,70 @@ body {
 .ct-head-end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 
 /* The current milestone, on screen on every page for every role
-   (Rule 11.4). It is the one piece of context that changes what
-   everything else means. */
+   (Rule 11.4), as the race flag (Rule 11.9.3). It is the one piece of
+   context that changes what everything else means. Yellow until the
+   event runs; data-state="live" is the green flag, closed and museum
+   chequered. */
 .ct-milestone {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: var(--ct-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font: 700 14px/1 var(--ct-cond);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ct-primary);
-  border: 1px solid var(--ct-primary);
-  border-radius: 999px;
-  padding: 5px 11px;
+  color: #000;
+  background: var(--ct-yellow);
+  padding: 6px 10px;
   white-space: nowrap;
 }
-
-.ct-milestone::before {
+.ct-milestone[data-state="live"] { background: var(--ct-green); }
+/* Closed and museum: the chequered flag, as a square before the words
+   so the words stay readable. */
+.ct-milestone[data-state="closed"],
+.ct-milestone[data-state="museum"] { background: var(--ct-white); gap: 8px; }
+.ct-milestone[data-state="closed"]::before,
+.ct-milestone[data-state="museum"]::before {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--ct-primary);
-  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  background: repeating-conic-gradient(#000 0 25%, var(--ct-white) 0 50%) 0 0 / 7px 7px;
+  box-shadow: 0 0 0 1px #000;
 }
 
 /* ---- type ------------------------------------------------------------ */
 
-h1, h2, h3 { margin: 0 0 8px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
-h1 { font-size: 28px; }
-h2 { font-size: 20px; }
-h3 { font-size: 16px; }
+/* Headings in condensed capitals (Rule 11.9.2). The page title is the
+   italic of the brand, the rest upright. */
+h1, h2, h3 {
+  margin: 0 0 8px;
+  font-family: var(--ct-cond);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+h1 { font-size: 40px; font-style: italic; }
+h2 { font-size: 26px; }
+h3 { font-size: 20px; font-weight: 700; }
 
 p { margin: 0 0 12px; }
 
-.ct-lede { color: var(--ct-dim); font-size: 14px; margin-bottom: 22px; }
-.ct-fine { color: var(--ct-dim); font-size: 12.5px; }
-.ct-mono { font-family: var(--ct-mono); }
+.ct-lede { color: var(--ct-dim); font-size: 16px; margin-bottom: 22px; }
+.ct-fine { color: var(--ct-dim); font-size: 13.5px; }
+.ct-mono { font-family: var(--ct-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
 
 .ct-cap {
-  font-family: var(--ct-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
+  font-family: var(--ct-cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ct-dim);
   margin: 0 0 10px;
 }
 
-a { color: var(--ct-primary); }
+/* Links are white with a yellow rule: yellow fill is kept for the one
+   thing to press (Rule 11.9.1). */
+a { color: var(--ct-ink); text-decoration-color: var(--ct-yellow); text-underline-offset: 3px; }
 
 /* ---- surfaces -------------------------------------------------------- */
 
@@ -196,15 +313,15 @@ a { color: var(--ct-primary); }
   color: inherit;
 }
 
-.ct-row:hover { border-color: var(--ct-primary); }
+a.ct-row:hover { border-color: var(--ct-primary); }
 .ct-row-main { flex: 1; min-width: 0; }
 /* Direct children only, both of them. A descendant selector here made
    every nested <b> a block, so emphasis inside a sentence broke the line
    and left the next clause starting with a colon; and it left a second
    explanatory line running on from the first with no break at all. Both
    showed up in one screenshot of the kind picker. */
-.ct-row-main > b { display: block; font-weight: 500; font-size: 14.5px; }
-.ct-row-main > span { display: block; color: var(--ct-dim); font-size: 12.5px; }
+.ct-row-main > b { display: block; font: 700 19px/1.15 var(--ct-cond); text-transform: uppercase; letter-spacing: 0.01em; }
+.ct-row-main > span { display: block; color: var(--ct-dim); font-size: 13.5px; }
 
 .ct-grid {
   display: grid;
@@ -228,22 +345,22 @@ a { color: var(--ct-primary); }
 /* ---- tags ------------------------------------------------------------ */
 
 .ct-tag {
-  font-family: var(--ct-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
+  font-family: var(--ct-cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 4px 8px;
-  border-radius: 5px;
+  padding: 3px 8px;
+  border-radius: 0;
   white-space: nowrap;
   border: 1px solid var(--ct-line);
   color: var(--ct-dim);
   background: var(--ct-surface);
 }
 
-.ct-tag--go { background: rgba(0, 199, 183, 0.14); color: var(--ct-primary); border-color: rgba(0, 199, 183, 0.4); }
-.ct-tag--wait { background: rgba(255, 176, 32, 0.12); color: var(--ct-amber); border-color: rgba(255, 176, 32, 0.38); }
-.ct-tag--stop { background: rgba(255, 92, 92, 0.12); color: var(--ct-red); border-color: rgba(255, 92, 92, 0.38); }
+.ct-tag--go { background: var(--ct-green); color: #000; border-color: var(--ct-green); }
+.ct-tag--wait { background: transparent; color: var(--ct-yellow); border-color: var(--ct-yellow); }
+.ct-tag--stop { background: var(--ct-red); color: #000; border-color: var(--ct-red); }
 
 /* ---- controls -------------------------------------------------------- */
 
@@ -253,30 +370,36 @@ a { color: var(--ct-primary); }
   justify-content: center;
   min-height: var(--ct-tap);
   padding: 11px 18px;
-  border-radius: var(--ct-r);
-  border: 1px solid var(--ct-line);
-  background: var(--ct-surface);
+  border-radius: 0;
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--ct-white);
+  background: transparent;
   color: var(--ct-ink);
-  font: 500 14px/1 var(--ct-sans);
+  font: 800 17px/1 var(--ct-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
 
-.ct-btn:hover { border-color: var(--ct-primary); }
+.ct-btn:hover { box-shadow: inset 0 0 0 2px var(--ct-yellow); }
 
+/* The one thing to press (Rule 11.9.3): yellow, the right edge cut. */
 .ct-btn--primary {
   background: var(--ct-primary);
-  border-color: var(--ct-primary);
+  box-shadow: none;
   color: var(--ct-primary-ink);
-  font-weight: 600;
+  padding-right: 28px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
 }
+.ct-btn--primary:hover { box-shadow: none; background: #ffe14d; }
 
 .ct-btn--wide { width: 100%; }
 
 /* Sign in and sign up: Google first and big, the password folded away
    (Avi, 2026-11-30). The G sits on a white disc so it reads on the blue. */
 .ct-google { gap: 10px; min-height: 52px; max-width: 440px; font-size: 15px; margin-bottom: 18px; }
-.ct-google svg { width: 18px; height: 18px; padding: 3px; background: #fff; border-radius: 50%; flex: 0 0 auto; }
+.ct-google svg { width: 22px; height: 22px; padding: 3px; background: #fff; border-radius: 50%; flex: 0 0 auto; }
 .ct-more { max-width: 440px; font-size: 13px; color: var(--ct-dim); }
 .ct-more > summary { cursor: pointer; text-decoration: underline; min-height: var(--ct-tap); display: inline-flex; align-items: center; }
 .ct-more[open] > summary { margin-bottom: 10px; }
@@ -287,7 +410,9 @@ a { color: var(--ct-primary); }
 .ct-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 .ct-field { display: block; margin-bottom: 14px; }
-.ct-field > span { display: block; font-size: 13px; color: var(--ct-dim); margin-bottom: 5px; }
+/* The label only: a helper line under the input is .ct-fine and stays
+   in running text, not in condensed capitals. */
+.ct-field > span:not(.ct-fine) { display: block; font: 700 14px var(--ct-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ct-dim); margin-bottom: 5px; }
 
 .ct-input {
   width: 100%;
@@ -295,12 +420,13 @@ a { color: var(--ct-primary); }
   padding: 11px 13px;
   border-radius: var(--ct-r);
   border: 1px solid var(--ct-line);
-  background: var(--ct-ground);
+  background: var(--ct-carbon);
   color: var(--ct-ink);
-  font: 400 15px/1.4 var(--ct-sans);
+  font: 400 16px/1.4 var(--ct-sans);
 }
+/* One yellow edge on a focused field, not a border and an outline. */
+.ct-input:focus, .ct-input:focus-visible { border-color: var(--ct-yellow); box-shadow: inset 0 0 0 1px var(--ct-yellow); outline: none; }
 
-.ct-input:focus-visible,
 .ct-btn:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--ct-primary);
@@ -321,9 +447,9 @@ a:focus-visible {
 }
 
 .ct-note--warn {
-  background: rgba(255, 176, 32, 0.09);
-  border-color: rgba(255, 176, 32, 0.32);
-  color: var(--ct-amber);
+  border-color: var(--ct-yellow);
+  box-shadow: inset 4px 0 0 var(--ct-yellow);
+  color: var(--ct-ink);
 }
 
 /* ---- empty states ---------------------------------------------------- */
@@ -347,9 +473,11 @@ a:focus-visible {
 }
 
 .ct-foot span {
-  font-family: var(--ct-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-family: var(--ct-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.1em;
   color: var(--ct-dim);
 }
 
@@ -368,21 +496,23 @@ a:focus-visible {
   border: 1px solid var(--ct-line);
 }
 .ct-band .ct-cap { margin: 0; }
-.ct-band-line { font-size: 19px; font-weight: 600; }
-.ct-band--live { border-color: var(--ct-amber); background: rgba(255, 176, 32, 0.07); }
-.ct-band--live .ct-cap { color: var(--ct-amber); }
+.ct-band-line { font: 700 24px/1.15 var(--ct-cond); text-transform: uppercase; }
+/* During the 24 hours the band is the gap board of the phone mock: the
+   clock big in mono, a yellow rule under it. */
+.ct-band--live { border-color: var(--ct-line); border-bottom: 3px solid var(--ct-yellow); }
+.ct-band--live .ct-cap { color: var(--ct-yellow); }
 .ct-clock {
   font-family: var(--ct-mono);
-  font-size: 40px;
-  font-weight: 600;
+  font-size: 48px;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.ct-band--results { border-color: var(--ct-primary); gap: 8px; }
+.ct-band--results { border-bottom: 3px solid var(--ct-yellow); gap: 8px; }
 .ct-band--results .ct-btn { margin-top: 8px; align-self: flex-start; }
 .ct-podium { display: flex; align-items: baseline; gap: 12px; font-size: 16px; }
-.ct-podium-place { color: var(--ct-primary); min-width: 1.4em; }
+.ct-podium-place { font: italic 800 26px/1 var(--ct-cond); color: var(--ct-yellow); min-width: 1.6em; }
 .ct-podium-name { flex: 1; min-width: 0; }
 
 /* ---- facts, pages, the repository ---------------------------------- */
@@ -402,14 +532,14 @@ a:focus-visible {
   border-radius: var(--ct-r);
 }
 .ct-facts .ct-cap { margin: 0 0 2px; }
-.ct-facts b { font-weight: 500; font-size: 14.5px; }
+.ct-facts b { font: 700 18px/1.2 var(--ct-cond); text-transform: uppercase; }
 
 .ct-repo { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; margin-top: 16px; }
 .ct-repo:hover { border-color: var(--ct-primary); }
 .ct-repo .ct-cap { margin: 0; }
 /* Breaks only where it has to, never mid-word when it fits: break-all
    split "TechCrash2026" into "TechCrash202" and "6". */
-.ct-repo b { color: var(--ct-primary); font-size: 13.5px; overflow-wrap: anywhere; }
+.ct-repo b { color: var(--ct-ink); font: 500 13.5px var(--ct-mono); overflow-wrap: anywhere; }
 
 .ct-page {
   border: 1px solid var(--ct-line);
@@ -421,7 +551,8 @@ a:focus-visible {
   cursor: pointer;
   padding: 14px 16px;
   min-height: var(--ct-tap);
-  font-weight: 500;
+  font: 700 18px/1.3 var(--ct-cond);
+  text-transform: uppercase;
   list-style-position: inside;
 }
 .ct-page[open] summary { border-bottom: 1px solid var(--ct-line); }
@@ -458,7 +589,8 @@ a.ct-row:hover .ct-row-go { color: var(--ct-primary); }
 
 /* One class instead of the same inline style pasted into nine templates,
    which is how polish drifts. Still 40px: a thumb, not a cursor. */
-.ct-btn--sm { min-height: 40px; padding: 8px 13px; font-size: 13px; }
+.ct-btn--sm { min-height: 40px; padding: 8px 13px; font-size: 15px; }
+.ct-btn--sm.ct-btn--primary { padding-right: 22px; }
 
 /* Native controls in the product's colour, not the browser's blue. */
 input[type="radio"], input[type="checkbox"] { accent-color: var(--ct-primary); width: 18px; height: 18px; }
@@ -477,7 +609,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ct-primary); w
 .ct-menu-only { display: none; }
 .ct-menu-signout {
   background: none; border: 0; padding: 13px 2px; width: 100%; text-align: left;
-  font: 500 15px/1.2 var(--ct-sans); color: var(--ct-dim); cursor: pointer;
+  font: 700 17px/1.2 var(--ct-cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ct-dim); cursor: pointer;
 }
 
 @media (max-width: 900px) {
@@ -491,9 +623,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ct-primary); w
     min-height: 34px;
     padding: 6px 12px;
     border: 1px solid var(--ct-line);
-    border-radius: var(--ct-r);
-    font-size: 13px;
-    font-weight: 500;
+    border-radius: 0;
+    font: 700 15px/1 var(--ct-cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     color: var(--ct-ink);
     cursor: pointer;
   }
@@ -516,7 +649,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ct-primary); w
   .ct-menu-only { display: block; border-top: 1px solid var(--ct-line); }
   .ct-menu-items a {
     padding: 13px 2px;
-    font-size: 15px;
+    font-size: 18px;
     border-bottom: 1px solid var(--ct-line);
   }
   .ct-menu-items a:last-child { border-bottom: 0; }
@@ -526,7 +659,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--ct-primary); w
 /* ---- narrow ---------------------------------------------------------- */
 
 @media (max-width: 560px) {
-  h1 { font-size: 23px; }
+  h1 { font-size: 32px; }
   .ct-main { padding-top: 18px; }
   .ct-head-in { gap: 12px; }
 

@@ -520,6 +520,8 @@ class Challenge(models.Model):
     ]
     HIGHER, LOWER = "higher_is_better", "lower_is_better"
     DIRECTIONS = [(HIGHER, "Higher is better"), (LOWER, "Lower is better")]
+    GRADE, PLACEMENT = "grade", "placement"
+    JUDGINGS = [(GRADE, "Paid in proportion to the grade"), (PLACEMENT, "Paid by place")]
 
     hackathon = models.ForeignKey(Hackathon, on_delete=models.CASCADE, related_name="challenges")
     title = models.CharField(max_length=200)
@@ -536,18 +538,42 @@ class Challenge(models.Model):
     metric_name = models.CharField(max_length=80, blank=True, default="")
     metric_unit = models.CharField(max_length=40, blank=True, default="")
     metric_direction = models.CharField(max_length=20, choices=DIRECTIONS, default=HIGHER)
-    # Points by finishing position, e.g. [50, 30, 20, 10].
+    # Points by finishing position, e.g. [50, 30, 20, 10]. A creativity
+    # challenge judged by placement uses the same list for its places.
     rank_points = models.JSONField(default=list, blank=True)
+    # The bar (data_model.md §10.1), in `metric_unit`. Null is no bar,
+    # which is how every measured challenge before 2027 behaves. With a bar,
+    # meeting it pays `points` and only those who met it take a place.
+    qualify_value = models.DecimalField(max_digits=18, decimal_places=4, null=True, blank=True)
+    # §10.2: one line a team ticks, stored in Submission.claimed_complete.
+    # Blank is no condition. With one, an unticked number is not ranked.
+    correctness = models.CharField(max_length=200, blank=True, default="")
 
     # --- creativity challenges only ---
     max_grade = models.PositiveSmallIntegerField(default=10)
     criteria = models.TextField(blank=True, default="")
+    # §10.3, creativity only (Avi, 2026-12-20). `placement`: `points` on
+    # the team's claim that it works, then `rank_points` by the place the
+    # judges give, decided by the average grade or set by hand.
+    judging = models.CharField(max_length=10, choices=JUDGINGS, default=GRADE)
 
     class Meta:
         ordering = ["order", "id"]
 
     def __str__(self):
         return self.title
+
+    @property
+    def by_placement(self):
+        return self.kind == self.CREATIVITY and self.judging == self.PLACEMENT
+
+    @property
+    def qualify_text(self):
+        """The bar as a person writes it: 2600, not 2600.0000."""
+        if self.qualify_value is None:
+            return ""
+        text = format(self.qualify_value.normalize(), "f")
+        return text
 
     @property
     def is_judged(self):
@@ -636,7 +662,8 @@ class Submission(models.Model):
     reported_note = models.TextField(blank=True, default="")
     claimed_complete = models.BooleanField(default=False)
 
-    # Awarded immediately, on trust. Always 0 for creativity.
+    # Awarded immediately, on trust. 0 for creativity judged by grade; for
+    # creativity judged by placement, the base on the team's claim (§10.3).
     tentative_points = models.PositiveIntegerField(default=0)
     # Set when results are confirmed; null until then.
     final_points = models.PositiveIntegerField(null=True, blank=True)
@@ -651,6 +678,13 @@ class Submission(models.Model):
     finalist_set_by = models.ForeignKey(USER, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     finalist_set_at = models.DateTimeField(null=True, blank=True)
 
+    # §10.3: a place set BY HAND, the fallback. The normal order is worked
+    # out from the grades and never stored. Once any entry of a challenge
+    # has one, the hand order is the order.
+    placement = models.PositiveSmallIntegerField(null=True, blank=True)
+    placed_by = models.ForeignKey(USER, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    placed_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -658,6 +692,10 @@ class Submission(models.Model):
         ordering = ["created_at", "id"]
         constraints = [
             models.UniqueConstraint(fields=["challenge", "team"], name="ct_submission_unique"),
+            models.UniqueConstraint(
+                fields=["challenge", "placement"], condition=models.Q(placement__isnull=False),
+                name="ct_submission_one_per_place",
+            ),
         ]
 
     def __str__(self):

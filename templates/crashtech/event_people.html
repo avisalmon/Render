@@ -2,7 +2,7 @@
 {% block title %}People &middot; {{ hackathon.name }}{% endblock %}
 {% block screen %}people{% endblock %}
 {% block nav %}{% include "crashtech/_event_nav.html" %}{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% block content %}
 <h1>People</h1>
 <p class="ct-lede">An email address is enough. If they do not have an account yet,

@@ -22,11 +22,13 @@ gated on conditions it states in words rather than on a confirmation.
 from django.db import transaction
 from django.utils import timezone
 
+from . import naming
 from .models import Certificate, Challenge, Hackathon, JudgeGrade, Submission, Team
 from .scoring import standings as ranked_standings
 from .scoring import (
-    awaiting_judgement, disputed, leaderboard, points_for,
-    recompute_challenge, top_measured, unshortlisted_creativity_challenges,
+    awaiting_judgement, disputed, finalists_of, leaderboard, placement_state,
+    points_for, recompute_challenge, top_measured,
+    unshortlisted_creativity_challenges,
 )
 
 
@@ -72,6 +74,9 @@ def set_finalist(submission, judge, on=True):
         # Dropping somebody off the shortlist drops the grades with them,
         # or a later re-shortlist would silently carry an old judgement.
         submission.grades.all().delete()
+        Submission.objects.filter(pk=submission.pk).update(
+            placement=None, placed_by=None, placed_at=None,
+        )
     recompute_challenge(submission.challenge)
     return submission
 
@@ -112,6 +117,96 @@ def grade(submission, judge, value, note=""):
     )
     recompute_challenge(challenge)
     return row
+
+
+# ------------------------------------------------- places, by hand (§10.3)
+
+
+@transaction.atomic
+def set_placement(challenge, judge, order):
+    """The fallback: a judge sets the whole order of a creativity challenge
+    judged by placement, first to last, as submission pks.
+
+    Used when the panel would rather confer than grade, or to settle a tie
+    the grades left. The whole order at once, never one place at a time,
+    so two entries can never be caught sharing a place halfway through.
+    """
+    if not challenge.by_placement:
+        raise JudgingError("Only a creativity challenge paid by place has places.")
+    blocker = judging_blocker(challenge.hackathon)
+    if blocker:
+        raise JudgingError(blocker)
+    finalists = {s.pk: s for s in finalists_of(challenge)}
+    order = [int(pk) for pk in order]
+    if len(set(order)) != len(order):
+        raise JudgingError("Each entry can hold only one place.")
+    strangers = [pk for pk in order if pk not in finalists]
+    if strangers:
+        raise JudgingError("Only shortlisted entries can be placed.")
+    paying = min(len(challenge.rank_points or []), len(finalists))
+    if len(order) < paying:
+        raise JudgingError(
+            f"Place at least the first {paying}: every place that pays needs an entry."
+        )
+
+    now = timezone.now()
+    Submission.objects.filter(challenge=challenge).update(
+        placement=None, placed_by=None, placed_at=None,
+    )
+    for place, pk in enumerate(order, start=1):
+        Submission.objects.filter(pk=pk).update(placement=place, placed_by=judge, placed_at=now)
+    recompute_challenge(challenge)
+
+
+@transaction.atomic
+def clear_placement(challenge):
+    """Back to the grades."""
+    Submission.objects.filter(challenge=challenge).update(
+        placement=None, placed_by=None, placed_at=None,
+    )
+    recompute_challenge(challenge)
+
+
+def placement_blockers(challenge):
+    """Why the places of one challenge are not settled, each in words that
+    say what to do. Empty when they are."""
+    state = placement_state(challenge)
+    out = []
+    title = challenge.title
+    for group in state.ties:
+        place = state.places[group[0].pk]
+        out.append(
+            f'"{title}": ' + _and(s.team.anon_label for s in group)
+            + f" are tied for {_ordinal(place)}. A judge sets the order by hand."
+        )
+    for judge, todo in state.missing:
+        out.append(
+            f'"{title}": {naming.display_name(judge)} has not graded '
+            + _and(s.team.anon_label for s in todo) + "."
+        )
+    if state.ungraded and not state.missing:
+        out.append(
+            f'"{title}": nobody has graded ' + _and(s.team.anon_label for s in state.ungraded)
+            + ". Grade them, or set the order by hand."
+        )
+    if state.gaps:
+        out.append(
+            f'"{title}": the order set by hand has no entry in '
+            + _and(_ordinal(n) for n in state.gaps) + " place."
+        )
+    return out
+
+
+def _and(items):
+    items = list(items)
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _ordinal(n):
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
 
 
 def my_grade(submission, judge):
@@ -203,6 +298,12 @@ def publish_blockers(hackathon):
             + (" still has no grade." if len(entries) == 1 else " still have no grade."),
             "crashtech:shortlist", challenge,
         ))
+
+    for challenge in hackathon.challenges.filter(
+        kind=Challenge.CREATIVITY, judging=Challenge.PLACEMENT,
+    ):
+        for text in placement_blockers(challenge):
+            out.append(Blocker(text, "crashtech:shortlist", challenge))
 
     open_disputes = disputed(hackathon).count()
     if open_disputes:

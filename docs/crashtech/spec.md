@@ -690,6 +690,81 @@ confirmation, in words, not "are you sure".
 Rule 11.8: **creativity never renders a zero.** It renders "judged after
 the event".
 
+### 11.9 The look: race control *(Avi, 2026-12-14; rules written 2026-12-21)*
+
+Chosen from three directions in design round 1
+([design/round1/B_race.html](design/round1/B_race.html), with the other
+two kept beside it). The event is a race: black, one signal yellow,
+condensed type, a timing tower. It is loud on purpose, built for a hall at
+3 am and a phone held at arm's length. It replaces the navy, teal and IBM
+Plex look in `static/crashtech/crashtech.css` everywhere, planning screens
+included, so CrashTech has one face (F-C.9.12).
+
+Rule 11.9.1, **the palette, and what each colour means.** Colour carries
+meaning and is never decoration:
+
+| Token | Value | Means |
+| --- | --- | --- |
+| black | `#0a0a0a` | the ground |
+| carbon | `#141414` | a raised surface: a card, a band, a row |
+| line | `#262626` | rules between rows |
+| white | `#f5f5f0` | text; a completion challenge |
+| grey | `#8a8a85` | secondary text; "waiting for a person" |
+| yellow | `#ffd400` | the brand, the one primary action, a measured challenge, the podium |
+| purple | `#b14bff` | the best result of a measured challenge; a creativity challenge |
+| green | `#2ee06b` | done, verified, running ("green flag") |
+| red | `#ff2e2e` | the bar of a measured challenge, a refusal, a real error |
+
+Red is never used for "not yet": a creativity entry waiting for judges is
+grey or purple, never red (Rule 11.8). Yellow on a screen is the one thing
+to press; a second yellow button means one of them is wrong.
+
+Rule 11.9.2, **three typefaces, each with one job.** Barlow Condensed for
+headings, labels, names of teams and challenges, and buttons, set in
+capitals. Barlow for running text. Roboto Mono for **every number that
+means something**: points, times, the clock, a measured value, a place. The
+rule carries over from the 2026 look because at a hardware event the
+numbers are the content.
+
+Rule 11.9.3, **the components.** Built once in the stylesheet and reused,
+never restyled per screen:
+
+- **The top bar**: black, the italic CRASH**TECH** mark with TECH in
+  yellow, and the event's state as a flag on the right (green flag while it
+  runs, yellow before kickoff, a chequered state once closed).
+- **The hazard stripe**: a thin yellow and black diagonal band under the
+  top bar on public pages only, never on working screens.
+- **The primary button**: yellow, black text, capitals, the right edge cut
+  at an angle. The secondary is an outline in white. 44px tall at least
+  (Rule 11.2).
+- **The next-step band**: yellow, full width, on every role's home, naming
+  the one next action and its button (Rule 11.3).
+- **The timing tower**: the standings as stacked rows of place, a colour
+  tick, team and points; the top three ticked yellow.
+- **The lap table** for a measured challenge: place, team, value, points;
+  the best value in purple; a dashed red cut line at the bar, entries below
+  it dimmed and placed "-".
+- **The challenge row**: a colour tick for its kind (white, yellow,
+  purple), its number in mono, its name, its state in words, its points in
+  mono. A state that waits for a person shows "-", never "0".
+
+Rule 11.9.4, **the grid.** Square corners, no rounded cards and no
+shadows inside a screen; separation comes from carbon on black and 1px
+lines. Phone first for event screens (Rule 11.2): one column, the clock and
+place at the top, the next-step band under them, the tab bar at the bottom.
+Desktop uses the width for a second column, never for wider text.
+
+Rule 11.9.5, **the big screen** is the same language at hall scale: the
+timing tower on the left, the current measured challenge or the newest
+opened challenge on the right, the clock in the top bar, legible from the
+back of the hall. What it shows obeys the event's standings visibility
+(Rule 8.4) like any other screen (F-C.9.13).
+
+Rule 11.9.6, **the fonts are self-hosted** in `static/crashtech/fonts/`
+under their open licence (SIL OFL), not loaded from Google at run time:
+the hall's wifi is bad (Rule 11.2), and a visitor's address should not go
+to a third party for a typeface.
+
 ---
 
 ## 12. Email

@@ -2,7 +2,7 @@
 {% block title %}Timeline &middot; {{ hackathon.name }}{% endblock %}
 {% block screen %}milestones{% endblock %}
 {% block nav %}{% include "crashtech/_event_nav.html" %}{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% block content %}
 <h1>Timeline</h1>
 <p class="ct-lede">The moments people plan around. Kit pickup is the one they

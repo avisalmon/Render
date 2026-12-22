@@ -2,7 +2,7 @@
 {% block title %}Challenges &middot; {{ hackathon.name }}{% endblock %}
 {% block screen %}challenges{% endblock %}
 {% block nav %}{% include "crashtech/_event_nav.html" %}{% endblock %}
-{% block milestone %}<span class="ct-milestone">{{ hackathon.get_status_display }}</span>{% endblock %}
+{% block milestone %}<span class="ct-milestone" data-state="{{ hackathon.status }}">{{ hackathon.get_status_display }}</span>{% endblock %}
 {% comment %}
 One screen, three readers (views.event_challenges). The secrecy branch is
 first and absolute: a participant before kickoff gets a sentence and a

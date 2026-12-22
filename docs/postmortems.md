@@ -17,6 +17,33 @@ Newest first.
 
 ---
 
+## PM-156 · 2026-12-21 · the release train's task was gone for seven weeks
+
+**What happened.** The scheduled task `release-train` disappeared on
+2026-11-02 at about 18:07 (its last heartbeat). From then on trains ran
+only when a chat or bot called `ship --run`, and no nightly full
+regression ran at all. The watchdogs noticed: about 200 alert mails to
+Avi ("train silent", "task missing", "no nightly"), twice a day, every
+one unread; the board showed the same alerts to every chat. Found
+2026-12-18 while answering Avi about the bots, restored 2026-12-21.
+
+**Why the process let it.** Nothing restores a missing task; the
+watchdogs only report. The report went to one channel, mail, which Avi
+does not read for these, and repeating it changed nothing. Chats read
+the board at the start of work (CLAUDE.md) and went on with their own
+task. Who or what deleted the task is unknown: Task Scheduler's history
+log is off on this PC, no chat transcript shows a delete, and the system
+log shows no reboot or crash that evening.
+
+**Rule.** Mistake 132: every scheduled job the site depends on keeps a
+saved definition and the `pc-heal` watchdog registers a missing one
+again; an alert repeated for a day without an answer is a failed
+channel, and a chat that sees it on the board fixes or raises it first.
+
+Here: docs/building_an_app.md mistake 132; docs/procedures/release_train.md "Staying alive"; CLAUDE.md (board alerts)
+BKM: FullStackBKM mistake 154 (dd50bdf)
+
+---
 ## PM-155 · 2026-12-21 · matazim: a new report counted students and "finished" differently from the screens beside it
 
 **What happened.** Lital asked (C64) for a snapshot: how many students, how

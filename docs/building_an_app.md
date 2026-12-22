@@ -2273,3 +2273,16 @@ give the same number. When the request is ambiguous, read the product's own
 plan before asking back.
 
 
+### 132. A job that keeps things alive is kept alive itself; an alarm nobody reads is not an alarm
+
+The release train's scheduled task vanished on 2026-11-02 (cause unknown:
+the PC's Task Scheduler history was off) and stayed gone seven weeks. No
+nightly regression ran in that time. The watchdogs saw it and mailed Avi
+about 200 times, twice a day, every mail unread, and the board said it to
+every chat that read it. *Rule:* every scheduled job the site depends on
+keeps its saved definition, and a watchdog that runs often registers a
+missing one again by itself and logs it. An alert that has repeated for
+a day without an answer is a failed channel: it changes channel (a chat
+that starts work and reads the board fixes or raises it first, before its
+own task) rather than repeating louder (PM-156).
+

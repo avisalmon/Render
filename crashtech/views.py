@@ -925,9 +925,29 @@ def challenge_edit(request, slug, pk=None):
             challenge.metric_direction = (
                 request.POST.get("metric_direction") or Challenge.HIGHER
             )
-            challenge.rank_points = _parse_rank_points(request.POST.get("rank_points"))
             challenge.max_grade = max(1, int(request.POST.get("max_grade") or 10))
             challenge.criteria = (request.POST.get("criteria") or "").strip()
+            # §10.1-10.3. Each belongs to one kind and is cleared on the
+            # others, so a challenge switched from measured to completion
+            # cannot keep paying by a bar nobody can see any more.
+            measured = challenge.kind == Challenge.MEASURED
+            creativity = challenge.kind == Challenge.CREATIVITY
+            challenge.qualify_value = (
+                _parse_decimal(request.POST.get("qualify_value")) if measured else None
+            )
+            challenge.correctness = (
+                (request.POST.get("correctness") or "").strip()[:200] if measured else ""
+            )
+            # Places are for creativity only (Avi, 2026-12-20): completion
+            # and measured are decided on the bench and by the number.
+            wants_places = request.POST.get("judging") == Challenge.PLACEMENT
+            challenge.judging = (
+                Challenge.PLACEMENT if creativity and wants_places else Challenge.GRADE
+            )
+            if challenge.by_placement:
+                challenge.rank_points = _parse_rank_points(request.POST.get("place_points"))
+            elif measured or "rank_points" in request.POST:
+                challenge.rank_points = _parse_rank_points(request.POST.get("rank_points"))
             challenge.save()
             scoring.recompute_challenge(challenge)
             messages.success(request, challenge.title + " saved.")
@@ -943,7 +963,22 @@ def challenge_edit(request, slug, pk=None):
         "purposes": Deliverable.PURPOSES,
         "directions": Challenge.DIRECTIONS,
         "rank_points_text": ", ".join(str(n) for n in (challenge.rank_points if challenge else [])),
+        "judgings": Challenge.JUDGINGS,
     })
+
+
+def _parse_decimal(raw):
+    """"2,600" or "2600" or " 2600 ms" into Decimal("2600"); blank or
+    nonsense into None, which means no bar."""
+    from decimal import Decimal, InvalidOperation
+
+    text = (raw or "").replace(",", "").strip().split(" ")[0]
+    if not text:
+        return None
+    try:
+        return Decimal(text)
+    except (InvalidOperation, ValueError):
+        return None
 
 
 def _parse_rank_points(raw):
@@ -1025,7 +1060,7 @@ def challenge_submit(request, slug, pk):
             still = submissions.missing_labels(challenge, submission)
             if still:
                 messages.success(request, "Saved. Still needed: " + ", ".join(still))
-            elif challenge.kind == Challenge.CREATIVITY:
+            elif challenge.kind == Challenge.CREATIVITY and not challenge.by_placement:
                 messages.success(
                     request,
                     "Saved, and complete. This one is graded by judges after the event.",
@@ -1206,11 +1241,18 @@ def challenge_shortlist(request, slug, pk):
         if blocker:
             messages.error(request, blocker)
             return redirect("crashtech:shortlist", slug=hackathon.slug, pk=challenge.pk)
-        submission = get_object_or_404(
-            Submission, pk=request.POST.get("submission"), challenge=challenge,
-        )
         try:
-            judging.set_finalist(submission, request.user, on=bool(request.POST.get("on")))
+            if request.POST.get("set_places"):
+                judging.set_placement(challenge, request.user, _hand_order(request.POST, challenge))
+                messages.success(request, "The order is set by hand.")
+            elif request.POST.get("clear_places"):
+                judging.clear_placement(challenge)
+                messages.success(request, "Back to the grades: the average decides the order.")
+            else:
+                submission = get_object_or_404(
+                    Submission, pk=request.POST.get("submission"), challenge=challenge,
+                )
+                judging.set_finalist(submission, request.user, on=bool(request.POST.get("on")))
         except judging.JudgingError as exc:
             messages.error(request, str(exc))
         return redirect("crashtech:shortlist", slug=hackathon.slug, pk=challenge.pk)
@@ -1222,12 +1264,50 @@ def challenge_shortlist(request, slug, pk):
             "files": list(submission.files.all()),
             "my_grade": judging.my_grade(submission, request.user),
         })
+
+    places = None
+    if challenge.by_placement:
+        state = scoring.placement_state(challenge)
+        finalists = {s.pk: s for s in scoring.finalists_of(challenge)}
+        tiers = challenge.rank_points or []
+        ordered = sorted(
+            finalists.values(),
+            key=lambda s: (state.places.get(s.pk) or 10**6, s.team.anon_ordinal, s.pk),
+        )
+        places = {
+            "state": state,
+            "problems": judging.placement_blockers(challenge),
+            "rows": [{
+                "submission": s,
+                "place": state.places.get(s.pk),
+                "average": state.averages.get(s.pk),
+                "bonus": (
+                    tiers[state.places[s.pk] - 1]
+                    if state.places.get(s.pk) and state.places[s.pk] <= len(tiers) else 0
+                ),
+            } for s in ordered],
+        }
     return render(request, "crashtech/challenge_shortlist.html", {
         "hackathon": hackathon,
         "can_manage": can(request.user, hackathon, "event_settings"),
         "challenge": challenge, "entries": entries, "blocker": blocker,
-        "may_grade": may_grade,
+        "may_grade": may_grade, "places": places,
     })
+
+
+def _hand_order(post, challenge):
+    """The order typed on the shortlist screen: a place number per entry,
+    blanks left out. Returned first to last, so a typed 1, 3, 2 is read as
+    an order and not as three exact places; set_placement then refuses an
+    order too short to cover the paying places."""
+    typed = []
+    for submission in scoring.finalists_of(challenge):
+        raw = (post.get(f"place_{submission.pk}") or "").strip()
+        if raw.isdigit():
+            typed.append((int(raw), submission.pk))
+    if len({n for n, _ in typed}) != len(typed):
+        raise judging.JudgingError("Two entries were given the same place.")
+    return [pk for _n, pk in sorted(typed)]
 
 
 @signed_in

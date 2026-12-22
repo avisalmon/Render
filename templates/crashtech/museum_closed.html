@@ -5,6 +5,7 @@
 {% comment %}Not a 404 for an event that simply has not finished. The event
 exists and is public; saying so is more useful than pretending it is not
 there, and somebody arrives here from a link that will work later.{% endcomment %}
+{% block stripe %}<div class="ct-stripe"></div>{% endblock %}
 {% block content %}
 <h1>{{ hackathon.name }}</h1>
 <div class="ct-card">
