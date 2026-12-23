@@ -556,6 +556,10 @@ class Challenge(models.Model):
     # the team's claim that it works, then `rank_points` by the place the
     # judges give, decided by the average grade or set by hand.
     judging = models.CharField(max_length=10, choices=JUDGINGS, default=GRADE)
+    # §10.7: challenges open in stages. Null means at kickoff, today's
+    # behaviour (mistake 116). A time before kickoff opens it early, for
+    # reading (Avi, 2026-12-23: the creative project opens with the kit).
+    opens_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["order", "id"]
@@ -566,6 +570,23 @@ class Challenge(models.Model):
     @property
     def by_placement(self):
         return self.kind == self.CREATIVITY and self.judging == self.PLACEMENT
+
+    def is_open(self, now=None):
+        """Can the event's people read this challenge yet? (§10.7)
+
+        After the event, everything is open: the museum shows it all. With
+        no time, it opens at kickoff, as before. With a time, it opens then,
+        during the event or before it once the event is published (the kit
+        week), never on an event still in setup.
+        """
+        event = self.hackathon
+        if event.status in (Hackathon.CLOSED, Hackathon.MUSEUM):
+            return True
+        if self.opens_at is None:
+            return event.challenges_visible
+        if event.status == Hackathon.SETUP:
+            return False
+        return (now or timezone.now()) >= self.opens_at
 
     @property
     def qualify_text(self):

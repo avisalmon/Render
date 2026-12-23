@@ -88,7 +88,28 @@ def may_see_challenges(user, hackathon):
     """
     if hackathon.challenges_visible:
         return True
-    return can(user, hackathon, "read_secret_challenges")
+    if can(user, hackathon, "read_secret_challenges"):
+        return True
+    # §10.7: one opened early (the kit week) can be read by the event's own
+    # people, and only by them.
+    return bool(roles_for(user, hackathon)) and any(
+        c.is_open() for c in hackathon.challenges.exclude(opens_at=None)
+    )
+
+
+def may_see_challenge(user, challenge):
+    """One challenge, which is the question every page about it asks (§10.7).
+
+    Staff read everything, sealed or not, since they write it in advance.
+    Anyone else reads it once it is open: during the event anyone who may
+    see the challenges, before it only the event's own people.
+    """
+    hackathon = challenge.hackathon
+    if can(user, hackathon, "read_secret_challenges"):
+        return True
+    if not challenge.is_open():
+        return False
+    return hackathon.challenges_visible or bool(roles_for(user, hackathon))
 
 
 def may_see_standings(user, hackathon):

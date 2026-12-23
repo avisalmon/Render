@@ -33,8 +33,9 @@ rows, no count. A number here is the leak most easily left in by accident.
     warning matters: an unsaved draft here is invisible to everybody else
     and will stay invisible until the irreversible kickoff.{% endcomment %}
     <div class="ct-note ct-note--warn">
-      Not yet visible to participants. Every challenge below becomes visible
-      at once when the event goes live, and that cannot be undone.
+      Not yet visible to participants. Every challenge below without its own
+      opening time becomes visible at once when the event goes live, and that
+      cannot be undone. One with a time opens at that time.
     </div>
   {% endif %}
 
@@ -88,6 +89,9 @@ rows, no count. A number here is the leak most easily left in by accident.
         {% comment %}What a tech lead actually wants to know while looking at
         this list: has anybody got it, and is this one finished. Neither was
         on the screen, which made three rows of titles and nothing else.{% endcomment %}
+        {% if row.opens_text %}
+          <span class="ct-tag ct-tag--wait">Opens <span class="ct-mono">{{ row.opens_text }}</span></span>
+        {% endif %}
         {% if not row.challenge.is_finished %}
           <span class="ct-tag ct-tag--stop">Nothing to turn in</span>
         {% endif %}

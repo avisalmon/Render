@@ -1083,6 +1083,12 @@ it takes no submissions. Staff see it, marked with its opening time. The
 standings add its column when it opens, and the big screen announces it.
 A new edition (10.8) moves `opens_at` with the other dates.
 
+A time **before kickoff** opens a challenge early, for reading only (Avi,
+2026-12-23: the kit and the BKM go out a week before the event, and the
+creative project opens with them). Only the event's own people (anyone
+with a role on it) read it then, never on an event still in setup, and
+submissions still wait for kickoff. No new field: the same `opens_at`.
+
 **A number of places.** The meeting expects high demand.
 
 | Field | Type | Notes |

@@ -314,7 +314,11 @@ a { color: var(--ct-ink); text-decoration-color: var(--ct-yellow); text-underlin
 }
 
 a.ct-row:hover { border-color: var(--ct-primary); }
-.ct-row-main { flex: 1; min-width: 0; }
+.ct-row { flex-wrap: wrap; }
+/* A row with tags and buttons beside it (the staff challenge list) wraps
+   them under the title on a phone, rather than squeezing the title to a
+   letter a line. */
+.ct-row-main { flex: 1 1 220px; min-width: 0; }
 /* Direct children only, both of them. A descendant selector here made
    every nested <b> a block, so emphasis inside a sentence broke the line
    and left the next clause starting with a colon; and it left a second

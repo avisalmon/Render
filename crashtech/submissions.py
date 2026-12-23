@@ -27,7 +27,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Challenge, Submission, SubmissionFile, Team, UploadToken
-from .roles import may_see_challenges
+from .roles import may_see_challenge, may_see_challenges
 from .scoring import points_for, recompute_challenge
 from .teams import team_for
 
@@ -49,15 +49,14 @@ def visible_challenges(user, hackathon):
     """
     if not may_see_challenges(user, hackathon):
         return hackathon.challenges.none()
-    if hackathon.challenges_visible:
-        return hackathon.challenges.all()
-    # Before kickoff only the people running the event get here, and they
-    # see the unpublished ones too, which is the whole point of writing
-    # them in advance.
-    return hackathon.challenges.all()
+    # Staff see the sealed ones too, which is the whole point of writing
+    # them in advance. Anyone else sees only what is open (§10.7): a
+    # challenge that opens tonight leaves no title, no count, no trace.
+    open_ids = [c.pk for c in hackathon.challenges.all() if may_see_challenge(user, c)]
+    return hackathon.challenges.filter(pk__in=open_ids)
 
 
-def submit_blocker(user, hackathon):
+def submit_blocker(user, hackathon, challenge=None):
     """Why this person cannot submit, in words, or `None` if they can.
 
     One function, so every screen gives the same reason. A disabled button
@@ -70,7 +69,11 @@ def submit_blocker(user, hackathon):
     if hackathon.status in (Hackathon.MUSEUM,):
         return "This event is over. Its results are in the museum."
     if not hackathon.challenges_visible:
+        if challenge is not None and challenge.is_open():
+            return "You can read this challenge now. Submissions open when the event starts."
         return "The challenges open when the event starts."
+    if challenge is not None and not challenge.is_open():
+        return "This challenge is not open yet."
     if not hackathon.accepts_submissions:
         if hackathon.submission_deadline and timezone.now() > hackathon.submission_deadline:
             return "The submission deadline has passed."
