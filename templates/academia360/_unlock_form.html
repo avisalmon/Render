@@ -1,0 +1,15 @@
+{% comment %}Q.12: the outputs open with the shared password; the committee, the admins and the program leaders, signed in, do not need it.{% endcomment %}
+<div class="a360-card a360-pad a360-unlock" id="unlock" style="margin:14px 0">
+  <b>הצפייה בתוצרים ובהורדתם מחייבת סיסמה</b>
+  <p class="a360-small">את הסיסמה מוסרת הנהלת התכנית למי שהתוצרים רלוונטיים עבורו. חברי ועדת המעקב ומובילי התכנית במוסדות אינם צריכים סיסמה: מספיקה <a href="{% url 'academia360:login' %}?next={{ next|urlencode }}">כניסה לאתר</a>.</p>
+  {% if has_code %}
+  <form method="post" action="{% url 'academia360:events_unlock' %}" class="a360-form a360-unlock-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="a360-field"><span>סיסמה לתוצרים</span><input type="password" name="passcode" autocomplete="off" required></label>
+    <button type="submit" class="a360-pill a360-pill-dark">לפתוח את התוצרים</button>
+  </form>
+  {% else %}
+  <p class="a360-small" id="no-passcode">הסיסמה לתוצרים טרם נקבעה, ולכן בינתיים הם נפתחים רק לאחר כניסה לאתר.</p>
+  {% endif %}
+</div>

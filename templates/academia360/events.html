@@ -5,6 +5,7 @@
   <div class="a360-wrap">
     <h1 class="a360-h1 a360-h1-page">אירועים ותוצרים</h1>
     <p class="a360-lede a360-narrow">לוח האירועים וציוני הדרך של התכנית: מפגשי הפורום, כנסים וימי עיון, ולצד כל אירוע התוצרים שלו (הקלטות, מצגות וסיכומים).{% if not signed_in %} חלק מהתוצרים זמינים לחברי הוועדה ולמובילי התכנית במוסדות בלבד, לאחר <a href="{% url 'academia360:login' %}?next={{ request.get_full_path|urlencode }}">כניסה</a>.{% endif %}</p>
+    {% if locked %}<p class="a360-small" id="locked-note">הלוח פתוח לכולם. הצפייה בתוצרים והורדתם מחייבת <a href="{% url 'academia360:events_unlock' %}">סיסמה</a>, שהנהלת התכנית מוסרת למי שהתוצרים רלוונטיים עבורו.</p>{% endif %}
     <p class="a360-small" id="howto-link"><a href="{% url 'academia360:events_howto' %}">הוספת אירועים ותוצרים: הסבר שלב אחר שלב</a></p>
     {% if signed_in %}{% include "academia360/_events_door.html" with what="איך מוסיפים אירועים ותוצרים" %}{% endif %}
 
@@ -14,6 +15,20 @@
         {% csrf_token %}
         {% include "academia360/_event_fields.html" %}
         <button type="submit" class="a360-pill a360-pill-dark">להוסיף את האירוע</button>
+      </form>
+    </details>
+    {% endif %}
+
+    {% if is_admin %}
+    <details class="a360-fold" id="passcode"{% if not passcode %} open{% endif %}><summary>סיסמה לתוצרים</summary>
+      <p class="a360-small">מי שאינו חבר ועדה, מנהל או מוביל/ת התכנית במוסד צריך סיסמה אחת, אחידה לכולם, כדי לפתוח או להוריד תוצר. {% if passcode %}הסיסמה נקבעה ב־<span dir="ltr">{{ passcode.updated_at|date:"d.m.Y" }}</span>. האתר שומר רק גרסה מוצפנת שלה ואינו יכול להציג אותה; אפשר לקבוע סיסמה חדשה, והיא מחליפה את הקודמת מיד.{% else %}הסיסמה טרם נקבעה, ולכן בינתיים התוצרים נפתחים רק לאחר כניסה לאתר.{% endif %}</p>
+      <form method="post" action="{% url 'academia360:events_passcode' %}" class="a360-form a360-event-form">
+        {% csrf_token %}
+        <div class="a360-event-grid">
+          <label class="a360-field"><span>סיסמה חדשה (לפחות {{ min_passcode }} תווים)</span><input type="password" name="passcode" minlength="{{ min_passcode }}" autocomplete="new-password" required></label>
+          <label class="a360-field"><span>שוב, לאימות</span><input type="password" name="passcode2" minlength="{{ min_passcode }}" autocomplete="new-password" required></label>
+        </div>
+        <button type="submit" class="a360-pill a360-pill-dark">לשמור את הסיסמה</button>
       </form>
     </details>
     {% endif %}

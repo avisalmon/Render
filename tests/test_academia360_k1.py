@@ -108,6 +108,10 @@ def test_a_material_is_never_seen_wider_than_its_event(client, world):
     # the summary is marked public, but its event is for the committee and leaders
     r = client.get(reverse("academia360:event", args=[world["forum"].pk]))
     assert r.status_code == 302 and reverse("academia360:login") in r["Location"]
+    # Q.12: the public reads outputs only after the shared password
+    from academia360.models import MaterialPasscode
+    MaterialPasscode.objects.create(password_hash="k1-shared-pass")
+    client.post(reverse("academia360:events_unlock"), {"passcode": "k1-shared-pass"})
     api = client.get("/academia360/api/eventmaterials/").json()
     titles = [row["title"] for row in (api["results"] if isinstance(api, dict) else api)]
     assert "תכנית הכנס" in titles and "סיכום המפגש" not in titles

@@ -717,6 +717,12 @@ a.a360-state:hover { border-color: var(--a360-char); }
 .a360-event-form select, .a360-event-form input { width: 100%; max-width: 100%; box-sizing: border-box; }
 .a360-event-delete { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--a360-line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .a360-mats .a360-row-main b { display: inline; margin-inline-start: 6px; }
+/* Q.12: the outputs' shared password */
+.a360-unlock { display: flex; flex-direction: column; gap: 8px; }
+.a360-unlock p { margin: 0; }
+.a360-unlock-form { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 4px; }
+.a360-unlock-form .a360-field { flex: 1 1 220px; min-width: 0; margin: 0; }
+.a360-unlock-form input[type="password"] { width: 100%; max-width: 100%; box-sizing: border-box; }
 @media (max-width: 699px) {
   .a360-event { grid-template-columns: 52px minmax(0, 1fr); padding: 12px; }
   .a360-event-date { width: 52px; height: 52px; }

@@ -162,3 +162,46 @@ class EventMaterial(Row):
 
             return urlsplit(self.url).netloc.removeprefix("www.") or self.url
         return self.get_kind_display()
+
+
+class MaterialPasscode(Row):
+    """Q.12 (the program's lead, 2026-12-23): the events board stays open to
+    everyone, but opening or downloading an output takes one shared password
+    that she gives to whom it concerns. One row; only its hash is kept. The
+    admin sets and changes it on the events page; a plain value written
+    through the API is hashed on save. The committee, the admins and the
+    institutions' program leaders, signed in, never need it."""
+
+    CIRCLE = "private"  # access.PRIVATE: the admin's alone
+    API_WRITE_ONLY = ("password_hash",)
+
+    password_hash = models.CharField(max_length=200)
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="a360_passcodes_set")
+
+    def __str__(self):
+        return f"material passcode, set {self.updated_at:%d.%m.%Y}" if self.updated_at else "material passcode"
+
+    def save(self, *args, **kwargs):
+        from django.contrib.auth.hashers import identify_hasher, make_password
+        try:
+            identify_hasher(self.password_hash)
+        except ValueError:
+            self.password_hash = make_password(self.password_hash)
+        super().save(*args, **kwargs)
+
+    def matches(self, raw):
+        from django.contrib.auth.hashers import check_password
+        return bool(raw) and check_password(raw, self.password_hash)
+
+    @property
+    def stamp(self):
+        """What a visitor's session keeps once the password was right: a
+        fingerprint of the current hash, so a new password closes every
+        session opened with the old one."""
+        import hashlib
+        return hashlib.sha256(self.password_hash.encode()).hexdigest()[:24]
+
+    @classmethod
+    def current(cls):
+        return cls.objects.order_by("-updated_at", "-pk").first()

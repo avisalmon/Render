@@ -298,6 +298,7 @@ From spec 7.2, rows 13 to 16. The lead's word stands for Avi's.
 | Model | What it is | Main fields |
 | --- | --- | --- |
 | **FollowUpMember** | A member of the program's follow-up committee as the CHE published it, for the program page (`models_forum.py`). Public facts, not an account and not a role: who enters the committee's room is still `Role` | program, name, title (פרופ׳, ד״ר), affiliation (as published), is chair, order, source, source url, as of. The chair is listed first. Written by the admin only; the names live in production, never in the repo |
+| **MaterialPasscode** | Q.12 (2026-12-23): the one shared password that opens the events' outputs to people with no role (`models_forum.py`). One row; a new password replaces it. Private circle: the admin's alone, the hash never read back through the API and never written to the change log | password hash (Django's hasher; a plain value is hashed on save), set by, created and updated at |
 
 **ForumEvent** gains `month_only` (a planned event whose day is not set: stored on the first of the month, shown as month and year, "coming" until the month ends).
 

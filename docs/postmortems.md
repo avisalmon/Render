@@ -17,6 +17,35 @@ Newest first.
 
 ---
 
+## PM-158 · 2026-12-23 · academia360: a write-only secret would have reached the change log
+
+**What happened.** Q.12 put the events' outputs behind one shared password,
+kept as a hash in a model the API never reads back (`API_WRITE_ONLY`).
+Reviewing the diff before shipping showed that the change log is written
+from a snapshot of every field, so each change of the password would have
+logged its hash, and an invitation's token would have been logged in plain
+had one ever changed. Separately, the first screenshots of the unlock form
+showed a field 220 px tall with the button far below it: a flex basis set
+on a field inside a form that is a column flex box. Then the first train
+reported the branch as a conflict: another chat had taken the same
+post-mortem and mistake numbers an hour earlier; the bot renumbered on top
+of main and shipped again (the numbering race is PM-157's subject).
+
+**Why the process let it.** Mistake 125 made secrets write-only in the API,
+the one read path it looked at; the change log, a second read path, was not
+in the rule or the review list. The form's layout had no test that measures
+a field's height; only the picture showed it.
+
+**Rule.** A secret field is a fingerprint in every log and snapshot, with a
+test that reads the log after a change (mistake 134, and the review list
+under rule 51). A field and its button in one row get `flex-direction: row`
+on their own container; the screenshot is the check.
+
+Here: docs/building_an_app.md mistake 134 and the review list
+BKM: FullStackBKM mistake 156 (d313fb6)
+
+---
+
 ## PM-157 · 2026-12-22 · the release train said "nothing to ship" over a conflict, then lost the request
 
 **What happened.** crashtech asked for a push. Local main and origin had both

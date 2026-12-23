@@ -12,14 +12,20 @@
 
     <h2 class="a360-h2" id="materials">התוצרים</h2>
     {% if materials %}
+    {% if locked %}{% include "academia360/_unlock_form.html" with next=unlock_next %}{% endif %}
     <div class="a360-rows a360-mats">
       {% for m in materials %}
       <div class="a360-row">
         <div class="a360-row-main">
           <span class="a360-tag a360-tag-teal">{{ m.get_kind_display }}</span>
+          {% if locked %}<b dir="auto">{{ m.shown_name }}</b>
+          {% if m.note %}<div class="a360-small a360-mute" dir="auto">{{ m.note }}</div>{% endif %}
+          <div class="a360-src">{% if m.file %}קובץ{% if m.size %} · <span dir="ltr">{{ m.size|filesizeformat }}</span>{% endif %}{% else %}קישור חיצוני{% endif %} · נפתח לאחר הזנת הסיסמה</div>
+          {% else %}
           <b dir="auto">{% if m.file %}<a href="{% url 'academia360:event_material_file' m.pk %}" rel="noopener">{{ m.title }}</a>{% elif m.url %}<a href="{{ m.url }}" rel="noopener">{{ m.title }}</a>{% else %}{{ m.title }}{% endif %}</b>
           {% if m.note %}<div class="a360-small a360-mute" dir="auto">{{ m.note }}</div>{% endif %}
           <div class="a360-src">{% if m.file %}{{ m.original_name }}{% if m.size %} · <span dir="ltr">{{ m.size|filesizeformat }}</span>{% endif %} · <a href="{% url 'academia360:event_material_file' m.pk %}?download=1">להורדה</a>{% else %}קישור חיצוני{% endif %}{% if may_edit %} · רואים: {% if m.circle == "public" %}כל אחד{% elif m.circle == "committee" %}הוועדה בלבד{% else %}ועדה ומובילים{% endif %}{% endif %}</div>
+          {% endif %}
         </div>
         {% if may_edit %}
         <form method="post" action="{% url 'academia360:event_material_delete' m.pk %}" class="a360-row-end">{% csrf_token %}<button type="submit" class="a360-chip">להסיר</button></form>

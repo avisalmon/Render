@@ -69,8 +69,19 @@ def _text(value):
 
 
 def _snapshot(instance):
-    return {f.name: _text(getattr(instance, f.attname if isinstance(f, dj_models.ForeignKey) else f.name))
-            for f in instance._meta.concrete_fields if f.name not in ("id", "created_at", "updated_at")}
+    """As api._snapshot: a field the model names in `API_WRITE_ONLY` (an
+    invitation's token) is logged as a fingerprint, never its value (Q.12)."""
+    import hashlib
+    secret = set(getattr(type(instance), "API_WRITE_ONLY", ()))
+    out = {}
+    for f in instance._meta.concrete_fields:
+        if f.name in ("id", "created_at", "updated_at"):
+            continue
+        value = _text(getattr(instance, f.attname if isinstance(f, dj_models.ForeignKey) else f.name))
+        if f.name in secret and value:
+            value = "hidden:" + hashlib.sha256(value.encode()).hexdigest()[:8]
+        out[f.name] = value
+    return out
 
 
 def _log(actor, instance, before=None, deleted=False, agent=False, reason=""):
