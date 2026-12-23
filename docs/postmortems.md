@@ -17,6 +17,35 @@ Newest first.
 
 ---
 
+## PM-157 · 2026-12-22 · the release train said "nothing to ship" over a conflict, then lost the request
+
+**What happened.** crashtech asked for a push. Local main and origin had both
+added a post-mortem as PM-154, so merging the shared tree conflicted in
+docs/postmortems.md. The train aborted the merge, found no change left, and
+reported "nothing to ship"; `ship --wait` printed `null`. Only reading the
+train clone by hand showed the conflict. After the merge was resolved, the
+next train shipped, and `--wait` printed `null` again.
+
+**Why the process let it.** `_ride` checked "no changed files" before
+"conflicts", so a merge that failed completely read as nothing new. And
+`save()` kept the last 100 finished requests by list position, while a
+waiting request is kept at the front: the moment it finished it was the
+first one trimmed, so neither the waiter nor the board could read its status.
+The tests covered a conflicting bot branch, never the shared tree, and never
+a full history.
+
+**Rule.** Mistake 133: a tool stopped by something says what stopped it,
+never the quiet "nothing to do"; history is trimmed by time, never by list
+position. Here: `_ride` returns `conflict` when nothing merged and something
+conflicted; `save()` sorts finished requests by `ended`; tests
+`test_a_conflict_in_the_shared_tree_is_called_a_conflict_not_nothing_to_ship`
+and `test_a_finished_request_can_still_be_read_when_the_history_is_full`.
+The duplicate number itself: the release-train entry became PM-156.
+
+Here: docs/building_an_app.md mistake 133; scripts/train.py
+BKM: FullStackBKM mistake 155 (d0c4a27)
+
+---
 ## PM-156 · 2026-12-21 · the release train's task was gone for seven weeks
 
 **What happened.** The scheduled task `release-train` disappeared on

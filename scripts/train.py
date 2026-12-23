@@ -170,9 +170,14 @@ def save(state):
     home().mkdir(parents=True, exist_ok=True)
     state["trains"] = state["trains"][-50:]
     state["nightly"] = state["nightly"][-30:]
-    state["requests"] = [r for r in state["requests"] if r["status"] in ("queued", "riding")] + [
-        r for r in state["requests"] if r["status"] not in ("queued", "riding")
-    ][-100:]
+    # Keep the newest finished requests. A request that waited sat at the
+    # front of the list, so trimming by position dropped the one that had
+    # just finished, and `ship --wait` printed null (2026-12-22).
+    done = sorted(
+        (r for r in state["requests"] if r["status"] not in ("queued", "riding")),
+        key=lambda r: r.get("ended") or r.get("created") or "",
+    )
+    state["requests"] = [r for r in state["requests"] if r["status"] in ("queued", "riding")] + done[-100:]
     tmp = _state_path().with_suffix(".tmp")
     tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, _state_path())
@@ -904,7 +909,9 @@ def _ride(record, waiting, include_local):
         out["conflicted_sources"] = [label for label, _ in conflicts]
     files = changed(repo, base, head)
     if not files:
-        return {**out, "result": "nothing to ship", "scope": "none"}
+        # Nothing merged because everything conflicted is not "nothing to
+        # ship": the chat has work waiting and must be told why it did not go.
+        return {**out, "result": "conflict" if conflicts else "nothing to ship", "scope": "none"}
     scope, targets, apps = select(repo, files)
     for r in waiting:  # a request may name extra tests of its own
         targets += [t for t in r.get("tests", []) if t not in targets]
