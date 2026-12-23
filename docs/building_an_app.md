@@ -1206,7 +1206,8 @@ with insight. Keep the list and run it at every launch:
 - `== expected`, `!= expected` on a secret: constant-time compare, and
   fail shut when the setting is empty.
 - `fields = "__all__"` and generic serializers: is any field a credential
-  (a token, a code, a key)? It is write-only, for every role (mistake 125).
+  (a token, a code, a key)? It is write-only, for every role (mistake 125),
+  and the change log keeps only a fingerprint of it (mistake 134).
 - A `hidden`, `published` or `active` flag: is the hidden row filtered out
   of the public API too, not only out of the page? And can the row's owner
   write the flag back through the API (mistake 126)?
@@ -2296,4 +2297,17 @@ tool that does nothing because something stopped it names that as its
 result; history is trimmed by time, never by position, with a test that a
 just-finished record can be read while the history is full (PM-157).
 
+### 134. A secret is hidden from the change log too, not only from the API
 
+A shared password was added as a model whose hash the API never reads back
+(`API_WRITE_ONLY`, mistake 125). Reviewing the diff showed that the change
+log, written from a snapshot of every field, would have stored the hash on
+every change, and the same snapshot would have stored an invitation's token
+in plain had one ever changed: the audit trail is a read path the API rule
+did not cover. *Rule:* a field the model names as a secret is written to
+every log and snapshot as a short fingerprint (a change still shows, the
+value never does), and a test reads the log after a change. Also, on a
+screen of this sprint: `flex: 1 1 220px` on a field inside a form that is a
+*column* flex box made the field 220 px tall; a row of field and button needs
+`flex-direction: row` on its own container. The screenshot caught it, a
+test did not (PM-158).

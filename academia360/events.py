@@ -12,12 +12,13 @@ import os
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import access
 from .api import _snapshot, log_change
-from .models import INSTITUTION, AccessLog, EventMaterial, ForumEvent, Program
+from .models import INSTITUTION, AccessLog, EventMaterial, ForumEvent, MaterialPasscode, Program
 from .models_forum import CIRCLE_CHOICES
 from .views import _serve
 
@@ -49,6 +50,110 @@ def _visible_materials(event, user):
     return list(access.visible(EventMaterial.objects.filter(event=event), user))
 
 
+# ------------------------------------------------ Q.12: the outputs' password
+
+SESSION_KEY = "a360_materials_pass"
+TRIES_PER_WINDOW = 8          # wrong passwords per visitor
+TRY_WINDOW_SECONDS = 15 * 60  # in this many seconds
+MIN_PASSCODE = 8
+
+
+def needs_passcode(user):
+    """Q.12: who must type the shared password to open an output: the public,
+    signed in or not. The committee, the admins and the institutions'
+    program leaders open what their circle shows them, as before."""
+    from .models import Role
+    held = access.roles(user)
+    return not (access.is_committee(user) or Role.LEADER in held)
+
+
+def materials_locked(request):
+    """True while this visitor must still type the password (or none is set
+    yet, so nothing opens to them)."""
+    if not needs_passcode(request.user):
+        return False
+    code = MaterialPasscode.current()
+    session = getattr(request, "session", None)
+    return code is None or session is None or session.get(SESSION_KEY) != code.stamp
+
+
+def _visitor(request):
+    from .accounts import _visitor as visitor
+    return visitor(request)
+
+
+def _safe_next(request, raw):
+    from django.urls import reverse
+    from django.utils.http import url_has_allowed_host_and_scheme
+    if raw and url_has_allowed_host_and_scheme(raw, allowed_hosts={request.get_host()},
+                                               require_https=request.is_secure()):
+        return raw
+    return reverse("academia360:events")
+
+
+def unlock(request):
+    """Q.12: the page that asks for the outputs' password, and checks it."""
+    from django.core.cache import cache
+    nxt = _safe_next(request, request.POST.get("next") or request.GET.get("next"))
+    if not materials_locked(request):
+        return redirect(nxt)
+    code = MaterialPasscode.current()
+    problem = None
+    if request.method == "POST":
+        key = f"a360-mat-pass:{_visitor(request)}"
+        tries = cache.get(key) or 0
+        if tries >= TRIES_PER_WINDOW:
+            problem = "היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה."
+        elif code is not None and code.matches(request.POST.get("passcode") or ""):
+            request.session[SESSION_KEY] = code.stamp
+            cache.delete(key)
+            AccessLog.objects.create(user=request.user if request.user.is_authenticated else None,
+                                     target_model="academia360.MaterialPasscode", target_id=str(code.pk),
+                                     action="unlock")
+            return redirect(nxt)
+        else:
+            try:
+                cache.incr(key)
+            except ValueError:
+                cache.set(key, 1, TRY_WINDOW_SECONDS)
+            problem = "הסיסמה אינה נכונה."
+    return render(request, "academia360/events_unlock.html", {
+        "section": "events", "next": nxt, "problem": problem, "has_code": code is not None,
+        "signed_in": request.user.is_authenticated,
+    }, status=200)
+
+
+@require_POST
+def set_passcode(request):
+    """Q.12: the admin sets or changes the outputs' password. Only its hash
+    is kept; a new one closes every session opened with the old one."""
+    if not access.is_admin(request.user):
+        return access.no_access(request)
+    raw = request.POST.get("passcode") or ""
+    if len(raw) < MIN_PASSCODE:
+        messages.error(request, f"הסיסמה צריכה לכלול לפחות {MIN_PASSCODE} תווים.")
+        return redirect(f"{_events_url()}#passcode")
+    if raw != (request.POST.get("passcode2") or ""):
+        messages.error(request, "שתי הסיסמאות שהוקלדו אינן זהות.")
+        return redirect(f"{_events_url()}#passcode")
+    code = MaterialPasscode.current()
+    before = _snapshot(code) if code else None
+    if code is None:
+        code = MaterialPasscode()
+    code.password_hash = raw  # hashed by save()
+    code.set_by = request.user
+    code.save()
+    MaterialPasscode.objects.exclude(pk=code.pk).delete()
+    log_change(request, code, before=before)
+    messages.success(request, "הסיסמה לתוצרים נשמרה. מעכשיו היא הסיסמה שצריך להזין כדי לפתוח תוצר.")
+    return redirect(f"{_events_url()}#passcode")
+
+
+def _events_url():
+    from django.urls import reverse
+    return reverse("academia360:events")
+
+
 def events_page(request):
     rows = list(access.visible(ForumEvent.objects.all(), request.user).prefetch_related("materials"))
     today = timezone.localdate()
@@ -62,6 +167,9 @@ def events_page(request):
         "section": "events", "coming": coming, "past": past, "may_edit": _may_edit(request.user),
         "kinds": ForumEvent.KINDS, "circles": CIRCLE_CHOICES, "default_circle": INSTITUTION,
         "signed_in": request.user.is_authenticated, "door": _door(request.user),
+        "locked": materials_locked(request), "is_admin": access.is_admin(request.user),
+        "passcode": MaterialPasscode.current() if access.is_admin(request.user) else None,
+        "min_passcode": MIN_PASSCODE,
     })
 
 
@@ -86,7 +194,8 @@ def event_page(request, pk):
         "section": "events", "event": event, "materials": _visible_materials(event, request.user),
         "may_edit": _may_edit(request.user), "kinds": ForumEvent.KINDS, "material_kinds": EventMaterial.KINDS,
         "circles": CIRCLE_CHOICES, "circle_word": CIRCLES.get(event.circle, ""), "max_mb": MAX_FILE_MB,
-        "door": _door(request.user),
+        "door": _door(request.user), "locked": materials_locked(request),
+        "unlock_next": request.get_full_path(), "has_code": MaterialPasscode.current() is not None,
     })
 
 
@@ -240,6 +349,9 @@ def material_file(request, pk):
         if not request.user.is_authenticated:
             return redirect(f"{_login()}?next={request.get_full_path()}")
         return access.no_access(request)
+    if materials_locked(request):  # Q.12: the shared password first
+        from django.utils.http import urlencode
+        return redirect(f"{reverse('academia360:events_unlock')}?{urlencode({'next': request.get_full_path()})}")
     download = bool(request.GET.get("download"))
     AccessLog.objects.create(user=request.user if request.user.is_authenticated else None,
                              target_model="academia360.EventMaterial", target_id=str(row.pk),

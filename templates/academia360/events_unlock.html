@@ -1,0 +1,25 @@
+{% extends "academia360/base.html" %}
+{% block title %}סיסמה לתוצרים · אירועים ותוצרים · אקדמיה 360°{% endblock %}
+{% block content %}
+<section class="a360-band">
+  <div class="a360-wrap a360-door-wrap">
+    <div class="a360-card a360-pad-lg">
+      <nav class="a360-crumbs" aria-label="מיקום"><a href="{% url 'academia360:events' %}">אירועים ותוצרים</a><span>·</span><span>סיסמה לתוצרים</span></nav>
+      <h1 class="a360-h1 a360-h1-page">סיסמה לתוצרים</h1>
+      <p class="a360-mute">לוח האירועים פתוח לכולם. הצפייה בתוצרים (הקלטות, מצגות וסיכומים) והורדתם מחייבת סיסמה, שהנהלת התכנית מוסרת למי שהתוצרים רלוונטיים עבורו.</p>
+      {% if problem %}<p class="a360-error" role="alert">{{ problem }}</p>{% endif %}
+      {% if has_code %}
+      <form method="post" class="a360-form a360-unlock-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label class="a360-field"><span>סיסמה לתוצרים</span><input type="password" name="passcode" autocomplete="off" required autofocus></label>
+        <button type="submit" class="a360-pill a360-pill-dark">לפתוח את התוצרים</button>
+      </form>
+      {% else %}
+      <p id="no-passcode">הסיסמה לתוצרים טרם נקבעה. בינתיים התוצרים פתוחים לחברי ועדת המעקב ולמובילי התכנית במוסדות, לאחר כניסה לאתר.</p>
+      {% endif %}
+      <p class="a360-small">חברי ועדת המעקב ומובילי התכנית במוסדות אינם צריכים סיסמה: מספיקה <a href="{% url 'academia360:login' %}?next={{ next|urlencode }}">כניסה לאתר</a>.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

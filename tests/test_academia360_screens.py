@@ -320,6 +320,9 @@ def build_world():
     EventMaterial.objects.create(event=past, title="המצגת של המפגש עם כותרת ארוכה מאוד כדי לבדוק שבירת שורות", kind="presentation",
                                  circle="public", url="https://example.org/deck")
     EventMaterial.objects.create(event=past, title="הסיכום", kind="summary", circle="public", url="https://example.org/sum")
+    # Q.12: the outputs' shared password is set, so the public sees the unlock form
+    from academia360.models import MaterialPasscode
+    MaterialPasscode.objects.create(password_hash="screens-pass-2026")
     # Q.11: the committee's own page, members with a bio, one closed meeting with its summary
     from academia360.models import FollowUpMember
     FollowUpMember.objects.create(program=program, title="פרופ׳", name="דנה כהן-אברהמי", is_chair=True, order=0,
@@ -346,6 +349,7 @@ SCREENS = [
     ("committee-page-leader", "lead", "/academia360/follow-up-committee/"),
     ("events", None, "/academia360/events/"), ("events-admin", "avi", "/academia360/events/"),
     ("events-howto", None, "/academia360/events/how-to/"),
+    ("events-unlock", None, "/academia360/events/unlock/"),
     ("event", None, "/academia360/events/{event}/"), ("event-admin", "avi", "/academia360/events/{event}/"),
     ("institutions", None, "/academia360/institutions/"),
     ("institutions-filtered", None, "/academia360/institutions/?kind=university&q=%D7%97%D7%99%D7%A4%D7%94"),

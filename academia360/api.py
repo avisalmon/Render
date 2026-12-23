@@ -115,8 +115,20 @@ def _text(value):
 
 
 def _snapshot(instance):
-    return {f.name: _text(getattr(instance, f.attname if isinstance(f, dj_models.ForeignKey) else f.name))
-            for f in instance._meta.concrete_fields if f.name not in ("id", "created_at", "updated_at")}
+    """The row's fields as text, for the change log. A secret the model names
+    in `API_WRITE_ONLY` is kept as a short fingerprint, never its value, so a
+    change still shows in the log (Q.12)."""
+    import hashlib
+    secret = set(getattr(type(instance), "API_WRITE_ONLY", ()))
+    out = {}
+    for f in instance._meta.concrete_fields:
+        if f.name in ("id", "created_at", "updated_at"):
+            continue
+        value = _text(getattr(instance, f.attname if isinstance(f, dj_models.ForeignKey) else f.name))
+        if f.name in secret and value:
+            value = "hidden:" + hashlib.sha256(value.encode()).hexdigest()[:8]
+        out[f.name] = value
+    return out
 
 
 def log_change(request, instance, before=None, deleted=False):
@@ -143,6 +155,10 @@ class CircleViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         rows = access.visible(self.queryset.all(), self.request.user)
+        if self.queryset.model.__name__ == "EventMaterial":
+            from . import events
+            if events.materials_locked(self.request):
+                return rows.none()  # Q.12: the outputs' links and files take the shared password
         # ?field=value on a concrete field narrows the list (the CLI's
         # `list route --q kind=university`, `requests --status open`).
         names = {f.name for f in self.queryset.model._meta.concrete_fields}
