@@ -55,6 +55,12 @@ def _visible_materials(event, user):
 SESSION_KEY = "a360_materials_pass"
 TRIES_PER_WINDOW = 8          # wrong passwords per visitor
 TRY_WINDOW_SECONDS = 15 * 60  # in this many seconds
+# Security sweep 2026-12-24: the visitor's address comes from X-Forwarded-For,
+# whose first entry the visitor writes, so the per-visitor cap alone could be
+# walked around with a made-up address per try. Every wrong guess also counts
+# toward one cap for the whole site, which no header changes.
+TRIES_ALL_PER_WINDOW = 30
+ALL_KEY = "a360-mat-pass-all"  # not under the per-visitor prefix, so no header can name it
 MIN_PASSCODE = 8
 
 
@@ -102,7 +108,7 @@ def unlock(request):
     if request.method == "POST":
         key = f"a360-mat-pass:{_visitor(request)}"
         tries = cache.get(key) or 0
-        if tries >= TRIES_PER_WINDOW:
+        if tries >= TRIES_PER_WINDOW or (cache.get(ALL_KEY) or 0) >= TRIES_ALL_PER_WINDOW:
             problem = "היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה."
         elif code is not None and code.matches(request.POST.get("passcode") or ""):
             request.session[SESSION_KEY] = code.stamp
@@ -112,10 +118,11 @@ def unlock(request):
                                      action="unlock")
             return redirect(nxt)
         else:
-            try:
-                cache.incr(key)
-            except ValueError:
-                cache.set(key, 1, TRY_WINDOW_SECONDS)
+            for counter in (key, ALL_KEY):
+                try:
+                    cache.incr(counter)
+                except ValueError:
+                    cache.set(counter, 1, TRY_WINDOW_SECONDS)
             problem = "הסיסמה אינה נכונה."
     return render(request, "academia360/events_unlock.html", {
         "section": "events", "next": nxt, "problem": problem, "has_code": code is not None,

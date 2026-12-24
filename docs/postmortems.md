@@ -17,6 +17,33 @@ Newest first.
 
 ---
 
+## PM-159 · 2026-12-24 · academia360: the outputs' password cap could be walked around with a made-up header
+
+**What happened.** Q.12 (shipped 2026-12-23) put the events' outputs behind
+one shared password and capped wrong tries at eight per visitor in fifteen
+minutes. The visitor was the first entry of `X-Forwarded-For`, which the
+client writes. The daily security sweep showed it with a test: forty wrong
+guesses, each with a different made-up header, and the right password still
+opened the files. So the cap did not stop guessing at all. The password
+opens only outputs already marked for everyone, never a committee one, so
+the damage was limited to who may read those.
+
+**Why the process let it.** Rule 51 asked "is a failure counted and
+locked?" and the answer was yes. It did not ask what the count is keyed on.
+The helper that reads the address had been copied from a mail throttle,
+where a second key (the address being mailed) holds anyway; here it was the
+only key. The sprint's test sent all its tries from one address.
+
+**Rule.** A guess counter for a typed secret also counts every wrong guess
+toward one cap for the whole site (30 per 15 minutes here), which no header
+changes. A test sends wrong guesses with changing `X-Forwarded-For` values
+(mistake 135, and the rule 51 list).
+
+Here: docs/building_an_app.md mistake 135 and the review list under rule 51
+BKM: FullStackBKM mistake 157 (9f62f22)
+
+---
+
 ## PM-158 · 2026-12-23 · academia360: a write-only secret would have reached the change log
 
 **What happened.** Q.12 put the events' outputs behind one shared password,

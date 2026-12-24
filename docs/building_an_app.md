@@ -1223,6 +1223,9 @@ with insight. Keep the list and run it at every launch:
 - Every login form: is a failure counted and locked (django-axes covers
   all of `django.contrib.auth` and /admin/ at once)?
 - Public write endpoints (counters, hits): a per-address throttle.
+- Every guess counter (`cache.incr` on a key built from
+  `HTTP_X_FORWARDED_FOR`): the first entry is the visitor's to write, so a
+  cap on a typed secret also has a site-wide count (mistake 135).
 - Headers: CSP (at least `object-src`, `base-uri`, `form-action`,
   `frame-ancestors`), `nosniff`, `X-Frame-Options`.
 - Secrets: grep the tree for key shapes; a local settings file with real
@@ -2311,3 +2314,16 @@ screen of this sprint: `flex: 1 1 220px` on a field inside a form that is a
 *column* flex box made the field 220 px tall; a row of field and button needs
 `flex-direction: row` on its own container. The screenshot caught it, a
 test did not (PM-158).
+
+### 135. A cap on guesses is keyed on something the guesser cannot rewrite
+
+The shared password for the events' outputs shipped with eight wrong tries
+per visitor, the visitor being the first entry of `X-Forwarded-For`. The
+client writes that entry; the proxy only appends after it. So a made-up
+address per request gave a fresh eight every time, and the cap never closed
+(security sweep, 2026-12-24). *Rule:* a guess counter for a secret a person
+types (a shared password, a code that is not long and random) also counts
+every wrong guess toward one cap for the whole site, which no header
+changes; the per-visitor cap is the friendly one, the site-wide cap is the
+lock. A test sends many wrong guesses, each with a different
+`X-Forwarded-For`, and asserts the right one is then refused (PM-159).
