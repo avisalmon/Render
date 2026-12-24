@@ -183,6 +183,20 @@ def test_too_many_wrong_tries_are_stopped(client, world):
     assert client.get(_file(world["deck"])).status_code == 302
 
 
+def test_a_made_up_forwarded_address_does_not_buy_more_tries(client, world):
+    """Security sweep 2026-12-24: the cap counted by the first X-Forwarded-For
+    entry, which the visitor writes, so a new made-up address per try made the
+    cap endless. Every guess, whatever header it carries, counts."""
+    _set(client, world["admin"])
+    for n in range(40):
+        client.post(reverse("academia360:events_unlock"), {"passcode": f"guess-{n}"},
+                    HTTP_X_FORWARDED_FOR=f"198.51.100.{n}")
+    r = client.post(reverse("academia360:events_unlock"), {"passcode": PASS},
+                    HTTP_X_FORWARDED_FOR="203.0.113.250")
+    assert "יותר מדי ניסיונות" in r.content.decode()
+    assert client.get(_file(world["deck"])).status_code == 302
+
+
 def test_the_unlock_page_never_sends_a_visitor_off_the_site(client, world):
     _set(client, world["admin"])
     r = _unlock(client, PASS, "https://evil.example.com/")
