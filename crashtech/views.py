@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.shortcuts import render as _django_render
 from django.urls import reverse
@@ -814,12 +815,15 @@ def event_challenges(request, slug):
 
     team = teams.team_for(request.user, hackathon)
     blocker = submissions.submit_blocker(request.user, hackathon)
+    if may_read and not hackathon.challenges_visible and not can(request.user, hackathon, "read_secret_challenges"):
+        # §10.7, the kit week: what they see is open to read, not sealed.
+        blocker = "You can read what is open now. Submissions open when the event starts."
     rows = []
     if may_read:
         mine = {}
         if team is not None:
             mine = {s.challenge_id: s for s in team.submissions.prefetch_related("grades", "files")}
-        for challenge in hackathon.challenges.prefetch_related("deliverables"):
+        for challenge in submissions.visible_challenges(request.user, hackathon).prefetch_related("deliverables"):
             submission = mine.get(challenge.pk)
             rows.append({
                 "challenge": challenge,
@@ -827,6 +831,10 @@ def event_challenges(request, slug):
                 "missing": submissions.missing_labels(challenge, submission),
                 "submitted": challenge.submissions.count(),
                 "points": scoring.points_for(submission) if submission else None,
+                "opens_text": (
+                    timezone.localtime(challenge.opens_at, hackathon.tz).strftime("%a %d %b, %H:%M")
+                    if challenge.opens_at and not challenge.is_open() else ""
+                ),
                 "awaiting_judge": (
                     challenge.kind == Challenge.CREATIVITY
                     and submission is not None
@@ -843,7 +851,9 @@ def event_challenges(request, slug):
         "my_team": team,
         "blocker": blocker,
         "card": submissions.team_card(team),
-        "secret": not hackathon.challenges_visible,
+        # Staff only: a participant reading a challenge opened early (§10.7)
+        # must not be told what the others are doing.
+        "secret": not hackathon.challenges_visible and can(request.user, hackathon, "read_secret_challenges"),
         "kickoff": hackathon.milestones.filter(kind=Milestone.KICKOFF).first(),
     })
 
@@ -926,6 +936,9 @@ def challenge_edit(request, slug, pk=None):
                 request.POST.get("metric_direction") or Challenge.HIGHER
             )
             challenge.max_grade = max(1, int(request.POST.get("max_grade") or 10))
+            if "opens_at" in request.POST:
+                # §10.7: empty means at kickoff, as before.
+                challenge.opens_at = _parse_dt(request.POST.get("opens_at"), hackathon.tz)
             challenge.criteria = (request.POST.get("criteria") or "").strip()
             # §10.1-10.3. Each belongs to one kind and is cleared on the
             # others, so a challenge switched from measured to completion
@@ -964,6 +977,10 @@ def challenge_edit(request, slug, pk=None):
         "directions": Challenge.DIRECTIONS,
         "rank_points_text": ", ".join(str(n) for n in (challenge.rank_points if challenge else [])),
         "judgings": Challenge.JUDGINGS,
+        "opens_at_local": (
+            timezone.localtime(challenge.opens_at, hackathon.tz).strftime("%Y-%m-%dT%H:%M")
+            if challenge and challenge.opens_at else ""
+        ),
     })
 
 
@@ -1040,8 +1057,12 @@ def challenge_submit(request, slug, pk):
     if not roles.may_see_challenges(request.user, hackathon):
         raise PermissionDenied
     challenge = _challenge(hackathon, pk)
+    # §10.7: not open yet is not found, not forbidden. A 403 on /7/ says a
+    # seventh challenge exists.
+    if not roles.may_see_challenge(request.user, challenge):
+        raise Http404
     team = teams.team_for(request.user, hackathon)
-    blocker = submissions.submit_blocker(request.user, hackathon)
+    blocker = submissions.submit_blocker(request.user, hackathon, challenge)
 
     if request.method == "POST":
         if blocker:

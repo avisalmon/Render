@@ -258,8 +258,17 @@ def _participant_actions(hackathon, user):
                 # concludes the event has forgotten about them.
                 yield Action("Kit collection is in person. The date will appear here.")
         kickoff = timezone.localtime(hackathon.starts_at, tz)
+        from .submissions import visible_challenges
+
+        early = team is not None and visible_challenges(user, hackathon).exists()
+        if early:
+            # §10.7: one opened early, with the kit (Avi, 2026-12-23).
+            yield Action(
+                "A challenge is open already, so you can start it now. Submissions open at kickoff.",
+                "crashtech:challenges", True,
+            )
         yield Action(
-            f"The challenges stay sealed until kickoff, {kickoff:%a %d %b, %H:%M} "
+            f"The {'other ' if early else ''}challenges stay sealed until kickoff, {kickoff:%a %d %b, %H:%M} "
             f"{(hackathon.timezone_name or '').split('/')[-1].replace('_', ' ')} time."
         )
 
@@ -277,7 +286,11 @@ def _participant_actions(hackathon, user):
             from .submissions import team_card
 
             card = team_card(team)
-            total = hackathon.challenges.count()
+            # §10.7: only what is open. A challenge opening tonight is not
+            # "one of 9" this afternoon.
+            from .submissions import visible_challenges
+
+            total = visible_challenges(user, hackathon).count()
             yield Action(
                 f"{card['total']} points so far. Something in for {len(card['rows'])} of {total} challenges",
                 "crashtech:challenges",
