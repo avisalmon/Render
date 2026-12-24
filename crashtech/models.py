@@ -79,6 +79,10 @@ class Hackathon(models.Model):
     team_size_max = models.PositiveSmallIntegerField(default=INDIVIDUAL_DEFAULT_TEAM_SIZE)
     # Rule 6.2: how many kits a team is allocated.
     kits_per_team = models.PositiveSmallIntegerField(default=1)
+    # §10.7: places for participants. Null means no limit, the behaviour
+    # before it existed. Past it, applications stay `applied`, which is the
+    # waiting list.
+    capacity = models.PositiveIntegerField(null=True, blank=True)
 
     # Rule 2.2.3 / spec §1.5.1: a pointer and nothing more. Examples,
     # skills and methodology live there; challenges never do.
@@ -151,6 +155,22 @@ class Hackathon(models.Model):
         score the first submission against a different field from the
         last."""
         return self.status == self.CLOSED
+
+    @property
+    def accepted_count(self):
+        return self.registrations.filter(status=Registration.ACCEPTED).count()
+
+    @property
+    def places_left(self):
+        """None when there is no limit. Never negative: a capacity lowered
+        below the people already accepted is simply full."""
+        if self.capacity is None:
+            return None
+        return max(0, self.capacity - self.accepted_count)
+
+    @property
+    def is_full(self):
+        return self.places_left == 0
 
     @property
     def is_published(self):

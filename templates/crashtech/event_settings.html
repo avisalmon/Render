@@ -54,6 +54,13 @@ what it does.</p>
     <span class="ct-fine">Kits are allocated to a team and collected in person by
       any member, so teams have to exist before kit day.</span></label>
 
+  <label class="ct-field"><span>Places for participants</span>
+    <input class="ct-input" type="number" name="capacity" min="1"
+           value="{{ hackathon.capacity|default_if_none:'' }}" placeholder="No limit">
+    <span class="ct-fine">Empty means no limit. When this many are accepted, the event
+      page says it is full, nobody more can be accepted, and new applications wait
+      on a waiting list.</span></label>
+
   <label class="ct-field"><span>Who sees the standings</span>
     <select class="ct-input" name="leaderboard_visibility">
       {% for value, label in visibilities %}
