@@ -150,6 +150,9 @@ def event_home(request, slug):
         "hours": round((hackathon.ends_at - hackathon.starts_at).total_seconds() / 3600),
         "results": results,
         "my_registration": my_registration,
+        # Only matters while it takes applications, and never to somebody
+        # who already has a place.
+        "is_full": hackathon.accepts_registrations and hackathon.is_full and not accepted,
         "can_apply": (
             request.user.is_authenticated
             and hackathon.accepts_registrations
@@ -321,6 +324,16 @@ def event_settings(request, slug):
         hackathon.repo_url = (request.POST.get("repo_url") or "").strip()
         hackathon.team_size_max = max(1, int(request.POST.get("team_size_max") or 1))
         hackathon.kits_per_team = max(1, int(request.POST.get("kits_per_team") or 1))
+        if "capacity" in request.POST:
+            # Empty clears the limit. Zero, negatives and words are ignored
+            # rather than read as "closed": closing is what the status does.
+            typed = (request.POST.get("capacity") or "").strip()
+            if not typed:
+                hackathon.capacity = None
+            elif typed.isdigit() and int(typed) > 0:
+                hackathon.capacity = int(typed)
+            else:
+                messages.error(request, "Places has to be a whole number above 0, or empty for no limit.")
         visibility = request.POST.get("leaderboard_visibility")
         if visibility in dict(Hackathon.LEADERBOARD_VISIBILITY):
             hackathon.leaderboard_visibility = visibility
@@ -602,12 +615,17 @@ def event_apply(request, slug):
         hackathon=hackathon, user=request.user,
         defaults={"note": (request.POST.get("note") or "").strip()},
     )
+    full = hackathon.is_full
     if created:
-        messages.success(request, "Applied. You will hear when a decision is made.")
+        messages.success(request, (
+            "The event is full, so you are on the waiting list. "
+            "If a place frees up, an organiser can accept you."
+            if full else "Applied. You will hear when a decision is made."
+        ))
     elif registration.status == Registration.WITHDRAWN:
         registration.status = Registration.APPLIED
         registration.save(update_fields=["status"])
-        messages.success(request, "Applied again.")
+        messages.success(request, "Applied again, on the waiting list." if full else "Applied again.")
     else:
         messages.success(request, "You have already applied.")
     return redirect("crashtech:event_home", slug=hackathon.slug)
@@ -633,6 +651,18 @@ def event_registrations(request, slug):
                 "so they cannot also compete.",
             )
             return redirect("crashtech:registrations", slug=hackathon.slug)
+        if (
+            registration
+            and decision == Registration.ACCEPTED
+            and registration.status != Registration.ACCEPTED
+            and hackathon.is_full
+        ):
+            messages.error(
+                request,
+                f"The event is full: all {hackathon.capacity} places are taken. "
+                f"{registration.user.email} stays on the waiting list.",
+            )
+            return redirect("crashtech:registrations", slug=hackathon.slug)
         if registration and decision in (Registration.ACCEPTED, Registration.DECLINED):
             registration.status = decision
             registration.decided_at = timezone.now()
@@ -654,6 +684,8 @@ def event_registrations(request, slug):
 
     return render(request, "crashtech/event_registrations.html", {
         "hackathon": hackathon, "can_manage": True,
+        "is_full": hackathon.is_full,
+        "accepted_count": hackathon.accepted_count,
         "waiting": hackathon.registrations.filter(status=Registration.APPLIED).select_related("user"),
         "decided": hackathon.registrations.exclude(status=Registration.APPLIED).select_related("user"),
     })

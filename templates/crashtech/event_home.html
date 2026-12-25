@@ -76,14 +76,25 @@ timeline.{% endcomment %}
       <label class="ct-field"><span>Your name, as it should appear on a certificate</span>
         <input class="ct-input" name="name" autocomplete="name" required maxlength="300"></label>
     {% endif %}
-    <button class="ct-btn ct-btn--primary ct-btn--wide" type="submit">Apply to take part</button>
+    {% if is_full %}
+      <p style="margin:0 0 10px"><b>The event is full.</b> <span class="ct-fine">Every place is taken. If one frees up, an organiser accepts the next person on the waiting list.</span></p>
+      <button class="ct-btn ct-btn--wide" type="submit">Join the waiting list</button>
+    {% else %}
+      <button class="ct-btn ct-btn--primary ct-btn--wide" type="submit">Apply to take part</button>
+    {% endif %}
     <p class="ct-fine" style="margin:8px 0 0">An organiser accepts each application. Your email address is never shown publicly.</p>
   </form>
 {% elif my_registration %}
+  {% if my_registration.status == 'applied' and is_full %}
+  <p><span class="ct-tag ct-tag--wait">On the waiting list</span>
+    <span class="ct-fine">The event is full. If a place frees up, an organiser can accept you, and it shows here.</span></p>
+  {% else %}
   <p><span class="ct-tag {% if my_registration.status == 'accepted' %}ct-tag--go{% elif my_registration.status == 'declined' %}ct-tag--stop{% else %}ct-tag--wait{% endif %}">
     Application {{ my_registration.get_status_display|lower }}</span>
     {% if my_registration.status == 'applied' %}<span class="ct-fine">An organiser will decide. It shows here when they do.</span>{% endif %}</p>
+  {% endif %}
 {% elif not user.is_authenticated and hackathon.accepts_registrations %}
+  {% if is_full %}<p><b>The event is full.</b> <span class="ct-fine">You can still sign up and join the waiting list.</span></p>{% endif %}
   <p><a class="ct-btn ct-btn--primary" href="{% url 'crashtech:signup' %}?next={{ request.path|urlencode }}">Sign up to take part</a></p>
 {% endif %}
 

@@ -384,7 +384,7 @@ section (mistake 115).
 | F-C.9.6 | The DEMO event leaves the public list | §1 |
 | F-C.9.7 | The 2027 event created on production by Avi's screens, from his dates, kit and challenges | none |
 | F-C.9.9 | Challenges open in stages: each challenge's opening time, sealed until then, its column and announcement on the big screen when it opens. `DONE (dev), 2026-12-23`: sealed means not found (404) for a participant, no title and no count; a time before kickoff opens it early for the event's people, read only (the kit week); the big-screen announcement is F-C.9.13 | §10.7 |
-| F-C.9.10 | A number of places: "full" on the event page, accepting refused past it, the waiting list | §10.7 |
+| F-C.9.10 | A number of places: "full" on the event page, accepting refused past it, the waiting list. `DONE (dev), 2026-12-24`: set in Settings (empty is no limit); the applications screen shows "N of M places taken" and, when full, a numbered waiting list, oldest first, with no Accept button; applying when full says "waiting list". There is no withdraw button yet, so today a place frees only when a registration is set to withdrawn | §10.7 |
 | F-C.9.11 | Registration questions written per event, answered when applying, shown, sorted and filtered on the admin's registrations screen | §10.7 |
 | F-C.9.8 | Repeat events: a series with its page, and "New edition" that copies a past event's setup with dates moved, ticked staff and ticked challenges as copies | §10.8 |
 | F-C.9.12 | The race-control look: crashtech.css rewritten to spec 11.9 (tokens, type, components), every existing screen looked at as an image once at desktop and phone width. `DONE (dev), 2026-12-21`: fonts self-hosted, class names kept so all 34 templates changed at once | none |

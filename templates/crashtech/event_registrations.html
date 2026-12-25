@@ -7,14 +7,22 @@
 <h1>Applications</h1>
 <p class="ct-lede">Accepting somebody lets them form a team and collect a kit.</p>
 
-<p class="ct-cap">Waiting on you</p>
+{% if hackathon.capacity %}
+  <div class="ct-band">
+    <span class="ct-cap">Places</span>
+    <b class="ct-band-line ct-mono">{{ accepted_count }} of {{ hackathon.capacity }} places taken</b>
+    <span class="ct-fine">{% if is_full %}Full. Everyone below is on the waiting list, oldest first. A place frees up when somebody withdraws.{% else %}Set in Settings. Empty there means no limit.{% endif %}</span>
+  </div>
+{% endif %}
+
+<p class="ct-cap">{% if is_full %}Waiting list{% else %}Waiting on you{% endif %}</p>
 {% for reg in waiting %}
   <div class="ct-row">
-    <span class="ct-row-main"><b>{{ reg.user|ct_name:"No name given" }}</b><span>{{ reg.user.email }}</span>
+    <span class="ct-row-main"><b>{% if is_full %}{{ forloop.counter }}. {% endif %}{{ reg.user|ct_name:"No name given" }}</b><span>{{ reg.user.email }}</span>
       <span>Applied {{ reg.applied_at|date:"j M Y" }}{% if reg.note %} &middot; {{ reg.note }}{% endif %}</span></span>
     <form method="post" style="display:flex;gap:6px">{% csrf_token %}
       <input type="hidden" name="registration" value="{{ reg.pk }}">
-      <button class="ct-btn ct-btn--sm ct-btn--primary" name="decision" value="accepted">Accept</button>
+      {% if not is_full %}<button class="ct-btn ct-btn--sm ct-btn--primary" name="decision" value="accepted">Accept</button>{% endif %}
       <button class="ct-btn ct-btn--sm" name="decision" value="declined">Decline</button>
     </form>
   </div>
