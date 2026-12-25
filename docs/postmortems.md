@@ -17,6 +17,38 @@ Newest first.
 
 ---
 
+## PM-160 · 2026-12-25 · academia360: the sign-up form could mail any number of strangers
+
+**What happened.** The sign-up and forgotten-password forms (2026-12-13)
+mail a link to the address typed. They allowed one mail per address per
+five minutes and ten per visitor an hour, the visitor being the first
+`X-Forwarded-For` entry, which the client writes. The daily security sweep
+showed it with a test: sixty sign-ups, each with a new made-up header and a
+new address, sent sixty mails. Anyone could use the site's sender to mail
+strangers without limit, using up the mail quota (so real password resets
+and the bots' mails would stop) and harming the domain's sender
+reputation. The mail text is fixed, so nothing an attacker wrote reached
+anyone, and no private data was exposed. Fixed: every mail also counts
+toward one cap for the whole site (40 an hour).
+
+**Why the process let it.** PM-159, the day before, fixed the same flaw in
+the same app's password counter and looked at this throttle too, but
+judged that its second key (the address mailed) held. It holds for one
+address, not across addresses, and the visitor chooses the address too.
+The rule written then (mistake 135) named only guess counters for typed
+secrets, so the sweep checked the one counter and argued the other away.
+
+**Rule.** Any abuse cap whose every key the visitor can choose (guesses,
+mails, paid calls, public writes) also keeps one count for the whole site.
+A second key only holds if the visitor cannot choose it. A sweep that
+fixes one counter checks every `cache.incr` in the repo the same day
+(mistake 136, and the rule 51 list).
+
+Here: docs/building_an_app.md mistake 136 and the review list under rule 51
+BKM: FullStackBKM mistake 158 (703ecf6)
+
+---
+
 ## PM-159 · 2026-12-24 · academia360: the outputs' password cap could be walked around with a made-up header
 
 **What happened.** Q.12 (shipped 2026-12-23) put the events' outputs behind

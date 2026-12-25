@@ -108,6 +108,18 @@ def test_one_mail_per_address_for_a_while(client, world):
     assert len(dj_mail.outbox) == 1
 
 
+def test_a_made_up_address_per_try_cannot_flood_mail_to_strangers(client, world):
+    """Security sweep 2026-12-25: the per-visitor cap read the first
+    X-Forwarded-For entry, which the visitor writes, so a new made-up address
+    per post sent the site's mail to any number of strangers. A site-wide
+    cap holds whatever the header says (mistake 136, PM-160)."""
+    from academia360 import accounts
+    for i in range(accounts.SITE_MAILS_PER_HOUR + 20):
+        client.post(reverse("academia360:signup"), {"email": f"stranger{i}@else.example"},
+                    HTTP_X_FORWARDED_FOR=f"10.9.{i // 250}.{i % 250}")
+    assert len(dj_mail.outbox) == accounts.SITE_MAILS_PER_HOUR
+
+
 def test_signed_in_signup_goes_to_join(client, world):
     client.force_login(world)
     r = client.get(reverse("academia360:signup"))
