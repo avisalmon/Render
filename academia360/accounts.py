@@ -11,8 +11,8 @@ mailed to it, and only that link opens the next step.
   never grants anything.
 - The answer on screen is the same whether or not the address has an
   account, so the form cannot be used to find out who is a member.
-- One mail per address per few minutes, and a cap per visitor, so the form
-  cannot be used to flood someone's mailbox.
+- One mail per address per few minutes, a cap per visitor, and a cap for the
+  whole site, so the form cannot be used to flood anyone's mailbox.
 """
 
 from django.contrib import messages
@@ -35,6 +35,12 @@ SIGNUP_SALT = "academia360.signup"
 SIGNUP_DAYS = 2
 MAIL_GAP_SECONDS = 300      # one mail per address per 5 minutes
 VISITOR_MAILS_PER_HOUR = 10  # and at most this many from one visitor an hour
+# Security sweep 2026-12-25: the visitor is read from X-Forwarded-For, whose
+# first entry the visitor writes, so a made-up address per post walked around
+# the per-visitor cap and mailed any number of strangers. Every mail also
+# counts toward one cap for the whole site, which no header changes.
+SITE_MAILS_PER_HOUR = 40
+SITE_KEY = "a360-acct-mail-all"  # not under the per-visitor prefix, so no header can name it
 BACKEND = "django.contrib.auth.backends.ModelBackend"
 
 
@@ -61,11 +67,14 @@ def _may_mail(request, email):
         return False
     if (cache.get(by_visitor) or 0) >= VISITOR_MAILS_PER_HOUR:
         return False
+    if (cache.get(SITE_KEY) or 0) >= SITE_MAILS_PER_HOUR:
+        return False
     cache.set(by_address, 1, MAIL_GAP_SECONDS)
-    try:
-        cache.incr(by_visitor)
-    except ValueError:
-        cache.set(by_visitor, 1, 3600)
+    for counter in (by_visitor, SITE_KEY):
+        try:
+            cache.incr(counter)
+        except ValueError:
+            cache.set(counter, 1, 3600)
     return True
 
 

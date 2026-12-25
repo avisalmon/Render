@@ -1225,7 +1225,10 @@ with insight. Keep the list and run it at every launch:
 - Public write endpoints (counters, hits): a per-address throttle.
 - Every guess counter (`cache.incr` on a key built from
   `HTTP_X_FORWARDED_FOR`): the first entry is the visitor's to write, so a
-  cap on a typed secret also has a site-wide count (mistake 135).
+  cap on a typed secret also has a site-wide count (mistake 135). So does
+  any abuse cap (mails sent, paid calls, public writes) whose every key
+  the visitor can choose; grep every `cache.incr`, not only the one you
+  fixed (mistake 136).
 - Headers: CSP (at least `object-src`, `base-uri`, `form-action`,
   `frame-ancestors`), `nosniff`, `X-Frame-Options`.
 - Secrets: grep the tree for key shapes; a local settings file with real
@@ -2327,3 +2330,19 @@ every wrong guess toward one cap for the whole site, which no header
 changes; the per-visitor cap is the friendly one, the site-wide cap is the
 lock. A test sends many wrong guesses, each with a different
 `X-Forwarded-For`, and asserts the right one is then refused (PM-159).
+
+### 136. Every throttle keyed on the visitor gets the site-wide lock, not only the guess counters
+
+The day after mistake 135 was fixed, the sign-up and forgotten-password
+forms of the same app still capped mail at ten per visitor an hour, keyed
+the same way. The second key, one mail per address per five minutes, looked
+like it held, but the person posting chooses the address too: a made-up
+header and a new address per post sent the site's mail to any number of
+strangers (60 of 60 in the test), burning the sender's quota and its
+reputation (security sweep, 2026-12-25). *Rule:* any cap meant to stop
+abuse (guesses, mails sent, paid calls, public writes) whose keys the
+visitor can all vary also keeps one count for the whole site. A second key
+only holds if the visitor cannot choose it. When a sweep fixes one counter,
+it greps every `cache.incr` in the repo and checks each the same day. A
+test posts with a different `X-Forwarded-For` and a different target each
+time and asserts the site-wide cap stops it (PM-160).
