@@ -15,12 +15,12 @@
   REQ-M.29: nothing here records anything about a child this mataz teaches.
 {% endcomment %}
 
-{% block title %}{{ person.user.profile.display_name|default:person.user.email }} · מטצים{% endblock %}
+{% block title %}{{ person_name }} · מטצים{% endblock %}
 
 {% block content %}
-<div class="mz-container mz-page">
+<div class="mz-container mz-page" data-mz-fresh>
   <div class="mz-page-head">
-    <h1>{{ person.user.profile.display_name|default:person.user.email }}</h1>
+    <h1>{{ person_name }}</h1>
     <p class="mz-muted">{{ person.user.email }}</p>
     {% comment %}
       SPR-M.102, REQ-M.243 (Naomi, 2026-12-27): a student who typed their name

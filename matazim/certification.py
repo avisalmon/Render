@@ -239,7 +239,11 @@ def _display_name(user):
     if user is None:
         return ""
     name = UserProfile.objects.filter(user=user).values_list("display_name", flat=True).first()
-    return (name or "").strip() or (user.email or user.username or "")
+    if (name or "").strip():
+        return name.strip()
+    # SPR-M.103, REQ-M.244 - no display name: the first and last name before the email.
+    full = " ".join(p for p in ((user.first_name or "").strip(), (user.last_name or "").strip()) if p)
+    return full or user.email or user.username or ""
 
 
 def _issue_certificate(student, by):

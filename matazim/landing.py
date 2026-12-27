@@ -142,6 +142,7 @@ def leader_dashboard(leader):
     """
     from .certification import eligibility_for_many
     from .models import Student
+    from .names import person_name
     from .progress import cohort_progress, track_summary
 
     mine = list(
@@ -166,8 +167,8 @@ def leader_dashboard(leader):
             status, word = "todo", "טרם התחיל/ה"
         rows.append({
             "student": student,
-            "name": (getattr(getattr(student.user, "profile", None), "display_name", "")
-                     or student.user.email),
+            # SPR-M.103, REQ-M.244 - the same name as the student's own page.
+            "name": person_name(student.user),
             "pct": summary["pct"],
             "status": status,
             "word": word,

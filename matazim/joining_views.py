@@ -25,6 +25,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .access import institution_of, is_program_manager, leader_of, visible_leaders
@@ -358,6 +359,7 @@ def leader_entrance(request):
     )
 
 
+@never_cache  # SPR-M.103, REQ-M.244: Back after a rename shows the list as it is now.
 @login_required(login_url=LOGIN_URL)
 def leader_home(request):
     """REQ-M.73 — a leader has somewhere to stand.

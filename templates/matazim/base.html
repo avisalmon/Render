@@ -383,6 +383,12 @@
       var ask = form && form.getAttribute && form.getAttribute("data-mz-confirm");
       if (ask && !window.confirm(ask)) { event.preventDefault(); }
     });
+    // SPR-M.103, REQ-M.244 (Naomi, 2026-12-27): a list of names that the browser
+    // brings back from memory on Back would show a name changed a moment ago as
+    // it was. A page marked data-mz-fresh is read again instead.
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted && document.querySelector("[data-mz-fresh]")) { window.location.reload(); }
+    });
     var lamp = document.getElementById("mzLamp");
     var dialog = document.getElementById("mzLampDialog");
     if (lamp && dialog) {

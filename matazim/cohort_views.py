@@ -127,8 +127,10 @@ def _report(user):
 
 
 def _name(user):
-    profile = getattr(user, "profile", None)
-    return getattr(profile, "display_name", "") or user.email or user.username
+    # SPR-M.103, REQ-M.244 - one name for a person on every screen.
+    from .names import person_name
+
+    return person_name(user)
 
 
 def _manager_or_403(request):
