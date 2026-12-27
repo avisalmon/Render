@@ -5630,3 +5630,15 @@ Lital, 2026-12-27 16:41 (C70): "אני יכולה שתמונת מצב תפולט
 - [x] `matazim/analytics_views.py` `staff_snapshot` and `matazim/api.py` `activity-events/snapshot/`: `?school=`.
 - [x] `templates/matazim/staff_snapshot.html` `#mzSnapFilter`, `#mzSnapSchoolNow`: the school box, `הצגה`, `ניקוי הסינון` back to all (not `כל בתי הספר`, the bottom button to another page, PM-163), the two buttons on one row; the schools table has no total row for one school.
 - [x] Tests: `tests/test_spr_m_105.py`.
+
+## SPR-M.106: one school, one name  `DONE 2026-12-27`
+
+Lital, 2026-12-27 22:46 (C71): "יש כפילות לבתי ספר תוכל לסדר את זה?" (REQ-M.247).
+
+Reading. A student's school is their class's (free text the leader typed), else the one chosen at sign-up (the school list), so one school reached the reports under two names, like "סאג'ור" and "עתיד סאג'ור". No picture came with the mail; built for that cause and asked back which names she saw twice if any remain.
+
+- [x] `matazim/school_match.py`: `tidy`, `words`, `canonical`, `school_list`.
+- [x] `matazim/models.py` `StudyClass.save`: the list's name when exactly one school matches.
+- [x] `matazim/migrations/0059_classes_use_school_list_names.py`: the classes already there, once, `school_name` only.
+- [x] `matazim/roster_views.py` `classes`, `templates/matazim/classes.html`: `#mzSchoolList`, the active schools offered while typing.
+- [x] Tests: `tests/test_spr_m_106.py`.

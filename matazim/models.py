@@ -462,7 +462,14 @@ class StudyClass(models.Model):
         # goes through, rather than in the view that happened to strip it and
         # the API that did not. Collapsed inner whitespace too: two spaces
         # between the words is the same school.
-        self.school_name = " ".join((self.school_name or "").split())
+        # SPR-M.106, REQ-M.247: and a school on Lital's list is written with the
+        # list's name, so "סאג'ור" here and "עתיד סאג'ור" at sign-up are one
+        # school on every report, not two.
+        from .school_match import canonical, school_list, tidy
+
+        self.school_name = tidy(self.school_name)
+        if self.school_name:
+            self.school_name = canonical(self.school_name, school_list())
         self.name = " ".join((self.name or "").split())
         super().save(*args, **kwargs)
 

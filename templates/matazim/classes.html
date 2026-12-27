@@ -32,7 +32,11 @@
       </label>
       <label class="mz-field">
         <span>בית ספר</span>
-        <input type="text" name="school_name" placeholder="למשל: עתיד רמלה">
+        <input type="text" name="school_name" list="mzSchoolList" autocomplete="off"
+               placeholder="בחרו מהרשימה או כתבו">
+        <datalist id="mzSchoolList">
+          {% for school in school_list %}<option value="{{ school }}">{% endfor %}
+        </datalist>
       </label>
       <button type="submit" class="mz-btn mz-btn-primary">פתיחת כיתה</button>
     </form>
