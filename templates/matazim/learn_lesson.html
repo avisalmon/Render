@@ -84,7 +84,7 @@
       {% endcomment %}
       <p class="mz-lesson-textonly" data-lesson-kind="text">
         בשיעור הזה אין וידאו, וזה בכוונה: זה שיעור קריאה.
-        <a href="#mzLessonText">ההסבר כתוב כאן למטה</a>, ואחרי שקראתם לוחצים "סיימתי את השיעור".
+        <a href="#mzLessonText">ההסבר כתוב כאן למטה</a>{% if lesson_state == "not_yet" %}, ואחרי שקראתם לוחצים "סיימתי את השיעור"{% endif %}.
       </p>
     {% else %}
       <p class="mz-player-empty">השיעור הזה עדיין בלי וידאו.</p>
@@ -92,17 +92,41 @@
 
     {% if summary %}<p class="mz-lesson-summary">{{ summary }}</p>{% endif %}
 
+    {% comment %}
+      SPR-M.102 (REQ-M.242, Naomi 2026-12-27): the student sees that the lesson
+      is finished. The button is a plain form now; the old one was a script
+      that moved on without a word, and coming back showed nothing.
+    {% endcomment %}
+    <div id="mzLessonState">
+      {% if lesson_state == "done" %}
+        <div class="mz-alert mz-alert-good mz-lesson-done" role="status" data-lesson-state="done">
+          <strong>✓ השיעור הושלם בהצלחה.</strong>
+          {% if just_done %}כל הכבוד!{% endif %}
+          {% if not next_order %}זה היה השיעור האחרון בהדרכה.{% endif %}
+        </div>
+      {% elif lesson_state == "needs_answer" %}
+        <div class="mz-alert mz-lesson-open" role="status" data-lesson-state="needs_answer">
+          סימנתם שסיימתם. כדי שהשיעור ייחשב כהושלם נשאר עוד צעד אחד:
+          {% if quiz and not quiz_passed %}<a href="#mzQuiz">לענות על השאלה למטה</a>{% elif reflection_prompt %}<a href="#mzReflect">לכתוב את המחשבה לסיום למטה</a>{% else %}לענות על השאלה של השיעור{% endif %}.
+        </div>
+      {% endif %}
+    </div>
+
     <div class="mz-page-actions">
       {% if prev_order %}
         <a class="mz-linkbtn" href="{% url 'matazim:learn_lesson' course.slug prev_order %}">הקודם</a>
       {% endif %}
-      <button type="button" class="mz-btn mz-btn-primary" id="mzDone">סיימתי את השיעור</button>
+      {% if lesson_state == "not_yet" %}
+        <form method="post" action="{% url 'matazim:lesson_done' course.slug lesson.lesson_order %}" class="mz-inline-form">
+          {% csrf_token %}
+          <button type="submit" class="mz-btn mz-btn-primary" id="mzDone">סיימתי את השיעור</button>
+        </form>
+      {% endif %}
       {% if next_order %}
-        <a class="mz-btn mz-btn-secondary" href="{% url 'matazim:learn_lesson' course.slug next_order %}">לשיעור הבא</a>
+        <a class="mz-btn {% if lesson_state == 'not_yet' %}mz-btn-secondary{% else %}mz-btn-primary{% endif %}" href="{% url 'matazim:learn_lesson' course.slug next_order %}">לשיעור הבא</a>
       {% endif %}
       <a class="mz-linkbtn" href="{% url 'matazim:learn_course' course.slug %}">כל השיעורים</a>
     </div>
-    <p class="mz-muted" id="mzDoneNote" hidden>נרשם. אפשר להמשיך.</p>
   </section>
 
   {% if notes_html %}
@@ -263,38 +287,6 @@
 </script>
 
 <script>
-  (function () {
-    var button = document.getElementById('mzDone');
-    if (!button) return;
-    button.addEventListener('click', function () {
-      button.disabled = true;
-      fetch('/api/video-progress/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''
-        },
-        body: JSON.stringify({
-          video_id: {{ lesson.pk }},
-          position: {{ lesson.duration_seconds|default:0 }},
-          percent: 100
-        })
-      }).then(function (r) {
-        document.getElementById('mzDoneNote').hidden = false;
-        if (r.ok) {
-          {% if next_order %}
-          window.location = "{% url 'matazim:learn_lesson' course.slug next_order %}";
-          {% else %}
-          window.location = "{% url 'matazim:learn_course' course.slug %}";
-          {% endif %}
-        } else {
-          button.disabled = false;
-        }
-      }).catch(function () { button.disabled = false; });
-    });
-  })();
-</script>
-<script>
   /* REQ-M.126 — the quiz and the reflection, written through the shared
      engine's own endpoints. There is no second table here: the quiz pass rides
      the same `/api/video-progress/` call the heartbeat uses, because
@@ -341,6 +333,10 @@
             percent: 100,
             quiz_passed: true
           })
+        }).then(function (r) {
+          // SPR-M.102: back to the lesson, which now says where it stands.
+          if (r.ok) { window.location = window.location.pathname + '?done=1#mzLessonState'; }
+          else { send.disabled = false; }
         }).catch(function () { send.disabled = false; });
       });
     }
@@ -358,8 +354,11 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token() },
           body: JSON.stringify({ text: text })
-        }).then(function () {
+        }).then(function (r) {
           saved.hidden = false;
+          // SPR-M.102: the reflection finishes the lesson; show it.
+          if (r.ok) { window.location = window.location.pathname + '?done=1#mzLessonState'; }
+          else { button.disabled = false; }
         }).catch(function () {
           button.disabled = false;
         });

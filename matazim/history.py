@@ -95,3 +95,16 @@ def record_leader_change(student, to_leader, *, by=None, note=""):
         changed_by=by,
         note=note,
     )
+
+
+def record_note(student, note, *, by=None):
+    """SPR-M.102 - something that happened to this person that is not a stage
+    change and not a move (a new name, REQ-M.243). The status is written on
+    both sides, which is how the history page knows to show only the note."""
+    return StatusLog.objects.create(
+        student=student,
+        from_status=student.status or "",
+        to_status=student.status or "",
+        changed_by=by,
+        note=(note or "")[:200],
+    )

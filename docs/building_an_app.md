@@ -2346,3 +2346,18 @@ only holds if the visitor cannot choose it. When a sweep fixes one counter,
 it greps every `cache.incr` in the repo and checks each the same day. A
 test posts with a different `X-Forwarded-For` and a different target each
 time and asserts the site-wide cap stops it (PM-160).
+
+### 137. A finish button leaves a finished state on the item's own page
+
+A lesson had a `סיימתי את השיעור` button that posted by script and then
+moved to the next lesson without a word; opening the lesson again showed
+nothing, and the lesson list ticked any visit while the path used a
+stricter rule. Students reported that finishing showed nothing, and asked
+for the button that already existed (PM-161). *Rule:* a "finished" or
+"mark as done" control is a plain server form (it works without a script),
+returns to the same item, and that item shows its done state whenever it
+is opened, or says what is still missing. Every list that ticks the item
+reads the same definition of done as the reports (rule 131). The test
+presses it, opens the item again and asserts the done state, and asserts
+the list tick and the report count agree.
+

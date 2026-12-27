@@ -36,7 +36,7 @@
           <a href="{% url 'matazim:learn_lesson' course.slug row.video.lesson_order %}">
             <span class="mz-track-n">{{ row.video.lesson_order }}</span>
             <span class="mz-track-title">{{ row.video.title }}</span>
-            {% if row.done %}<span class="mz-check">✓</span>{% endif %}
+            {% if row.done %}<span class="mz-tick">✓<span class="mz-sr">הושלם</span></span>{% elif row.needs_answer %}<span class="mz-tag mz-tag-doing">נשארה שאלה</span>{% endif %}
           </a>
         </li>
       {% endfor %}

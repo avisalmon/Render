@@ -73,6 +73,7 @@ urlpatterns = [
     path("test/", views.entrance_test, name="entrance_test"),
     path("test/lessons/", entrance_views.test_lessons, name="test_lessons"),
     path("test/lesson/<int:order>/", entrance_views.test_lesson, name="test_lesson"),
+    path("test/lesson/<int:order>/done/", entrance_views.test_lesson_done, name="test_lesson_done"),
     path("test/task/", entrance_views.test_task, name="test_task"),
     path("test/retry/", entrance_views.test_retry, name="test_retry"),
     # Staff curate the bank (REQ-M.55).
@@ -212,6 +213,7 @@ urlpatterns = [
     # SPR-M.51 — handing in the thing they built, and asking babook whether
     # the certificate is earned. Both stay inside /matazim/ (RULE-1).
     path("learn/<slug:slug>/<int:order>/project/", learn_views.submit_project, name="submit_project"),
+    path("learn/<slug:slug>/<int:order>/done/", learn_views.mark_lesson_done, name="lesson_done"),
     path("learn/<slug:slug>/finish/", learn_views.finish_course, name="finish_course"),
     # SPR-M.52 — the two shelves: what the programme may offer (root), and
     # what one leader offers their own מטצים.

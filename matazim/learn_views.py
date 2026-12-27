@@ -36,7 +36,7 @@ from django.views.decorators.http import require_POST
 from app.bunny import get_embed_url
 from app.models import Course, Enrollment, Video
 
-from . import analytics
+from . import analytics, lesson_done
 from .content import REQUIRED_COURSE_SLUGS
 from .handin import handin_state, needs_handin
 from .gate import entrance_gated
@@ -100,13 +100,15 @@ def learn_course(request, slug):
     """
     course = _track_course(slug, request.user)
 
-    watched = set(
-        Video.objects.filter(course=course, user_progress__user=request.user).values_list(
-            "id", flat=True
-        )
-    )
+    # SPR-M.102 (REQ-M.242): ticked by the same rule the path and the leader
+    # read, not by any visit, so the list and the path never disagree.
+    states = lesson_done.lesson_states(request.user, course)
     lessons = [
-        {"video": video, "done": video.pk in watched}
+        {
+            "video": video,
+            "done": states.get(video.pk) == lesson_done.DONE,
+            "needs_answer": states.get(video.pk) == lesson_done.NEEDS_ANSWER,
+        }
         for video in Video.objects.filter(course=course).order_by("lesson_order")
     ]
 
@@ -192,8 +194,34 @@ def learn_lesson(request, slug, order):
             # Scratch courses; a lesson in a course that asks for none renders
             # nothing here rather than an empty panel.
             project=_project_panel(request, course, lesson),
+            # SPR-M.102 (REQ-M.242): where this lesson stands, said on the page.
+            lesson_state=lesson_done.lesson_state(request.user, lesson),
+            just_done=request.GET.get("done") == "1",
         ),
     )
+
+
+@require_POST
+@login_required(login_url=LOGIN_URL)
+@entrance_gated
+def mark_lesson_done(request, slug, order):
+    """SPR-M.102, REQ-M.242 - "סיימתי את השיעור", as a plain form post.
+
+    The old button was a script that moved on without a word. This records the
+    lesson in babook's own row and comes back to the same lesson, which now
+    says it is done (or what is still open), with the way to the next one.
+    """
+    course = _track_course(slug, request.user)
+    lesson = get_object_or_404(Video, course=course, lesson_order=order)
+    from .gate import preview_stage
+
+    url = reverse("matazim:learn_lesson", kwargs={"slug": slug, "order": order})
+    if preview_stage(request):
+        # REQ-M.198: nothing is written for somebody looking as a student.
+        return redirect(url)
+    Enrollment.objects.get_or_create(user=request.user, course=course)
+    lesson_done.mark_done(request.user, lesson)
+    return redirect(f"{url}?done=1#mzLessonState")
 
 
 def _project_panel(request, course, lesson):
