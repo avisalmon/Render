@@ -32,7 +32,7 @@ from .access import (
 from .certification import certify, eligibility, eligibility_for_many, may_certify, revoke
 from .content import REQUIRED_COURSE_SLUGS
 from .gate import entrance_gated
-from .models import Student, StudyClass
+from .models import School, Student, StudyClass
 from .names import person_name
 from .progress import cohort_progress, track_summary
 from .views import shell
@@ -654,5 +654,10 @@ def classes(request):
             deleted=request.GET.get("deleted") == "1",
             owned=owned,
             joined=joined,
+            # SPR-M.106, REQ-M.247: the school list offered while typing.
+            school_list=(
+                School.objects.filter(is_active=True).values_list("name", flat=True)
+                if leader is not None else []
+            ),
         ),
     )
