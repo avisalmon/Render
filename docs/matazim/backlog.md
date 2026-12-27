@@ -5584,3 +5584,17 @@ Why SPR-M.100 was wrong. Its population was מגמות's (`visible_members` minu
 - [x] `static/matazim/matazim.css`: the tight tables a little smaller on a phone, so five columns fit 320px.
 - [x] Tests: `tests/test_spr_m_101.py` (8, one in a browser at 320px); `tests/test_spr_m_100.py` follows the new meaning.
 - Corrected in the reply: the bot's question of 20.12 named Scratch and Tinkercad as the path's two; the path's first step is the two Scratch הדרכות.
+
+## SPR-M.102: a finished lesson says so, and the leader corrects a name  `DONE 2026-12-27`
+
+Naomi, 2026-12-27 08:46 (C66, C67): students who finish a lesson, an activity or the test do not see it marked as finished, so "צור כפתור סיום בכל שיעור או פעילות"; and the leaders may change a student's name, since some type it in a foreign language (REQ-M.242, REQ-M.243).
+
+Why it happened. The lesson had `סיימתי את השיעור`, but it was a script that posted and moved to the next lesson without a word, and the lesson never said it was done when opened again. The entrance test's lessons had no button. The lesson list ticked any visit while the path, the leader and the snapshot read the stricter rule (a required answer), so a student saw ✓ on one screen and nothing on another.
+
+- [x] `matazim/lesson_done.py`: `lesson_states`, `lesson_state` by the rule of `progress.cohort_progress`; `mark_done` hands the lesson to babook's own `video_progress_heartbeat` on the server (RULE-3: the first version wrote the row itself and `test_spr_m_1`'s guard refused it), 100%, `completed_at` once, never downgrades.
+- [x] `matazim/learn_views.py` `mark_lesson_done`, `/matazim/learn/<slug>/<order>/done/`; `matazim/entrance_views.py` `test_lesson_done`, `/matazim/test/lesson/<order>/done/`; nothing written while previewing.
+- [x] `templates/matazim/learn_lesson.html`, `test_lesson.html`: the finish form, `#mzLessonState` (done, or what is left), the next lesson as the main button once done; the quiz and the reflection come back to the lesson to show it. `learn_course.html`, `test_lessons.html`: ticks by the same rule, "נשארה שאלה".
+- [x] `matazim/roster_views.py` `_rename_student`, `templates/matazim/student.html` `#mzRename` (`שינוי השם`), `matazim/history.py` `record_note`, the history shows the note alone.
+- [x] `static/matazim/matazim.css`: `.mz-lesson-done`, `.mz-lesson-open`, `.mz-rename`.
+- [x] Tests: `tests/test_spr_m_102.py` (14).
+- Asked back: which "פעילות" she meant beyond the lessons and the meetings (which already have `הייתי במפגש`).

@@ -22,6 +22,29 @@
   <div class="mz-page-head">
     <h1>{{ person.user.profile.display_name|default:person.user.email }}</h1>
     <p class="mz-muted">{{ person.user.email }}</p>
+    {% comment %}
+      SPR-M.102, REQ-M.243 (Naomi, 2026-12-27): a student who typed their name
+      in another language gets it written the way the teacher reads it.
+    {% endcomment %}
+    {% if can_rename %}
+      <div id="mzRename">
+        {% if rename_state == "saved" %}<div class="mz-alert mz-alert-good" role="status">השם נשמר. כך הוא יופיע בכל האתר ובתעודה.</div>
+        {% elif rename_state == "bad" %}<div class="mz-alert" role="alert">צריך לכתוב שם של 2 עד 150 תווים.</div>{% endif %}
+        <details class="mz-rename"{% if rename_state == "bad" %} open{% endif %}>
+          <summary class="mz-linkbtn">שינוי השם</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="rename">
+            <label class="mz-field">
+              <span>השם של התלמיד/ה, כפי שיופיע באתר ובתעודה</span>
+              <input type="text" name="display_name" dir="auto" required minlength="2" maxlength="150"
+                     value="{{ person.user.profile.display_name|default:'' }}">
+            </label>
+            <button type="submit" class="mz-btn mz-btn-primary">שמירת השם</button>
+          </form>
+        </details>
+      </div>
+    {% endif %}
     {% if mentor_name %}<p id="mzStudentMentor">בקבוצה של הבוגר/ת <strong dir="auto">{{ mentor_name }}</strong>, שרואה את המסלול השנתי ואת ההדרכות.</p>{% endif %}
   </div>
 
@@ -315,6 +338,9 @@
                   {% if entry.from_leader %}{{ entry.from_leader.user.profile.display_name|default:"מוביל/ה קודם" }} →{% endif %}
                   {{ entry.to_leader.user.profile.display_name|default:entry.to_leader.user.email }}
                 </span>
+              {% elif entry.from_status and entry.from_status == entry.to_status and entry.note %}
+                {% comment %}SPR-M.102: not a stage change (a new name), so only what happened.{% endcomment %}
+                <strong dir="auto">{{ entry.note }}</strong>
               {% else %}
                 {% if entry.from_status %}<span class="mz-muted">{{ entry.get_from_status_display }}</span> ←{% endif %}
                 <strong>{{ entry.get_to_status_display }}</strong>

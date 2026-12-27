@@ -33,13 +33,30 @@
         {% endif %}
       </div>
 
-      <div class="mz-page-actions">
-        {% if next_order %}
-          <a class="mz-btn mz-btn-primary" href="{% url 'matazim:test_lesson' next_order %}">לשיעור הבא</a>
-        {% else %}
-          <a class="mz-btn mz-btn-primary" href="{% url 'matazim:test_task' %}">למשימה</a>
+      {% comment %}SPR-M.102 (REQ-M.242): the student marks the lesson and sees it is done.{% endcomment %}
+      <div id="mzLessonState">
+        {% if lesson_finished %}
+          <div class="mz-alert mz-alert-good mz-lesson-done" role="status" data-lesson-state="done">
+            <strong>✓ השיעור הושלם בהצלחה.</strong>
+            {% if just_done %}כל הכבוד!{% endif %}
+            {% if not next_order %}עכשיו המשימה.{% endif %}
+          </div>
         {% endif %}
-        <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:test_lessons' %}">כל השיעורים</a>
+      </div>
+
+      <div class="mz-page-actions">
+        {% if not lesson_finished %}
+          <form method="post" action="{% url 'matazim:test_lesson_done' lesson.lesson_order %}" class="mz-inline-form">
+            {% csrf_token %}
+            <button type="submit" class="mz-btn mz-btn-primary" id="mzDone">סיימתי את השיעור</button>
+          </form>
+        {% endif %}
+        {% if next_order %}
+          <a class="mz-btn {% if lesson_finished %}mz-btn-primary{% else %}mz-btn-secondary{% endif %}" href="{% url 'matazim:test_lesson' next_order %}">לשיעור הבא</a>
+        {% else %}
+          <a class="mz-btn {% if lesson_finished %}mz-btn-primary{% else %}mz-btn-secondary{% endif %}" href="{% url 'matazim:test_task' %}">למשימה</a>
+        {% endif %}
+        <a class="mz-linkbtn" href="{% url 'matazim:test_lessons' %}">כל השיעורים</a>
       </div>
     </section>
 
@@ -50,6 +67,7 @@
           <li {% if row.lesson_order == lesson.lesson_order %}class="is-current"{% endif %}>
             <a href="{% url 'matazim:test_lesson' row.lesson_order %}">
               <span class="mz-lesson-n">{{ row.lesson_order }}</span>{{ row.title }}
+              {% if row.mz_done %}<span class="mz-tick">✓<span class="mz-sr">הושלם</span></span>{% endif %}
             </a>
           </li>
         {% endfor %}

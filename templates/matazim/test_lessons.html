@@ -22,6 +22,7 @@
           <a href="{% url 'matazim:test_lesson' lesson.lesson_order %}">
             <span class="mz-lesson-n">{{ lesson.lesson_order }}</span>
             <span class="mz-lesson-title">{{ lesson.title }}</span>
+            {% if lesson.mz_done %}<span class="mz-tick">✓<span class="mz-sr">הושלם</span></span>{% endif %}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>
           </a>
         </li>

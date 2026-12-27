@@ -25,7 +25,7 @@ from django.views.decorators.http import require_POST
 from app.bunny import get_embed_url
 from app.models import Course, Enrollment, Video
 
-from . import analytics
+from . import analytics, lesson_done
 from .models import ActivityEvent, EntranceAttempt, EntranceTarget
 from .targets import encouragement, measure_submission, pick_target, target_facts
 from .views import member_profile, shell
@@ -54,6 +54,10 @@ def test_lessons(request):
     """The course, in our chrome."""
     course = test_course()
     lessons = list(Video.objects.filter(course=course).order_by("lesson_order")) if course else []
+    # SPR-M.102 (REQ-M.242): each finished lesson is ticked here too.
+    states = lesson_done.lesson_states(request.user, course)
+    for row in lessons:
+        row.mz_done = states.get(row.pk) is not None
     return render(
         request,
         "matazim/test_lessons.html",
@@ -84,6 +88,11 @@ def test_lesson(request, order):
 
     lessons = list(Video.objects.filter(course=course).order_by("lesson_order"))
     orders = [lesson_row.lesson_order for lesson_row in lessons]
+    # SPR-M.102 (REQ-M.242): this page asks no question (REQ-M.48), so here a
+    # lesson is finished once it is marked, and the rail ticks it.
+    states = lesson_done.lesson_states(request.user, course)
+    for row in lessons:
+        row.mz_done = states.get(row.pk) is not None
     return render(
         request,
         "matazim/test_lesson.html",
@@ -95,8 +104,29 @@ def test_lesson(request, order):
             lessons=lessons,
             embed_url=get_embed_url(lesson.bunny_video_id) if lesson.bunny_video_id else None,
             next_order=order + 1 if (order + 1) in orders else None,
+            lesson_finished=states.get(lesson.pk) is not None,
+            just_done=request.GET.get("done") == "1",
         ),
     )
+
+
+@require_POST
+@login_required(login_url=LOGIN_URL)
+def test_lesson_done(request, order):
+    """SPR-M.102, REQ-M.242 - "סיימתי את השיעור" on a lesson of the entrance test."""
+    from .gate import preview_stage
+
+    course = test_course()
+    if course is None:
+        raise Http404
+    lesson = get_object_or_404(Video, course=course, lesson_order=order)
+    url = reverse("matazim:test_lesson", args=[order])
+    if preview_stage(request):
+        # REQ-M.198: nothing is written for somebody looking as a student.
+        return redirect(url)
+    Enrollment.objects.get_or_create(user=request.user, course=course)
+    lesson_done.mark_done(request.user, lesson)
+    return redirect(f"{url}?done=1#mzLessonState")
 
 
 def _open_attempt(member):

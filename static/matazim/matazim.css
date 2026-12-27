@@ -911,6 +911,16 @@ img { max-width: 100%; height: auto; display: block; }
 /* SPR-M.96: a written lesson says so in one line, no empty 16:9 box. */
 .mz-lesson-textonly { margin: 0 0 12px; padding: 12px 16px; border-radius: var(--mz-radius-sm); background: var(--mz-page); line-height: 1.6; }
 .mz-lesson-textonly a { font-weight: 600; text-decoration: underline; }
+/* SPR-M.102 (REQ-M.242): a finished lesson says so; one still open says what is left, in a calm box, not a red one. */
+.mz-lesson-done { margin: 0 0 12px; line-height: 1.6; }
+.mz-alert.mz-lesson-open { margin: 0 0 12px; background: var(--mz-page); border-color: var(--mz-line); color: inherit; line-height: 1.6; }
+.mz-lesson-open a { font-weight: 600; text-decoration: underline; }
+/* A tick on a lesson row: small and round, not the tall .mz-check pill. */
+.mz-tick { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; margin-inline-start: auto; border-radius: 50%; background: var(--mz-good-bg); color: var(--mz-good-ink); font-size: .8rem; font-weight: 700; line-height: 1; }
+.mz-rename { margin-top: 8px; }
+.mz-rename summary { cursor: pointer; display: inline; }
+.mz-rename form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.mz-rename .mz-field { flex: 1 1 200px; margin: 0; }
 
 /* The still, before the player exists (SPR-M.45). A whole-box button rather
    than a small triangle floating on a panel: the target is the video, which is

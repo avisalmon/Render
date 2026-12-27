@@ -390,6 +390,9 @@ def student(request, student_id):
             test=_tests_and_work([person])[0].get(person.user_id, "none"),
             **_test_file(person),
             can_restore=is_program_manager(who),
+            # SPR-M.102, REQ-M.243 - the name, changed by the leader; never while looking.
+            can_rename=viewed_leader(request) is None,
+            rename_state=request.GET.get("rename", ""),
         ),
     )
 
@@ -466,10 +469,45 @@ def _approve_step(request, person, undo):
     return redirect(reverse("matazim:student", args=[person.pk]) + "#mzStudentPath")
 
 
+NAME_MIN, NAME_MAX = 2, 150
+
+
+def _rename_student(request, person):
+    """SPR-M.102, REQ-M.243 - the leader writes the student's name the way it should read.
+
+    Naomi, 2026-12-27: some students type their name in a foreign language and
+    the teacher cannot read it. The person reached this through
+    `visible_students`, so a leader renames only their own students and the
+    programme team only those of their world; looking as a leader is read only
+    (`_leader_or_403` refuses the POST). The name is the one every screen and
+    the certificate print, and the change is a line in the student's history.
+    """
+    from app.models import UserProfile
+
+    from .history import record_note
+
+    name = " ".join((request.POST.get("display_name") or "").split())
+    back = reverse("matazim:student", args=[person.pk])
+    if not (NAME_MIN <= len(name) <= NAME_MAX):
+        return redirect(f"{back}?rename=bad#mzRename")
+    profile, _ = UserProfile.objects.get_or_create(user=person.user)
+    old = (profile.display_name or "").strip()
+    if old != name:
+        profile.display_name = name
+        profile.save(update_fields=["display_name"])
+        # Each name isolated (U+2068 ... U+2069): a Latin name inside a Hebrew
+        # line otherwise swaps places with the arrow (seen in the screenshot).
+        before = old or person.user.email
+        record_note(person, f"שינוי שם: \u2068{before}\u2069 ← \u2068{name}\u2069", by=request.user)
+    return redirect(f"{back}?rename=saved#mzRename")
+
+
 def _student_action(request, leader, person):
     action = request.POST.get("action")
     if action in ("approve_step", "unapprove_step"):
         return _approve_step(request, person, undo=action == "unapprove_step")
+    if action == "rename":
+        return _rename_student(request, person)
     if action == "remove":
         # REQ-M.203. The person reached this through `visible_students`, so a
         # leader can only ever remove their own. Nothing is deleted.

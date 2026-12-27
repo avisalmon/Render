@@ -17,6 +17,40 @@ Newest first.
 
 ---
 
+## PM-161 · 2026-12-27 · matazim: students pressed "finished" and never saw a lesson finished
+
+**What happened.** Naomi wrote that students who finish a lesson, an
+activity or the test do not see it marked as finished, and asked for a
+finish button. There was one: `סיימתי את השיעור` on every lesson. But it
+was a script that posted in the background and then moved to the next
+lesson without a word, so the press looked like a jump. Opening the lesson
+again showed nothing about it being done. The entrance test's lessons had
+no button at all. And the lesson list ticked a lesson on any visit, while
+the year path, the leader's page and the snapshot used the stricter rule (a
+lesson with a required answer needs the answer), so one screen ticked what
+another did not. Fixed in SPR-M.102: a plain form, the lesson then says
+"✓ השיעור הושלם בהצלחה" (or what is still open), and the lists tick by the
+path's rule.
+
+**Why the process let it.** The button was tested by the request it sent,
+never by what the student sees after pressing it. No test opened the lesson
+again after the press, and no rule said a finish action must leave a state
+on the item's own page. Rule 131 (same definition for a new count) came
+after the lesson list, so the old list was never brought into line.
+
+**Rule.** A "finished" or "mark as done" control is a server form, not a
+script that posts and moves on. It returns to the same item, which shows
+its done state every time it is opened, and says what is still missing
+when it is not done. Every list that ticks the item uses the same
+definition of done as the progress reports. A test presses it, opens the
+item again and asserts the done state, and asserts the list and the report
+count the same (mistake 137).
+
+Here: docs/building_an_app.md mistake 137
+BKM: FullStackBKM mistake 159 (fe8eaad)
+
+---
+
 ## PM-160 · 2026-12-25 · academia360: the sign-up form could mail any number of strangers
 
 **What happened.** The sign-up and forgotten-password forms (2026-12-13)
