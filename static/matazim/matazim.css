@@ -3331,6 +3331,8 @@ div.mz-grad-meeting { display: block; margin-block-end: 18px; }
   border: 1px solid var(--mz-line); border-radius: var(--mz-radius-sm, 10px);
   background: var(--mz-card); color: var(--mz-ink); font: inherit;
 }
+/* SPR-M.105: the snapshot's school box keeps its two buttons on one row. */
+.mz-snap-filter-do { display: flex; flex-wrap: nowrap; gap: 10px; }
 .mz-trends-summary { font-size: 1.05rem; line-height: 1.6; margin: 0 0 18px; max-width: 72ch; }
 .mz-trends-summary .mz-muted { display: block; font-size: .9rem; margin-top: 4px; }
 

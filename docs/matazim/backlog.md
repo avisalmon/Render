@@ -5621,3 +5621,12 @@ Reading. The snapshot already had the schools as of today; what was missing is t
 - [x] `static/matazim/matazim.css`: `.mz-snap-month`.
 - [x] Tests: `tests/test_spr_m_104.py` (8, one in a browser at 320px).
 - Asked back: other measures per month, or a choice of one school.
+
+## SPR-M.105: תמונת מצב for one school  `DONE 2026-12-27`
+
+Lital, 2026-12-27 16:41 (C70): "אני יכולה שתמונת מצב תפולטר לפי בתי ספר ?" (REQ-M.246).
+
+- [x] `matazim/snapshot.py`: `school_choices`, `snapshot(user, school=...)` narrows the students first, so every part of the page is the school's; `by_month(..., all_name=)`.
+- [x] `matazim/analytics_views.py` `staff_snapshot` and `matazim/api.py` `activity-events/snapshot/`: `?school=`.
+- [x] `templates/matazim/staff_snapshot.html` `#mzSnapFilter`, `#mzSnapSchoolNow`: the school box, `הצגה`, `ניקוי הסינון` back to all (not `כל בתי הספר`, the bottom button to another page, PM-163), the two buttons on one row; the schools table has no total row for one school.
+- [x] Tests: `tests/test_spr_m_105.py`.

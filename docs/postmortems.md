@@ -17,6 +17,32 @@ Newest first.
 
 ---
 
+## PM-163 · 2026-12-27 · matazim: a filter's reset carried the name of another page
+
+**What happened.** SPR-M.105 put a school box on the snapshot page, with a
+link back to all the schools named `כל בתי הספר`. The tests passed. The
+screenshots then showed that the page's bottom already had a button with
+those same words, which goes to a different page (the list of schools with
+names). The same screenshots showed the box's two buttons stacked one under
+the other at 320, three rows for one control. Both fixed before shipping:
+the reset now says `ניקוי הסינון`, as on מגמות, and the two buttons share a
+row (the phone test checks it).
+
+**Why the process let it.** Rule 74 asks for lonely buttons and wrapped rows
+in the screenshots, and that caught the stacking. Nothing asked whether one
+text leads to two places, and a reset named after "everything" reads well
+alone; it only clashes beside the rest of the page.
+
+**Rule.** On one screen the same words always lead to the same place. A
+control that undoes a filter says what it does, never the name of another
+page. Reading the screenshots includes the list of every button and link text
+on the page, each with one destination (mistake 139).
+
+Here: docs/building_an_app.md mistake 139
+BKM: FullStackBKM mistake 161 (d974569)
+
+---
+
 ## PM-162 · 2026-12-27 · matazim: a renamed student still read as an email on the leader's list
 
 **What happened.** SPR-M.102 let a leader correct a student's name on the

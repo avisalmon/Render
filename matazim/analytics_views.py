@@ -44,4 +44,6 @@ def staff_snapshot(request):
     from .snapshot import snapshot
 
     _staff_or_403(request)
-    return render(request, "matazim/staff_snapshot.html", shell(request, "staff", data=snapshot(request.user)))
+    # REQ-M.246. Lital, 2026-12-27: "אני יכולה שתמונת מצב תפולטר לפי בתי ספר?"
+    data = snapshot(request.user, school=request.GET.get("school") or None)
+    return render(request, "matazim/staff_snapshot.html", shell(request, "staff", data=data))

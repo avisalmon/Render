@@ -2373,3 +2373,13 @@ value before a technical one (an email, an id). The edit's test changes it
 and opens every screen that lists it. Pages that list such values send
 no-store (`never_cache`) and reload on `pageshow` when `event.persisted`, so
 Back never shows the old value.
+
+### 139. One label, one destination
+
+A school filter's reset was named `כל בתי הספר` on a page whose bottom
+already had a `כל בתי הספר` button to another page (PM-163). *Rule:* on one
+screen the same words always lead to the same place; a reset says what it
+does (`ניקוי הסינון`), never the name of another page. When reading the
+screenshots (rule 74), list every button and link text and check each has one
+destination; the screen's test asserts the reset's words.
+
