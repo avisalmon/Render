@@ -17,6 +17,33 @@ Newest first.
 
 ---
 
+## PM-164 · 2026-12-27 · matazim: one school under two names on every per-school report
+
+**What happened.** SPR-M.104 and SPR-M.105 grouped the snapshot by school and
+added a school box. Lital then wrote "יש כפילות לבתי ספר": the same school
+appeared twice. A student's school is their class's, which the leader types
+freely, and otherwise the school they picked at sign-up from the school list,
+so "סאג'ור" and "עתיד סאג'ור" were two schools. The tests seeded one spelling
+per school, so they passed. SPR-M.106 snaps a typed name to the list's name
+when exactly one school matches, fixes the classes already there once, and
+offers the list in the class form.
+
+**Why the process let it.** The school list was added so a name is never typed
+three ways, but only at sign-up; the class form kept free text, and nothing
+asked where else the same thing is named. Seeded test data is tidy by
+construction, so a report grouped by a typed label never meets a second
+spelling.
+
+**Rule.** When one real thing is named in two places, one typed and one picked
+from a list, the typed place offers the list and its writes are matched to the
+list's name; a report that groups by that name gets a test with two spellings
+of one item (mistake 140).
+
+Here: docs/building_an_app.md mistake 140
+BKM: FullStackBKM mistake 162 (44b27de)
+
+---
+
 ## PM-163 · 2026-12-27 · matazim: a filter's reset carried the name of another page
 
 **What happened.** SPR-M.105 put a school box on the snapshot page, with a

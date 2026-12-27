@@ -2383,3 +2383,12 @@ does (`ניקוי הסינון`), never the name of another page. When reading t
 screenshots (rule 74), list every button and link text and check each has one
 destination; the screen's test asserts the reset's words.
 
+### 140. A thing named in two places is named from one list
+
+A school was typed freely on a class and picked from a list at sign-up, so
+every per-school report showed some schools twice (PM-164). *Rule:* when the
+same real thing is named in two places, the typed place offers the list and
+every write is matched to the list's name at the model's save, with a one-time
+migration for the rows already there; a name that matches nothing or more than
+one item stays as typed. A report that groups by a name gets a test seeded
+with two spellings of one item.
