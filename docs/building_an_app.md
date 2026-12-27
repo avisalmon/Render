@@ -2361,3 +2361,15 @@ reads the same definition of done as the reports (rule 131). The test
 presses it, opens the item again and asserts the done state, and asserts
 the list tick and the report count agree.
 
+### 138. An editable value shown on many screens has one reader, and its test opens every list
+
+A leader corrected a student's name on the student's page; the list of the
+leader's students still showed the email. Every screen had its own fallback
+from the display name straight to the email, which skipped the first and
+last name a Google sign-in fills, and the rename's tests never opened a list
+(PM-162). *Rule:* a value a person can edit and many screens show (a name, a
+title) is read through one function, whose fallback goes to the next real
+value before a technical one (an email, an id). The edit's test changes it
+and opens every screen that lists it. Pages that list such values send
+no-store (`never_cache`) and reload on `pageshow` when `event.persisted`, so
+Back never shows the old value.

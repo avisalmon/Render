@@ -23,7 +23,7 @@
 {% block title %}האזור שלי · מטצים{% endblock %}
 
 {% block content %}
-<div class="mz-container mz-page">
+<div class="mz-container mz-page" data-mz-fresh>
   <div class="mz-page-head mz-hello">
     <div>
       <span class="mz-eyebrow">מוביל/ה{% for school in leader.school_names %} · {{ school }}{% endfor %}</span>
@@ -152,7 +152,7 @@
         {% for row in dashboard.attention %}
           <li class="mz-roster-row">
             <a class="mz-roster-who" href="{% url 'matazim:student' row.student.pk %}">
-              <span class="mz-roster-name">{{ row.name }}</span>
+              <span class="mz-roster-name"><bdi>{{ row.name }}</bdi></span>
             </a>
             <span class="mz-role"><a class="mz-btn mz-btn-secondary mz-btn-sm" href="{% url 'matazim:student' row.student.pk %}">לדף שלו/ה</a></span>
           </li>
@@ -168,7 +168,7 @@
         {% for row in dashboard.rows %}
           <li class="mz-roster-row">
             <a class="mz-roster-who" href="{% url 'matazim:student' row.student.pk %}">
-              <span class="mz-roster-name">{{ row.name }}</span>
+              <span class="mz-roster-name"><bdi>{{ row.name }}</bdi></span>
             </a>
             <span class="mz-role mz-role-facts">
               <span class="mz-bar mz-bar-sm" role="img" aria-label="{{ row.pct }} אחוז במסלול">

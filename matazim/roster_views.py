@@ -19,6 +19,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .access import (
@@ -32,6 +33,7 @@ from .certification import certify, eligibility, eligibility_for_many, may_certi
 from .content import REQUIRED_COURSE_SLUGS
 from .gate import entrance_gated
 from .models import Student, StudyClass
+from .names import person_name
 from .progress import cohort_progress, track_summary
 from .views import shell
 
@@ -76,6 +78,7 @@ def _students_for(request, leader):
     return students
 
 
+@never_cache  # SPR-M.103, REQ-M.244: Back after a rename shows the list as it is now.
 @login_required(login_url=LOGIN_URL)
 def roster(request):
     """REQ-M.23 — everyone this leader has, and where each of them is."""
@@ -114,6 +117,7 @@ def roster(request):
         listed.append(
             {
                 "student": student,
+                "name": person_name(student.user),
                 "progress": track_summary(per_course),
                 "eligibility": states.get(student.user_id),
                 "test": tests.get(student.user_id, "none"),
@@ -162,7 +166,7 @@ def _student_meeting_rows(request, leader):
         people = []
         for s in students:
             done = any(a.meeting_id == m.pk for a in s.meeting_attendance.all())
-            people.append({"s": s, "confirmed": done})
+            people.append({"s": s, "name": person_name(s.user), "confirmed": done})
         rows.append({
             "meeting": m,
             "people": people,
@@ -274,6 +278,7 @@ def _mentor_of(person):
     return mentor_of(person) or ""
 
 
+@never_cache  # SPR-M.103, REQ-M.244: never a stored copy with the old name.
 @login_required(login_url=LOGIN_URL)
 def student(request, student_id):
     """REQ-M.23 — one person, in as much detail as a leader needs.
@@ -392,6 +397,8 @@ def student(request, student_id):
             can_restore=is_program_manager(who),
             # SPR-M.102, REQ-M.243 - the name, changed by the leader; never while looking.
             can_rename=viewed_leader(request) is None,
+            # SPR-M.103, REQ-M.244 - the name every list of the leader's shows.
+            person_name=person_name(person.user),
             rename_state=request.GET.get("rename", ""),
         ),
     )

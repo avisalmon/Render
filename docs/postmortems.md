@@ -17,6 +17,36 @@ Newest first.
 
 ---
 
+## PM-162 · 2026-12-27 · matazim: a renamed student still read as an email on the leader's list
+
+**What happened.** SPR-M.102 let a leader correct a student's name on the
+student's page, and it shipped in the morning. Two hours later Naomi wrote
+that the change did not reach "המטצים שלי", where the email still showed. The
+server did save the name, and both lists read it. But a sign-up creates the
+profile with an empty display name, and each screen had its own fallback
+straight to the email, so every student who came with Google read as an
+address although the account held their first and last name. The leader
+pages also carried no cache rule, so Back could bring a list back as it
+was. Fixed in SPR-M.103: one `person_name` (display name, first and last,
+email) on every screen, and the leader pages are never stored.
+
+**Why the process let it.** The rename's tests opened the page where the
+name was edited, never the lists that show it. No rule said that an
+editable value shown on many screens has one reader, and the fallback was
+written again on each screen, so no one noticed that it skipped a real name.
+
+**Rule.** A value a person can edit and that many screens show (a name, a
+title) is read through one function, and its fallback goes to the next real
+value before a technical one (an email or an id). The edit's test changes
+it and then opens every list that shows it, not only the page that edits
+it. Pages that list such values are sent with no-store, and are read again
+when the browser brings them back from memory (mistake 138).
+
+Here: docs/building_an_app.md mistake 138
+BKM: FullStackBKM mistake 160 (55200a5)
+
+---
+
 ## PM-161 · 2026-12-27 · matazim: students pressed "finished" and never saw a lesson finished
 
 **What happened.** Naomi wrote that students who finish a lesson, an

@@ -5598,3 +5598,14 @@ Why it happened. The lesson had `סיימתי את השיעור`, but it was a s
 - [x] `static/matazim/matazim.css`: `.mz-lesson-done`, `.mz-lesson-open`, `.mz-rename`.
 - [x] Tests: `tests/test_spr_m_102.py` (14).
 - Asked back: which "פעילות" she meant beyond the lessons and the meetings (which already have `הייתי במפגש`).
+
+## SPR-M.103: one name for a student on every list  `DONE 2026-12-27`
+
+Naomi, 2026-12-27 10:58 (C68): after the leader changed a student's name on the student's page, "המטצים שלי" still showed the email (REQ-M.244).
+
+Why it happened. The rename of SPR-M.102 saved the name and both lists read it (a test of the server shows the new name at once). But a sign-up creates the profile with an empty display name, and each screen fell back straight to the email, so every student who signed in with Google read as an address although Google gave their name. And the leader pages had no cache rule, so the browser's Back could bring the list back as it was before the change.
+
+- [x] `matazim/names.py` `person_name`: display name, first and last, email.
+- [x] `matazim/landing.py`, `matazim/roster_views.py` (rows, meeting rows, the student page), `matazim/schools.py`, `matazim/cohort_views.py`, `matazim/certification.py`: the same order.
+- [x] `roster`, `student`, `leader_home`: `never_cache`; `data-mz-fresh` on their pages and a `pageshow` reload in `templates/matazim/base.html`.
+- [x] Tests: `tests/test_spr_m_103.py` (7, one in the browser: the list, the student, the new name, Back).
