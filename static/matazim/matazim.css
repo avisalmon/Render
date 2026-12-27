@@ -3392,6 +3392,11 @@ div.mz-grad-meeting { display: block; margin-block-end: 18px; }
   .mz-sheet-tight th, .mz-sheet-tight td { padding: 8px 3px; }
   .mz-sheet-tight thead th { white-space: normal; }
 }
+/* SPR-M.104: the months of each school, folded under its name. */
+.mz-snap-month { border-top: 1px solid var(--mz-line); padding: 10px 0; }
+.mz-snap-month summary { cursor: pointer; }
+.mz-snap-month-name { font-weight: 500; color: var(--mz-ink); }
+.mz-snap-month .mz-muted { font-size: .85rem; }
 .mz-trends-note { font-size: .85rem; margin: 10px 0 0; }
 .mz-empty { color: var(--mz-muted); margin: 0; }
 

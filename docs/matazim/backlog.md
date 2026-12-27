@@ -5609,3 +5609,15 @@ Why it happened. The rename of SPR-M.102 saved the name and both lists read it (
 - [x] `matazim/landing.py`, `matazim/roster_views.py` (rows, meeting rows, the student page), `matazim/schools.py`, `matazim/cohort_views.py`, `matazim/certification.py`: the same order.
 - [x] `roster`, `student`, `leader_home`: `never_cache`; `data-mz-fresh` on their pages and a `pageshow` reload in `templates/matazim/base.html`.
 - [x] Tests: `tests/test_spr_m_103.py` (7, one in the browser: the list, the student, the new name, Back).
+
+## SPR-M.104: תמונת מצב by school and by month  `DONE 2026-12-27`
+
+Lital, 2026-12-27 14:41 (C69): "אני מבקשת לקבל תמונת מצב לפי כל בית ספר ולפי כל התקדמות לפי חודשים" (REQ-M.245).
+
+Reading. The snapshot already had the schools as of today; what was missing is the time. So each school, and all the students together, get one row per month: who was active, how many lessons, and how many had finished one and both Scratch הדרכות by the month's end, so the climb shows month by month and the last row is today's.
+
+- [x] `matazim/snapshot.py` `by_month`: one query over the path's lesson rows with their dates, the certificates' dates, Israel months, at most twelve; `snapshot` returns it as `months`.
+- [x] `templates/matazim/staff_snapshot.html` `#mzSnapMonths`, `templates/matazim/_snapshot_months.html`: all the students open, each school folded under its name with its two numbers.
+- [x] `static/matazim/matazim.css`: `.mz-snap-month`.
+- [x] Tests: `tests/test_spr_m_104.py` (8, one in a browser at 320px).
+- Asked back: other measures per month, or a choice of one school.
