@@ -1,0 +1,31 @@
+{% comment %}
+  REQ-M.245, SPR-M.104. One school's months (or all the students'), from
+  `snapshot.by_month`. Counts only; nothing names a child.
+{% endcomment %}
+<details class="mz-snap-month"{% if open %} open{% endif %} data-school="{{ block.school }}">
+  <summary><span class="mz-snap-month-name">{{ block.school }}</span> <span class="mz-muted">{{ block.students }} תלמידים, {{ block.one }} סיימו לפחות הדרכה אחת</span></summary>
+  <div class="mz-sheet-wrap">
+    <table class="mz-sheet mz-sheet-tight">
+      <thead>
+        <tr>
+          <th scope="col">חודש</th>
+          <th scope="col">פעילים</th>
+          <th scope="col">שיעורים</th>
+          <th scope="col">לפחות 1</th>
+          <th scope="col">סיימו 2</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in block.rows %}
+          <tr data-month="{{ r.key }}">
+            <th scope="row">{{ r.label }}</th>
+            <td>{{ r.active }}</td>
+            <td>{{ r.lessons }}</td>
+            <td>{{ r.one }}</td>
+            <td>{{ r.two }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>

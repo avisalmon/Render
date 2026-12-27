@@ -21,6 +21,9 @@ certificate waits for the product to be handed to the leader (REQ-M.179), so
 counting certificates alone read almost nobody as done. Certificates are still
 shown, as their own column.
 
+**By month** (SPR-M.104 REQ-M.245): `by_month` gives all the students and each
+school one row per month, so the progress shows over time (Lital, 2026-12-27).
+
 Every number is a count; nothing here names a child. A fixed number of queries.
 """
 
@@ -65,10 +68,13 @@ def snapshot(user):
     students = _students(user)
     ids = [s.user_id for s in students]
     progress = cohort_progress(students, PATH_COURSES) if ids else {}
-    certs = set(
-        CourseCertificate.objects.filter(user_id__in=ids, course__slug__in=PATH_COURSES)
-        .values_list("user_id", "course__slug")
-    )
+    cert_at = {
+        (uid, slug): at
+        for uid, slug, at in CourseCertificate.objects.filter(
+            user_id__in=ids, course__slug__in=PATH_COURSES
+        ).values_list("user_id", "course__slug", "issued_at")
+    }
+    certs = set(cert_at)
     enrolled = set(
         Enrollment.objects.filter(user_id__in=ids, course__slug__in=PATH_COURSES)
         .values_list("user_id", "course__slug")
@@ -86,6 +92,7 @@ def snapshot(user):
 
     totals = Counter()
     by_school = defaultdict(Counter)
+    school_by_uid = {}
     for student in students:
         uid = student.user_id
         n = sum(1 for slug in PATH_COURSE_SCRATCH if finished(uid, slug))
@@ -98,6 +105,7 @@ def snapshot(user):
         else:
             band = "none"
         school = _school_of(student)
+        school_by_uid[uid] = school
         totals[band] += 1
         by_school[school][band] += 1
         by_school[school]["total"] += 1
@@ -148,5 +156,139 @@ def snapshot(user):
                  "not_yet": totals["doing"] + totals["none"]},
         "schools": rows,
         "courses": courses,
+        "months": by_month(ids, school_by_uid, cert_at, [r["school"] for r in rows]),
         "not_joined": sum(_not_started_by_school().values()),
+    }
+
+
+# ------------------------------------------------------------------ by month
+
+MONTH_NAMES = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט",
+               "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
+MAX_MONTHS = 12  # a school year and a little; older finishes still count in "so far"
+
+
+def _month_of(dt):
+    from .analytics import TZ
+
+    day = dt.astimezone(TZ).date()
+    return (day.year, day.month)
+
+
+def _months_from(first, last):
+    out = []
+    y, m = first
+    while (y, m) <= last:
+        out.append((y, m))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out[-MAX_MONTHS:]
+
+
+def by_month(ids, school_by_uid, cert_at, school_order):
+    """REQ-M.245. Lital, 2026-12-27: "תמונת מצב לפי כל בית ספר ולפי כל התקדמות
+    לפי חודשים".
+
+    For all the students and for each school, one row per month (Israel time),
+    from the first month anything was done, up to this month:
+
+    - `active`: students who completed at least one lesson of the path that month;
+    - `lessons`: lessons of the path completed that month;
+    - `one`, `two`: students who had finished at least one, and both, of the
+      Scratch pair by the end of that month (so the last row is the snapshot's).
+
+    A lesson counts by `progress.cohort_progress`'s rule (a required answer needs
+    `quiz_passed`), dated `completed_at`, or `updated_at` for an old row with no
+    date. A הדרכה is finished on the day its last lesson was done, or the day of
+    its certificate if that came first. Counts only, a fixed number of queries.
+    """
+    from django.db.models import Count
+    from django.utils import timezone
+
+    from app.models import Course, UserVideoProgress, Video
+
+    from .progress import _required_video_ids
+
+    def empty(name):
+        return {"school": name, "students": 0, "rows": [], "one": 0, "two": 0}
+
+    if not ids:
+        return {"all": empty(""), "schools": []}
+
+    courses = {c.id: c for c in Course.objects.filter(slug__in=PATH_COURSES)}
+    totals = {
+        r["course_id"]: r["n"]
+        for r in Video.objects.filter(course_id__in=list(courses)).values("course_id").annotate(n=Count("id"))
+    }
+    required = _required_video_ids(list(courses), courses) if courses else set()
+    slug_of = {cid: c.slug for cid, c in courses.items()}
+
+    lessons = defaultdict(Counter)  # month -> school -> lessons
+    active = defaultdict(lambda: defaultdict(set))  # month -> school -> uids
+    done_dates = defaultdict(list)  # (uid, slug) -> dates of counted lessons
+    rows = UserVideoProgress.objects.filter(
+        user_id__in=ids, video__course_id__in=list(courses)
+    ).values_list("user_id", "video_id", "video__course_id", "quiz_passed", "completed_at", "updated_at")
+    for uid, vid, cid, passed, completed, updated in rows:
+        if vid in required and not passed:
+            continue
+        at = completed or updated
+        if at is None:
+            continue
+        month = _month_of(at)
+        school = school_by_uid.get(uid, NO_SCHOOL)
+        lessons[month][school] += 1
+        active[month][school].add(uid)
+        done_dates[(uid, slug_of[cid])].append(at)
+
+    # When each student finished each Scratch הדרכה, if they did.
+    total_of = {c.slug: totals.get(cid, 0) for cid, c in courses.items()}
+    finish_months = defaultdict(list)  # uid -> months a Scratch הדרכה was finished
+    for uid in ids:
+        for slug in PATH_COURSE_SCRATCH:
+            when = []
+            dates = done_dates.get((uid, slug)) or []
+            if total_of.get(slug) and len(dates) >= total_of[slug]:
+                when.append(max(dates))
+            if (uid, slug) in cert_at and cert_at[(uid, slug)]:
+                when.append(cert_at[(uid, slug)])
+            if when:
+                finish_months[uid].append(_month_of(min(when)))
+    for uid in finish_months:
+        finish_months[uid].sort()
+
+    now = _month_of(timezone.now())
+    seen = [m for m in lessons] + [m for ms in finish_months.values() for m in ms]
+    months = _months_from(min(seen) if seen else now, max(now, max(seen) if seen else now))
+
+    def block(name, uids, school=None):
+        uids = list(uids)
+        out = empty(name)
+        out["students"] = len(uids)
+        for (y, m) in months:
+            if school is None:
+                n_lessons = sum(lessons[(y, m)].values())
+                n_active = sum(len(s) for s in active[(y, m)].values())
+            else:
+                n_lessons = lessons[(y, m)][school]
+                n_active = len(active[(y, m)][school])
+            reached = [sum(1 for fm in finish_months.get(uid, ()) if fm <= (y, m)) for uid in uids]
+            out["rows"].append({
+                "key": f"{y}-{m:02d}",
+                "label": f"{MONTH_NAMES[m - 1]} {y}",
+                "active": n_active,
+                "lessons": n_lessons,
+                "one": sum(1 for n in reached if n >= 1),
+                "two": sum(1 for n in reached if n >= 2),
+            })
+        if out["rows"]:
+            out["one"] = out["rows"][-1]["one"]
+            out["two"] = out["rows"][-1]["two"]
+        return out
+
+    members = defaultdict(list)
+    for uid in ids:
+        members[school_by_uid.get(uid, NO_SCHOOL)].append(uid)
+    return {
+        "all": block("כל בתי הספר", ids),
+        "schools": [block(name, members[name], school=name) for name in school_order],
     }

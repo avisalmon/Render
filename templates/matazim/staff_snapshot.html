@@ -104,6 +104,15 @@
         </div>
       </section>
     {% endif %}
+
+    <section class="mz-panel" id="mzSnapMonths">
+      <h2>ההתקדמות לפי חודשים</h2>
+      <p>לכל חודש: כמה תלמידים השלימו בו לפחות שיעור אחד במסלול (פעילים), כמה שיעורים הושלמו בו, וכמה תלמידים סיימו עד סוף החודש לפחות הדרכת סקראץ' אחת ואת שתיהן. החודש האחרון הוא המצב של היום. לחצו על בית ספר כדי לראות את החודשים שלו.</p>
+      {% include "matazim/_snapshot_months.html" with block=data.months.all open=True %}
+      {% for block in data.months.schools %}
+        {% include "matazim/_snapshot_months.html" with block=block open=False %}
+      {% endfor %}
+    </section>
   {% else %}
     <section class="mz-panel">
       <p class="mz-empty">עוד אין תלמידים בתכנית.</p>
