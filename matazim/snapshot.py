@@ -59,13 +59,25 @@ def _students(user):
     )
 
 
-def snapshot(user):
-    """`{"total", "bands", "schools", "courses", ...}` for this reader's world."""
+def school_choices(students):
+    """The schools of these students, most students first, no school last."""
+    count = Counter(_school_of(s) for s in students)
+    return sorted(count, key=lambda name: (name == NO_SCHOOL, -count[name], name))
+
+
+def snapshot(user, school=None):
+    """`{"total", "bands", "schools", "courses", ...}` for this reader's world,
+    or for one school of it (REQ-M.246)."""
     from app.models import CourseCertificate, Enrollment
 
     from .progress import cohort_progress
 
     students = _students(user)
+    choices = school_choices(students)
+    if school not in choices:
+        school = None
+    if school is not None:
+        students = [s for s in students if _school_of(s) == school]
     ids = [s.user_id for s in students]
     progress = cohort_progress(students, PATH_COURSES) if ids else {}
     cert_at = {
@@ -104,23 +116,23 @@ def snapshot(user):
             band = "doing"
         else:
             band = "none"
-        school = _school_of(student)
-        school_by_uid[uid] = school
+        where = _school_of(student)
+        school_by_uid[uid] = where
         totals[band] += 1
-        by_school[school][band] += 1
-        by_school[school]["total"] += 1
+        by_school[where][band] += 1
+        by_school[where]["total"] += 1
 
     total = len(students)
     rows = [
         {
-            "school": school,
+            "school": where,
             "total": c["total"],
             "two": c["two"],
             "one": c["one"],
             "not_yet": c["doing"] + c["none"],
             "done_pct": _pct(c["two"] + c["one"], c["total"]),
         }
-        for school, c in by_school.items()
+        for where, c in by_school.items()
     ]
     # Most students first; the students with no school last, whatever their number.
     rows.sort(key=lambda r: (r["school"] == NO_SCHOOL, -r["total"], r["school"]))
@@ -156,8 +168,13 @@ def snapshot(user):
                  "not_yet": totals["doing"] + totals["none"]},
         "schools": rows,
         "courses": courses,
-        "months": by_month(ids, school_by_uid, cert_at, [r["school"] for r in rows]),
-        "not_joined": sum(_not_started_by_school().values()),
+        "months": by_month(ids, school_by_uid, cert_at,
+                           [] if school else [r["school"] for r in rows],
+                           all_name=school or ALL_SCHOOLS),
+        "not_joined": (_not_started_by_school().get(school, 0) if school
+                       else sum(_not_started_by_school().values())),
+        "school": school or "",
+        "school_choices": choices,
     }
 
 
@@ -165,6 +182,7 @@ def snapshot(user):
 
 MONTH_NAMES = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט",
                "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
+ALL_SCHOOLS = "כל בתי הספר"
 MAX_MONTHS = 12  # a school year and a little; older finishes still count in "so far"
 
 
@@ -184,7 +202,7 @@ def _months_from(first, last):
     return out[-MAX_MONTHS:]
 
 
-def by_month(ids, school_by_uid, cert_at, school_order):
+def by_month(ids, school_by_uid, cert_at, school_order, all_name=ALL_SCHOOLS):
     """REQ-M.245. Lital, 2026-12-27: "תמונת מצב לפי כל בית ספר ולפי כל התקדמות
     לפי חודשים".
 
@@ -289,6 +307,6 @@ def by_month(ids, school_by_uid, cert_at, school_order):
     for uid in ids:
         members[school_by_uid.get(uid, NO_SCHOOL)].append(uid)
     return {
-        "all": block("כל בתי הספר", ids),
+        "all": block(all_name, ids),
         "schools": [block(name, members[name], school=name) for name in school_order],
     }

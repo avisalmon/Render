@@ -1494,10 +1494,11 @@ class ActivityEventViewSet(ReadOnlyScoped):
 
     @action(detail=False, methods=["get"], permission_classes=[IsProgramManager])
     def snapshot(self, request):
-        """SPR-M.100, REQ-M.240: the numbers of תמונת מצב."""
+        """SPR-M.100, REQ-M.240: the numbers of תמונת מצב; `?school=` for one
+        school (SPR-M.105, REQ-M.246)."""
         from .snapshot import snapshot
 
-        return Response(snapshot(request.user))
+        return Response(snapshot(request.user, school=request.query_params.get("school") or None))
 
 
 # Every model in this app, and the route it answers on. Kept here rather than in

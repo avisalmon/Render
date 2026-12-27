@@ -6,6 +6,8 @@
   REQ-M.241, SPR-M.101 — Lital, 2026-12-21: the numbers were wrong; she wants the
   progress so far. The students are the ones כל בתי הספר counts; finished is every
   lesson done, as on the path. Numbers from `snapshot.snapshot`; nothing names a child.
+  REQ-M.246, SPR-M.105 - Lital, 2026-12-27: "אני יכולה שתמונת מצב תפולטר לפי בתי ספר?"
+  `?school=` shows the same page for one school.
 {% endcomment %}
 
 {% block title %}תמונת מצב · מטצים{% endblock %}
@@ -16,6 +18,31 @@
     <h1>תמונת מצב</h1>
     <p>כל התלמידים בתכנית, נכון לרגע זה: כמה רשומים, וכמה כבר סיימו את הדרכות הסקראץ' של המסלול. הדרכה נחשבת שהסתיימה כשכל השיעורים בה הושלמו, גם אם התעודה עוד מחכה להגשה למוביל/ה. כל המספרים הם ספירות; אף שם לא מופיע כאן.</p>
   </div>
+
+  {% if data.school_choices|length > 1 or data.school %}
+    <form method="get" class="mz-panel mz-panel-soft mz-trends-filters" id="mzSnapFilter" aria-label="סינון לפי בית ספר">
+      <div class="mz-trends-selects">
+        <label class="mz-field">
+          <span>בית ספר</span>
+          <select name="school">
+            <option value="">כל בתי הספר</option>
+            {% for s in data.school_choices %}
+              <option value="{{ s }}" {% if s == data.school %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="mz-snap-filter-do">
+          <button class="mz-btn mz-btn-primary" type="submit">הצגה</button>
+          {% if data.school %}
+            <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_snapshot' %}">ניקוי הסינון</a>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+  {% endif %}
+  {% if data.school %}
+    <p class="mz-trends-summary" id="mzSnapSchoolNow">מוצג רק בית הספר <strong>{{ data.school }}</strong>: {{ data.total }} תלמידים.</p>
+  {% endif %}
 
   <ul class="mz-kpis mz-kpis-odd" aria-label="המספרים של היום">
     <li class="mz-kpi" id="mzSnapTotal">
@@ -61,6 +88,7 @@
               </tr>
             {% endfor %}
           </tbody>
+          {% if not data.school %}
           <tfoot>
             <tr>
               <th scope="row">סך הכול</th>
@@ -70,6 +98,7 @@
               <td>{{ data.foot.not_yet }}</td>
             </tr>
           </tfoot>
+          {% endif %}
         </table>
       </div>
     </section>
@@ -107,7 +136,7 @@
 
     <section class="mz-panel" id="mzSnapMonths">
       <h2>ההתקדמות לפי חודשים</h2>
-      <p>לכל חודש: כמה תלמידים השלימו בו לפחות שיעור אחד במסלול (פעילים), כמה שיעורים הושלמו בו, וכמה תלמידים סיימו עד סוף החודש לפחות הדרכת סקראץ' אחת ואת שתיהן. החודש האחרון הוא המצב של היום. לחצו על בית ספר כדי לראות את החודשים שלו.</p>
+      <p>לכל חודש: כמה תלמידים השלימו בו לפחות שיעור אחד במסלול (פעילים), כמה שיעורים הושלמו בו, וכמה תלמידים סיימו עד סוף החודש לפחות הדרכת סקראץ' אחת ואת שתיהן. החודש האחרון הוא המצב של היום.{% if not data.school %} לחצו על בית ספר כדי לראות את החודשים שלו.{% endif %}</p>
       {% include "matazim/_snapshot_months.html" with block=data.months.all open=True %}
       {% for block in data.months.schools %}
         {% include "matazim/_snapshot_months.html" with block=block open=False %}
@@ -115,7 +144,7 @@
     </section>
   {% else %}
     <section class="mz-panel">
-      <p class="mz-empty">עוד אין תלמידים בתכנית.</p>
+      <p class="mz-empty">{% if data.school %}עוד אין תלמידים בתכנית מבית הספר הזה.{% else %}עוד אין תלמידים בתכנית.{% endif %}</p>
     </section>
   {% endif %}
 
