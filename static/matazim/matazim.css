@@ -3403,6 +3403,11 @@ div.mz-grad-meeting { display: block; margin-block-end: 18px; }
 .mz-snap-month summary { cursor: pointer; }
 .mz-snap-month-name { font-weight: 500; color: var(--mz-ink); }
 .mz-snap-month .mz-muted { font-size: .85rem; }
+/* SPR-M.109: grade 9 and grade 10, each under its own heading. */
+.mz-snap-grade { margin: 18px 0 10px; font-size: 1.2rem; color: var(--mz-ink); }
+/* A link that jumps to these lands below the sticky menu, not under it. */
+#mzSnapGrade10, #mzSchoolNone { scroll-margin-top: 110px; }
+@media (max-width: 640px) { #mzSnapGrade10, #mzSchoolNone { scroll-margin-top: 210px; } }
 .mz-trends-note { font-size: .85rem; margin: 10px 0 0; }
 .mz-empty { color: var(--mz-muted); margin: 0; }
 

@@ -5673,3 +5673,17 @@ Reading. A task is a hand-in the path knows about, so it rides on `Submission` (
 - [x] Tests: `tests/test_spr_m_108.py`; older tests follow the new step and month (`56`, `69`, `83`, `84`, `97`).
 - Asked Avi: which task to give (the proposal: a useful object of their own, exported as STL).
 
+
+## SPR-M.109: grade 9 and grade 10 apart in תמונת מצב, and who has no school  `DONE 2026-12-28`
+
+Lital, 2026-12-28 14:53 (C76): grade 10 is not counted with the students; תמונת מצב should show grade 9 and grade 10, and who is the student under "לא צוין בית ספר" (REQ-M.251).
+
+Reading. Grade 10 are the graduates (`Graduate`, REQ-M.216). A graduate can still have a `Student` row from last year, so the student count leaves out anyone with a `Graduate`, on תמונת מצב and on כל בתי הספר so the two pages still agree. Grade 10's own numbers are what their space measures: approved or waiting, and practicum hours towards 120. תמונת מצב names nobody, so the no-school row links to כל בתי הספר, where the staff already see the names; nobody's name went into the reply.
+
+- [x] `matazim/snapshot.py`: `_students` without graduates; `grade10`; `school_choices(..., extra=)`; `is_none` on the schools rows.
+- [x] `matazim/schools.py` `school_rows`: without graduates; `is_none`.
+- [x] `templates/matazim/staff_snapshot.html`: `#mzSnapGrade9`, `#mzSnapGrade10` (`#mzSnapG10Total`, `#mzSnapG10Hours`, `#mzSnapG10Reached`, `#mzSnapG10Schools`), `#mzSnapNoneLink`, `#mzSnapNoneWhy`.
+- [x] `templates/matazim/staff_schools.html`: `#mzSchoolNone`, open, with `#mzSchoolNoneWhy`.
+- [x] `static/matazim/matazim.css`: `.mz-snap-grade`.
+- [x] Tests: `tests/test_spr_m_109.py` (8, one in a browser at 320px).
+- Asked back: other grade 10 measures (the הדרכות they reviewed, attendance at the peak days).
