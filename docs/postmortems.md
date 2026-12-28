@@ -17,6 +17,31 @@ Newest first.
 
 ---
 
+## PM-166 · 2026-12-28 · matazim: a link to a section landed under the sticky menu
+
+**What happened.** SPR-M.109 (Lital: grade 9 and grade 10 apart in תמונת מצב,
+and who is under "לא צוין בית ספר") linked the no-school row to its section on
+כל בתי הספר (`#mzSchoolNone`). The tests passed. The screenshots then showed
+the section's heading hidden under the sticky menu after the jump. A first fix
+of 150px still failed the new browser check at 320, where the menu is 189px
+tall. A viewport shot taken right after a full-page shot also showed the wrong
+place, because the full-page capture moves the scroll.
+
+**Why the process let it.** Nothing said that a link to an `#anchor` on a page
+with a sticky menu needs room for the menu, or that the menu is taller on a
+phone than on a desktop.
+
+**Rule.** A link to a section (`#id`) on a page with a sticky menu gives the
+target `scroll-margin-top` at least as tall as the menu at the narrowest phone
+width, and a browser test opens the link fresh and checks the heading's top is
+below the menu's bottom. Never judge where a jump lands from a shot taken
+after a full-page capture (mistake 142).
+
+- Here: `docs/building_an_app.md` mistake 142.
+- BKM: landed, FullStackBKM 05709f7 (mistake 165)
+
+---
+
 ## PM-165 · 2026-12-28 · matazim: a new step on the path opened a door for somebody who cannot go through it
 
 **What happened.** SPR-M.108 (Lital: a Tinkercad task on the personal path,

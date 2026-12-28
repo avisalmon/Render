@@ -31,7 +31,7 @@
   </section>
 
   {% for row in rows %}
-    <section class="mz-panel" id="school-{{ forloop.counter }}">
+    <section class="mz-panel" id="{% if row.is_none %}mzSchoolNone{% else %}school-{{ forloop.counter }}{% endif %}">
       <h2>{{ row.school }} <span class="mz-count">{{ row.total }}</span></h2>
       <p class="mz-muted">
         {% if row.leaders %}מובילים: {{ row.leaders|join:" · " }}{% else %}עוד אין מוביל/ה{% endif %}
@@ -46,8 +46,11 @@
         <div><dt>נרשמו ועוד לא התחילו</dt><dd>{{ row.not_started }}</dd></div>
       </dl>
 
+      {% if row.is_none and row.students %}
+        <p class="mz-muted" id="mzSchoolNoneWhy">אלה מטצים שאין להם כיתה עם בית ספר, לא בחרו בית ספר בהרשמה, ולמוביל/ה שלהם אין בית ספר. כדי לשייך מטצ לבית ספר, המוביל/ה מכניס/ה אותו לכיתה שיש לה בית ספר.</p>
+      {% endif %}
       {% if row.students %}
-        <details>
+        <details{% if row.is_none %} open{% endif %}>
           <summary>המטצים של {{ row.school }} ({{ row.total }})</summary>
           <ul class="mz-roster">
             {% for s in row.students %}

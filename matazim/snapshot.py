@@ -51,18 +51,88 @@ def _pct(n, of):
 def _students(user):
     from .models import Student
 
+    # SPR-M.109, REQ-M.251: grade 10 is counted apart (`grade10`), never here.
     return list(
         visible_students(user)
         .exclude(status__in=(Student.REJECTED, Student.REVOKED))
+        .exclude(user__matazim_graduate__isnull=False)
         .select_related("user", "user__matazim_profile__school", "leader")
         .prefetch_related("classes", "leader__classes")
     )
 
 
-def school_choices(students):
-    """The schools of these students, most students first, no school last."""
+def school_choices(students, extra=()):
+    """The schools of these students (and of grade 10, `extra`), most students
+    first, no school last."""
     count = Counter(_school_of(s) for s in students)
+    for name in extra:
+        count[name] += 0
     return sorted(count, key=lambda name: (name == NO_SCHOOL, -count[name], name))
+
+
+# ------------------------------------------------------------------ grade 10
+
+def _graduate_school(graduate):
+    return graduate.school.name if graduate.school_id else NO_SCHOOL
+
+
+def _graduates(user):
+    from .access import visible_graduates
+
+    return list(visible_graduates(user).select_related("school"))
+
+
+def grade10(graduates):
+    """REQ-M.251. Lital, 2026-12-28: "תלמידי כיתה י לא נספרים בכמות התלמידים
+    אלא הם בנפרד לכן בתמונת מצב תתן תמונה של תלמידי כיתה ט ואת תלמידי כיתה י".
+
+    Grade 10 are the programme's graduates (`Graduate`, REQ-M.216): how many,
+    how many still wait for their leader's approval, and their practicum hours
+    the leader approved towards the year's target. Counts only, two queries.
+    """
+    from decimal import Decimal
+
+    from django.db.models import Sum
+
+    from .graduate_views import TARGET_HOURS
+    from .models import PracticumReport
+
+    hours = {
+        row["graduate_id"]: row["h"] or Decimal("0")
+        for row in PracticumReport.objects.filter(
+            graduate__in=[g.pk for g in graduates], status=PracticumReport.APPROVED
+        ).values("graduate_id").annotate(h=Sum("hours"))
+    }
+    by_school = defaultdict(Counter)
+    hours_of = defaultdict(Decimal)
+    for g in graduates:
+        where = _graduate_school(g)
+        h = hours.get(g.pk, Decimal("0"))
+        c = by_school[where]
+        c["total"] += 1
+        c["approved" if g.approved_at else "waiting"] += 1
+        c["reached"] += h >= TARGET_HOURS
+        hours_of[where] += h
+
+    def num(d):
+        return int(d) if d == int(d) else float(d)
+
+    rows = [
+        {"school": where, "is_none": where == NO_SCHOOL, "total": c["total"],
+         "approved": c["approved"], "waiting": c["waiting"],
+         "hours": num(hours_of[where]), "reached": c["reached"]}
+        for where, c in by_school.items()
+    ]
+    rows.sort(key=lambda r: (r["is_none"], -r["total"], r["school"]))
+    return {
+        "total": len(graduates),
+        "approved": sum(r["approved"] for r in rows),
+        "waiting": sum(r["waiting"] for r in rows),
+        "hours": num(sum(hours.values(), Decimal("0"))),
+        "reached": sum(r["reached"] for r in rows),
+        "target": TARGET_HOURS,
+        "schools": rows,
+    }
 
 
 def snapshot(user, school=None):
@@ -73,11 +143,13 @@ def snapshot(user, school=None):
     from .progress import cohort_progress
 
     students = _students(user)
-    choices = school_choices(students)
+    graduates = _graduates(user)
+    choices = school_choices(students, extra={_graduate_school(g) for g in graduates})
     if school not in choices:
         school = None
     if school is not None:
         students = [s for s in students if _school_of(s) == school]
+        graduates = [g for g in graduates if _graduate_school(g) == school]
     ids = [s.user_id for s in students]
     progress = cohort_progress(students, PATH_COURSES) if ids else {}
     cert_at = {
@@ -126,6 +198,7 @@ def snapshot(user, school=None):
     rows = [
         {
             "school": where,
+            "is_none": where == NO_SCHOOL,
             "total": c["total"],
             "two": c["two"],
             "one": c["one"],
@@ -175,6 +248,7 @@ def snapshot(user, school=None):
                        else sum(_not_started_by_school().values())),
         "school": school or "",
         "school_choices": choices,
+        "grade10": grade10(graduates),
     }
 
 

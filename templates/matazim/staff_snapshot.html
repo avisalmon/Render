@@ -16,7 +16,7 @@
 <div class="mz-container mz-page mz-trends">
   <div class="mz-page-head">
     <h1>תמונת מצב</h1>
-    <p>כל התלמידים בתכנית, נכון לרגע זה: כמה רשומים, וכמה כבר סיימו את הדרכות הסקראץ' של המסלול. הדרכה נחשבת שהסתיימה כשכל השיעורים בה הושלמו, גם אם התעודה עוד מחכה להגשה למוביל/ה. כל המספרים הם ספירות; אף שם לא מופיע כאן.</p>
+    <p>תלמידי כיתה ט בתכנית, נכון לרגע זה: כמה רשומים, וכמה כבר סיימו את הדרכות הסקראץ' של המסלול. הדרכה נחשבת שהסתיימה כשכל השיעורים בה הושלמו, גם אם התעודה עוד מחכה להגשה למוביל/ה. תלמידי כיתה י נספרים בנפרד, <a href="#mzSnapGrade10">בחלק כיתה י</a>. כל המספרים הם ספירות; אף שם לא מופיע כאן.</p>
   </div>
 
   {% if data.school_choices|length > 1 or data.school %}
@@ -41,12 +41,13 @@
     </form>
   {% endif %}
   {% if data.school %}
-    <p class="mz-trends-summary" id="mzSnapSchoolNow">מוצג רק בית הספר <strong>{{ data.school }}</strong>: {{ data.total }} תלמידים.</p>
+    <p class="mz-trends-summary" id="mzSnapSchoolNow">מוצג רק בית הספר <strong>{{ data.school }}</strong>: {{ data.total }} תלמידי כיתה ט ו-{{ data.grade10.total }} תלמידי כיתה י.</p>
   {% endif %}
 
+  <h2 class="mz-snap-grade" id="mzSnapGrade9">כיתה ט</h2>
   <ul class="mz-kpis mz-kpis-odd" aria-label="המספרים של היום">
     <li class="mz-kpi" id="mzSnapTotal">
-      <span class="mz-kpi-label">תלמידים רשומים</span>
+      <span class="mz-kpi-label">תלמידי כיתה ט רשומים</span>
       <span class="mz-kpi-value">{{ data.total }}</span>
       <span class="mz-kpi-hint">כמו בעמוד כל בתי הספר</span>
     </li>
@@ -80,7 +81,7 @@
           <tbody>
             {% for r in data.schools %}
               <tr>
-                <th scope="row">{{ r.school }}</th>
+                <th scope="row">{% if r.is_none %}<a href="{% url 'matazim:staff_schools' %}#mzSchoolNone" id="mzSnapNoneLink">{{ r.school }}</a>{% else %}{{ r.school }}{% endif %}</th>
                 <td>{{ r.total }}</td>
                 <td>{{ r.two }}</td>
                 <td>{{ r.one }}</td>
@@ -101,6 +102,9 @@
           {% endif %}
         </table>
       </div>
+      {% for r in data.schools %}{% if r.is_none %}
+        <p class="mz-muted" id="mzSnapNoneWhy">"{{ r.school }}": תלמידים שאין להם כיתה עם בית ספר, לא בחרו בית ספר בהרשמה, ולמוביל/ה שלהם אין בית ספר. לחיצה על השורה מראה את השמות שלהם בעמוד כל בתי הספר.</p>
+      {% endif %}{% endfor %}
     </section>
 
     {% if data.courses %}
@@ -144,9 +148,62 @@
     </section>
   {% else %}
     <section class="mz-panel">
-      <p class="mz-empty">{% if data.school %}עוד אין תלמידים בתכנית מבית הספר הזה.{% else %}עוד אין תלמידים בתכנית.{% endif %}</p>
+      <p class="mz-empty">{% if data.school %}עוד אין תלמידי כיתה ט בתכנית מבית הספר הזה.{% else %}עוד אין תלמידי כיתה ט בתכנית.{% endif %}</p>
     </section>
   {% endif %}
+
+  {% with g=data.grade10 %}
+  <section class="mz-panel" id="mzSnapGrade10">
+    <h2>כיתה י</h2>
+    <p>תלמידי כיתה י הם בוגרי התכנית, שמדריכים עכשיו בבתי הספר. הם לא נספרים במספרים של כיתה ט. לכל אחד: האם המוביל/ה כבר אישר/ה אותו, וכמה שעות פרקטיקום המוביל/ה אישר/ה מתוך {{ g.target }}.</p>
+    {% if g.total %}
+      <ul class="mz-kpis mz-kpis-odd" aria-label="המספרים של כיתה י">
+        <li class="mz-kpi" id="mzSnapG10Total">
+          <span class="mz-kpi-label">תלמידי כיתה י רשומים</span>
+          <span class="mz-kpi-value">{{ g.total }}</span>
+          <span class="mz-kpi-hint">{{ g.approved }} אושרו, {{ g.waiting }} מחכים לאישור</span>
+        </li>
+        <li class="mz-kpi" id="mzSnapG10Hours">
+          <span class="mz-kpi-label">שעות פרקטיקום שאושרו</span>
+          <span class="mz-kpi-value">{{ g.hours }}</span>
+          <span class="mz-kpi-hint">של כל תלמידי כיתה י יחד</span>
+        </li>
+        <li class="mz-kpi" id="mzSnapG10Reached">
+          <span class="mz-kpi-label">הגיעו ל-{{ g.target }} שעות</span>
+          <span class="mz-kpi-value">{{ g.reached }}</span>
+          <span class="mz-kpi-hint">מתוך {{ g.total }}</span>
+        </li>
+      </ul>
+      <div class="mz-sheet-wrap">
+        <table class="mz-sheet mz-sheet-tight" id="mzSnapG10Schools">
+          <thead>
+            <tr>
+              <th scope="col">בית ספר</th>
+              <th scope="col">רשומים</th>
+              <th scope="col">אושרו</th>
+              <th scope="col">מחכים</th>
+              <th scope="col">שעות</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in g.schools %}
+              <tr>
+                <th scope="row">{{ r.school }}</th>
+                <td>{{ r.total }}</td>
+                <td>{{ r.approved }}</td>
+                <td>{{ r.waiting }}</td>
+                <td>{{ r.hours }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="mz-muted">את השמות של תלמידי כיתה י רואים <a href="{% url 'matazim:staff_graduates' %}">בעמוד הבוגרים</a>.</p>
+    {% else %}
+      <p class="mz-empty">{% if data.school %}עוד אין תלמידי כיתה י מבית הספר הזה.{% else %}עוד אין תלמידי כיתה י.{% endif %}</p>
+    {% endif %}
+  </section>
+  {% endwith %}
 
   <div class="mz-page-actions">
     <a class="mz-btn mz-btn-ghost" href="{% url 'matazim:staff_schools' %}">כל בתי הספר</a>

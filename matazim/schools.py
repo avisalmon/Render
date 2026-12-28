@@ -87,6 +87,9 @@ def school_rows(user):
     students = list(
         visible_students(user)
         .exclude(status__in=(Student.REJECTED, Student.REVOKED))
+        # SPR-M.109, REQ-M.251: grade 10 (the graduates) are counted apart, so
+        # this page and תמונת מצב agree on how many students there are.
+        .exclude(user__matazim_graduate__isnull=False)
         .select_related("user", "user__profile", "user__matazim_profile__school",
                         "leader__user", "leader__user__profile")
         .prefetch_related("classes", "leader__classes")
@@ -142,6 +145,7 @@ def school_rows(user):
         row["students"].sort(key=lambda r: r["name"])
         row["leaders"] = sorted(row["leaders"])
         row["total"] = len(row["students"])
+        row["is_none"] = row["school"] == NO_SCHOOL
         row["stage_list"] = [{"label": label, "count": row["stages"][key]} for key, label in STAGES]
         done = sum(r["track"]["done"] for r in row["students"])
         total = sum(r["track"]["total"] for r in row["students"])
