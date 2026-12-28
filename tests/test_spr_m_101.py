@@ -55,7 +55,7 @@ def _cert(user, course):
 def world(db):
     """Ours: a manager, a leader, two schools.
 
-    עתיד רמלה: a finished both Scratch הדרכות by lessons (no certificate), b
+    עתיד נתניה: a finished both Scratch הדרכות by lessons (no certificate), b
     finished Scratch 1 and holds its certificate, c watched one lesson, e is
     rejected (never counted). עתיד לוד: d has nothing at all, and finished
     python, which is not a Scratch הדרכה. Also a profile that signed up from a
@@ -75,7 +75,7 @@ def world(db):
     leader_user = _user("lead101@example.com", "נעה")
     leader = Leader.objects.create(user=leader_user, institution=ours, approved_at=now)
     _watch(leader_user, s1v + s2v)  # an adult: never counted
-    ramla = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד רמלה")
+    ramla = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד נתניה")
     lod = StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד לוד")
 
     def child(email, name, room, status="in_training"):
@@ -98,7 +98,7 @@ def world(db):
     _watch(d, pyv)
     _cert(d, py)
 
-    school = School.objects.create(name="עתיד רמלה")
+    school = School.objects.create(name="עתיד נתניה")
     loose = _user("loose101@example.com", "עוד לא שובץ")
     MemberProfile.objects.update_or_create(user=loose, defaults={"first_seen_at": now, "school": school})
 
@@ -149,8 +149,8 @@ def test_the_schools_add_up_and_match_the_schools_page(client, world):
     from matazim.snapshot import snapshot
 
     rows = {r["school"]: r for r in snapshot(world["pm"])["schools"]}
-    assert set(rows) == {"עתיד רמלה", "עתיד לוד"}
-    r = rows["עתיד רמלה"]
+    assert set(rows) == {"עתיד נתניה", "עתיד לוד"}
+    r = rows["עתיד נתניה"]
     assert (r["total"], r["two"], r["one"], r["not_yet"]) == (3, 1, 1, 1)
     r = rows["עתיד לוד"]
     assert (r["total"], r["two"], r["one"], r["not_yet"]) == (1, 0, 0, 1)

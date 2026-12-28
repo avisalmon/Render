@@ -47,14 +47,23 @@ def words(name):
     return frozenset(out)
 
 
-def canonical(name, schools):
-    """The list's name for `name`, if exactly one of `schools` matches it."""
+def canonical(name, schools, aliases=None):
+    """The list's name for `name`, if exactly one of `schools` matches it.
+
+    `aliases` (SPR-M.107, REQ-M.248) is `{other name: school's name}`: a name
+    with the same words as one of them is that school, before any guessing.
+    """
     name = tidy(name)
     if not name:
         return ""
     mine = words(name)
     if not mine:
         return name
+    if aliases:
+        hits = {tidy(school) for other, school in aliases.items()
+                if words(other) == mine or words(school) == mine}
+        if len(hits) == 1:
+            return hits.pop()
     keyed = [(s, words(s)) for s in schools if tidy(s)]
     same = {tidy(s) for s, w in keyed if w == mine}
     if len(same) == 1:
@@ -70,3 +79,10 @@ def school_list():
     from .models import School
 
     return list(School.objects.values_list("name", flat=True))
+
+
+def alias_map():
+    """`{other name: school's name}` for every `SchoolAlias` (SPR-M.107)."""
+    from .models import SchoolAlias
+
+    return dict(SchoolAlias.objects.values_list("name", "school__name"))

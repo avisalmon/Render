@@ -403,10 +403,10 @@ def test_a_school_name_is_normalised_at_the_one_door(db):
     noa = _leader("noa@example.com", "נעה", naomi)
     _student("kid@example.com", noa)
 
-    a = StudyClass.objects.create(leader=noa, name="ט1", school_name="עתיד רמלה")
-    b = StudyClass.objects.create(leader=noa, name=" ט2 ", school_name="  עתיד   רמלה ")
+    a = StudyClass.objects.create(leader=noa, name="ט1", school_name="עתיד נתניה")
+    b = StudyClass.objects.create(leader=noa, name=" ט2 ", school_name="  עתיד   נתניה ")
 
-    assert b.school_name == "עתיד רמלה"
+    assert b.school_name == "עתיד נתניה"
     assert b.name == "ט2"
     assert a.school_name == b.school_name
 
@@ -425,12 +425,12 @@ def test_the_api_goes_through_the_same_door(client, db):
     client.force_login(noa.user)
     response = client.post(
         "/matazim/api/classes/",
-        {"name": "ט3", "school_name": "עתיד רמלה  "},
+        {"name": "ט3", "school_name": "עתיד נתניה  "},
         content_type="application/json",
     )
 
     assert response.status_code == 201, response.content
-    assert StudyClass.objects.get(pk=response.json()["id"]).school_name == "עתיד רמלה"
+    assert StudyClass.objects.get(pk=response.json()["id"]).school_name == "עתיד נתניה"
 
 
 # --- SPR-M.40: the role is Institution.managers, the FKs are `institution` ---

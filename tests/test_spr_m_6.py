@@ -43,7 +43,7 @@ def _one_world():
 
     inst = Institution.objects.order_by("created_at").first()
     if inst is None:
-        inst = Institution.objects.create(name="עתיד רמלה")
+        inst = Institution.objects.create(name="עתיד נתניה")
     Leader.objects.filter(approved_at__isnull=True).update(approved_at=timezone.now())
     return inst
 
@@ -81,7 +81,7 @@ def test_the_four_models_exist_with_the_agreed_shape(db):
     assert leader.is_active is True
     assert leader.join_code, "a leader needs a link to hand out"
 
-    klass = StudyClass.objects.create(leader=leader, name="ט1", school_name="תיכון עתיד רמלה")
+    klass = StudyClass.objects.create(leader=leader, name="ט1", school_name="תיכון עתיד נתניה")
     assert klass.leader == leader
 
     student = make_student("kid@example.com", leader=leader)
@@ -109,11 +109,11 @@ def test_a_leader_can_run_classes_at_more_than_one_school(db):
     from matazim.models import StudyClass
 
     leader = make_leader("roams@example.com")
-    StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד רמלה")
+    StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד נתניה")
     StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד לוד")
 
     schools = set(leader.classes.values_list("school_name", flat=True))
-    assert schools == {"עתיד רמלה", "עתיד לוד"}
+    assert schools == {"עתיד נתניה", "עתיד לוד"}
 
 
 def test_one_person_one_row_per_cohort(db):

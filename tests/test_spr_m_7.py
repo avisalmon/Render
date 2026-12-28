@@ -47,7 +47,7 @@ def _one_world():
 
     inst = Institution.objects.order_by("created_at").first()
     if inst is None:
-        inst = Institution.objects.create(name="עתיד רמלה")
+        inst = Institution.objects.create(name="עתיד נתניה")
     Leader.objects.filter(approved_at__isnull=True).update(approved_at=timezone.now())
     return inst
 
@@ -73,7 +73,7 @@ def make_admin(client, email="chief@example.com"):
     return user
 
 
-def make_leader(email="noa@example.com", name="נעה מורה", school="עתיד רמלה"):
+def make_leader(email="noa@example.com", name="נעה מורה", school="עתיד נתניה"):
     from matazim.models import Leader, StudyClass
 
     leader = Leader.objects.create(
@@ -186,11 +186,11 @@ def test_the_invite_landing_works_logged_out_and_names_who_is_inviting(client, d
     The link gets pasted into WhatsApp groups, so it meets people with no
     account. A bare login form would tell them nothing about where they landed.
     """
-    leader = make_leader(name="נעה מורה", school="עתיד רמלה")
+    leader = make_leader(name="נעה מורה", school="עתיד נתניה")
 
     html = client.get(reverse("matazim:join", args=[leader.join_code])).content.decode()
     assert "נעה מורה" in html
-    assert "עתיד רמלה" in html
+    assert "עתיד נתניה" in html
 
 
 def test_a_bad_code_does_not_pretend_to_be_an_invite(client, db):

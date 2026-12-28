@@ -17,6 +17,31 @@ Newest first.
 
 ---
 
+## PM-164 · 2026-12-28 · matazim: a renamed list row renamed the test world
+
+**What happened.** SPR-M.107 (Lital: join "שמיר רמלה" and "יצחק שמיר" as
+"עתיד שמיר רמלה") renamed the seeded school in a one-time migration. The
+sprint's tests passed. The full app run then failed 19 older tests: the test
+database is built by running the migrations, so the list every test sees now
+had "עתיד שמיר רמלה", and SPR-M.106's rule (a name whose words sit inside one
+list name takes that name) turned the invented school most tests share,
+"עתיד רמלה", into it. Found before shipping; the tests' invented school is now
+"עתיד נתניה", and the new behaviour (a bare "עתיד רמלה" joins, as she asked
+for all of them) has its own test.
+
+**Why the process let it.** Nothing told the author that a data migration
+changes the starting data of every test, or to look for names the new name
+would match. The full run caught it only because the bot runs it.
+
+**Rule.** Before a migration renames, merges or seeds rows that other code
+matches by name, search the tests for the old name and for every name the new
+one would match, and run the whole app's tests. Test worlds use invented
+names that sit near no real list entry (mistake 140).
+
+- Here: `docs/building_an_app.md` mistake 140.
+- BKM: landed, FullStackBKM 4a81a1c (mistake 163)
+
+---
 ## PM-163 · 2026-12-27 · matazim: a filter's reset carried the name of another page
 
 **What happened.** SPR-M.105 put a school box on the snapshot page, with a

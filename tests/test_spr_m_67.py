@@ -39,7 +39,7 @@ def world(db):
     inst.managers.add(pm)
     ramla = Leader.objects.create(user=_user("ramla"), institution=inst, approved_at=timezone.now())
     haifa = Leader.objects.create(user=_user("haifa"), institution=inst, approved_at=timezone.now())
-    StudyClass.objects.create(leader=ramla, name="ט1", school_name="עתיד רמלה")
+    StudyClass.objects.create(leader=ramla, name="ט1", school_name="עתיד נתניה")
     StudyClass.objects.create(leader=haifa, name="ט1", school_name="עתיד חיפה")
 
     def learner(name, *, passed=True, leader=None, **profile):
@@ -150,11 +150,11 @@ def test_the_list_shows_every_active_leader_and_sorts_by_school(client, world):
     client.force_login(world["learner"]("passed"))
     html = client.get("/matazim/join-leader/").content.decode()
     assert html.count('class="mz-leaderlist-row"') == 2
-    assert html.index("עתיד חיפה") < html.index("עתיד רמלה")
+    assert html.index("עתיד חיפה") < html.index("עתיד נתניה")
     assert f'value="{gone.pk}"' not in html
 
-    one = client.get("/matazim/join-leader/?school=עתיד רמלה").content.decode()
-    assert one.count('class="mz-leaderlist-row"') == 1 and "עתיד רמלה" in one
+    one = client.get("/matazim/join-leader/?school=עתיד נתניה").content.decode()
+    assert one.count('class="mz-leaderlist-row"') == 1 and "עתיד נתניה" in one
 
 
 def test_choosing_from_the_list_attaches_at_once_with_nobody_to_say_yes(client, world):

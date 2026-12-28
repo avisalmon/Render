@@ -5642,3 +5642,16 @@ Reading. A student's school is their class's (free text the leader typed), else 
 - [x] `matazim/migrations/0059_classes_use_school_list_names.py`: the classes already there, once, `school_name` only.
 - [x] `matazim/roster_views.py` `classes`, `templates/matazim/classes.html`: `#mzSchoolList`, the active schools offered while typing.
 - [x] Tests: `tests/test_spr_m_106.py`.
+
+## SPR-M.107: one Shamir school, and תמונת מצב in the menu  `DONE 2026-12-28`
+
+Lital, 2026-12-28 10:12 (C72): "שמיר רמלה ויצחק שמיר זה אותו בית ספר מבקשות שתכניס אותם לקטגוריה אחת של עתיד שמיר רמלה. תכניס את כולם אנחנו רוצות לאחד. בנוסף את תמונת מצב אנחנו מבקשות שתשים תת נושא ליד המובילים שלי שכתוב תמונת מצב" (REQ-M.248).
+
+Reading. SPR-M.106 joins names that share their words; "שמיר רמלה" and "עתיד יצחק שמיר" share only שמיר, so they stayed two. Names the team says are one school are now rows (`SchoolAlias`), and the school is renamed as she asked. "תת נושא" read as a menu item right after המובילים שלי. With the new name on the list, a bare "עתיד רמלה" joins it too (SPR-M.106's rule), read as her "תכניס את כולם"; asked back in the reply. The tests' invented school "עתיד רמלה" became "עתיד נתניה" in older test files (PM-164).
+
+- [x] `matazim/models.py` `SchoolAlias`; migration `0060_school_alias`.
+- [x] `matazim/school_match.py` `canonical(..., aliases)`, `alias_map`; `StudyClass.save` passes it.
+- [x] `matazim/migrations/0061_merge_shamir_ramla.py`: rename to "עתיד שמיר רמלה", move people of other שמיר rows, aliases, classes matched again.
+- [x] `matazim/api.py` `school-aliases`, program managers only.
+- [x] `templates/matazim/base.html` `#mzNavSnapshot`.
+- [x] Tests: `tests/test_spr_m_107.py`.

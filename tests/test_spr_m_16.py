@@ -63,10 +63,10 @@ def _institution():
     from matazim.models import Institution
 
     inst = Institution.objects.order_by("created_at").first()
-    return inst if inst is not None else Institution.objects.create(name="עתיד רמלה")
+    return inst if inst is not None else Institution.objects.create(name="עתיד נתניה")
 
 
-def make_leader(email="noa@example.com", name="נעה מורה", school="עתיד רמלה"):
+def make_leader(email="noa@example.com", name="נעה מורה", school="עתיד נתניה"):
     from matazim.models import Leader, StudyClass
 
     leader = Leader.objects.create(
@@ -294,12 +294,12 @@ def test_a_member_sees_who_their_leader_is(client, db):
     strange thing to build for minors.
     """
     make_track()
-    user, _ = make_member(leader=make_leader(name="נעה מורה", school="עתיד רמלה"))
+    user, _ = make_member(leader=make_leader(name="נעה מורה", school="עתיד נתניה"))
     client.force_login(user)
 
     html = client.get(reverse("matazim:my_path")).content.decode()
     assert "נעה מורה" in html
-    assert "עתיד רמלה" in html
+    assert "עתיד נתניה" in html
 
 
 def test_a_member_with_no_leader_is_given_the_way_forward(client, db):

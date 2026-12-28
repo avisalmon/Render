@@ -60,7 +60,7 @@ def world(db):
     leader_user = _user("lead100@example.com", "נעה")
     leader = Leader.objects.create(user=leader_user, institution=ours, approved_at=now)
     _finish(leader_user, scratch, tinkercad)  # an adult: never counted
-    ramla = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד רמלה")
+    ramla = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד נתניה")
     lod = StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד לוד")
 
     def child(email, name, room, *finished):
@@ -129,12 +129,12 @@ def test_the_schools_add_up(world):
     from matazim.snapshot import snapshot
 
     rows = {r["school"]: r for r in snapshot(world["pm"])["schools"]}
-    assert set(rows) == {"עתיד רמלה", "עתיד לוד"}
-    assert (rows["עתיד רמלה"]["total"], rows["עתיד רמלה"]["two"], rows["עתיד רמלה"]["one"],
-            rows["עתיד רמלה"]["not_yet"], rows["עתיד רמלה"]["done_pct"]) == (3, 0, 2, 1, 67)
+    assert set(rows) == {"עתיד נתניה", "עתיד לוד"}
+    assert (rows["עתיד נתניה"]["total"], rows["עתיד נתניה"]["two"], rows["עתיד נתניה"]["one"],
+            rows["עתיד נתניה"]["not_yet"], rows["עתיד נתניה"]["done_pct"]) == (3, 0, 2, 1, 67)
     assert (rows["עתיד לוד"]["total"], rows["עתיד לוד"]["one"], rows["עתיד לוד"]["done_pct"]) == (1, 1, 100)
     # Most students first.
-    assert snapshot(world["pm"])["schools"][0]["school"] == "עתיד רמלה"
+    assert snapshot(world["pm"])["schools"][0]["school"] == "עתיד נתניה"
 
 
 def test_root_counts_everybody_and_never_an_adult(world):
@@ -150,7 +150,7 @@ def test_the_page_shows_the_numbers_and_no_name(client, world):
     html = unescape(client.get(URL).content.decode())
     assert "תמונת מצב" in html
     assert "סיימו את 2 הדרכות הסקראץ'" in html and "סיימו הדרכת סקראץ' אחת" in html
-    assert "עתיד רמלה" in html and "עתיד לוד" in html
+    assert "עתיד נתניה" in html and "עתיד לוד" in html
     for name in ("דנה כהן", "יוסי לוי", "רוני מזרחי", "שירה פרץ", "פלוני אלמוני"):
         assert name not in html
     assert "רשת אחרת" not in html

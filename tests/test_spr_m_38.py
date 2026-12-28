@@ -58,7 +58,7 @@ def _leader(email, name, manager):
     )
 
 
-def _student(email, leader, name="יובל כהן", school="עתיד רמלה"):
+def _student(email, leader, name="יובל כהן", school="עתיד נתניה"):
     from matazim.models import MemberProfile, Student, StudyClass
 
     user = _user(email, name)
@@ -285,7 +285,7 @@ def test_the_public_page_never_names_a_child(client, db):
     html = _home(client)
 
     assert "משחק המבוך" in html
-    assert "עתיד רמלה" in html, "a school is allowed and is the point"
+    assert "עתיד נתניה" in html, "a school is allowed and is the point"
     assert "יובל כהן" not in html, "a child was named on the public page"
     assert "נעה מורה" not in html, "a leader was named on the public page"
     assert "kid@example.com" not in html
@@ -303,7 +303,7 @@ def test_a_second_school_is_not_named_at_all(client, db):
 
     naomi = _manager()
     noa = _leader("noa@example.com", "נעה", naomi)
-    student = _student("kid@example.com", noa, school="עתיד רמלה")
+    student = _student("kid@example.com", noa, school="עתיד נתניה")
     student.classes.add(
         StudyClass.objects.create(leader=noa, name="ט2", school_name="עתיד מודיעין")
     )
@@ -312,7 +312,7 @@ def test_a_second_school_is_not_named_at_all(client, db):
     html = _home(client)
 
     assert "משחק המבוך" in html
-    assert "עתיד רמלה" not in html
+    assert "עתיד נתניה" not in html
     assert "עתיד מודיעין" not in html
 
 
@@ -344,8 +344,8 @@ def test_the_figures_are_counted_from_real_rows(client, db):
 
     naomi = _manager()
     noa = _leader("noa@example.com", "נעה", naomi)
-    one = _student("kid1@example.com", noa, school="עתיד רמלה")
-    two = _student("kid2@example.com", noa, name="דנה לוי", school="עתיד רמלה")
+    one = _student("kid1@example.com", noa, school="עתיד נתניה")
+    two = _student("kid2@example.com", noa, name="דנה לוי", school="עתיד נתניה")
 
     TeachingSession.objects.create(
         student=one, title="לולאות", happened_on=timezone.localdate(),
@@ -465,7 +465,7 @@ def test_one_of_something_reads_as_one(db):
 
     naomi = _manager()
     noa = _leader("noa@example.com", "נעה", naomi)
-    _student("kid@example.com", noa, school="עתיד רמלה")
+    _student("kid@example.com", noa, school="עתיד נתניה")
 
     labels = {row["label"] for row in counters()}
 

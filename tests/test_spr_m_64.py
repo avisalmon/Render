@@ -36,7 +36,7 @@ def world(db):
     inst.managers.add(pm)
     leader = Leader.objects.create(user=_user("leader"), institution=inst,
                                    approved_at=timezone.now())
-    StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד רמלה")
+    StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד נתניה")
     return {"inst": inst, "pm": pm, "leader": leader}
 
 
@@ -166,7 +166,7 @@ def test_the_screen_groups_by_school_and_filters(client, world):
 
     client.force_login(world["pm"])
     html = client.get("/matazim/staff/entrance/").content.decode()
-    assert "עתיד רמלה" in html and "לא צוין בית ספר" in html
+    assert "עתיד נתניה" in html and "לא צוין בית ספר" in html
     assert html.count('class="mz-entrance-row"') == 2
 
     client.post(f"/matazim/staff/entrance/{attempt_b.pk}/decide/", {"action": "approve"})
