@@ -456,7 +456,9 @@ def _approve_step(request, person, undo):
         raise PermissionDenied
     key = (request.POST.get("step") or "").strip()
     per_course = cohort_progress([person], REQUIRED_COURSE_SLUGS).get(person.user_id, {})
-    keys = {s["key"] for s in track.path_steps(person.user, person, per_course, _peak_days(request.user))}
+    # A task (SPR-M.108) is approved on the hand-in, never here.
+    keys = {s["key"] for s in track.path_steps(person.user, person, per_course, _peak_days(request.user))
+            if not s.get("by_work")}
     if key not in keys:
         raise PermissionDenied
     if undo:

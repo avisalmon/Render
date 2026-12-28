@@ -5655,3 +5655,21 @@ Reading. SPR-M.106 joins names that share their words; "שמיר רמלה" and "
 - [x] `matazim/api.py` `school-aliases`, program managers only.
 - [x] `templates/matazim/base.html` `#mzNavSnapshot`.
 - [x] Tests: `tests/test_spr_m_107.py`.
+
+## SPR-M.108: a Tinkercad task on the path, Tinkercad in January, the grade 10 documents  `DONE 2026-12-28`
+
+Lital, 2026-12-28 10:21, 10:22 and 11:01 (C73, C74, C75): a task after the two Tinkercad הדרכות that the student hands in as a file and the leader approves; the Tinkercad הדרכות from January, not December; and the two documents she sent, for grade 10 (REQ-M.249, REQ-M.250).
+
+Reading. A task is a hand-in the path knows about, so it rides on `Submission` (the private file storage, the size cap, the leader's review with words) with one field, and the leader's approval of the work is the step's approval. She asked to consult Avi on which task: a proposed wording is in, one string in `matazim/tasks.py`, and the question went to Avi. "לכיתה י" is the graduates' space; the documents carry no personal data, so they are static files on its teaching shelf.
+
+- [x] `matazim/models.py` `Submission.task_key`; migration `0062_submission_task_key`.
+- [x] `matazim/tasks.py`: `TASKS`, `task_for`.
+- [x] `matazim/track.py`: `TINKERCAD_MONTHS`, `_add_task`, `_apply_approvals` leaves a task's approval to the work, a `fix` step can be current.
+- [x] `matazim/submission_views.py` `my_work` (`?task=`, a file required), `review` (the task shown); `templates/matazim/my_work.html` `#mzTaskBox`, `templates/matazim/review.html` `#mzReviewTask`.
+- [x] `templates/matazim/_year_path.html`: the task's link with its query; for the leader `#mzTaskReview-<key>` to the hand-in, never `אישור השלב`; `matazim/roster_views.py` `_approve_step` refuses a task key.
+- [x] `matazim/serializers.py` `SubmissionSerializer.task_key`, checked.
+- [x] `static/matazim/docs/`: the two PDFs; migration `0063_tinkercad_january_and_grade10_docs` (schedule row by its exact seed, two teaching shelf rows by title).
+- [x] `static/matazim/matazim.css`: `.mz-task-box`, `.mz-work-task`.
+- [x] Tests: `tests/test_spr_m_108.py`; older tests follow the new step and month (`56`, `69`, `83`, `84`, `97`).
+- Asked Avi: which task to give (the proposal: a useful object of their own, exported as STL).
+

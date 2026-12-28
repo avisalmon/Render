@@ -50,7 +50,7 @@ def test_the_steps_are_her_list_in_her_order(world):
 
     steps = path_steps(world["kid"], world["student"], {}, [], today=date(2026, 11, 20))
     assert [s["title"] for s in steps] == [
-        "2 הדרכות סקראץ'", "הגעה ליום שיא באינטל", "2 הדרכות טינקרקאד",
+        "2 הדרכות סקראץ'", "הגעה ליום שיא באינטל", "2 הדרכות טינקרקאד", "משימת טינקרקאד",
         "2 הדרכות לבחירה, מתוך ההדרכות שנשארו", "השתתפות ביום הדרכה טובה",
         "2 הדרכות לבחירה נוספות, לחודש מרץ", "2 פרקטיקומים", "הגעה ליום שיא מסכם"]
     assert not any("פייתון" in s["title"] for s in steps)
@@ -64,7 +64,7 @@ def test_the_leader_sees_the_whole_year_on_the_students_page(client, world):
     assert "המסלול השנתי" in panel
     positions = [panel.index(item) for item in ORDER]
     assert positions == sorted(positions)
-    assert panel.count('class="mz-path-node') == 8  # SPR-M.98: March electives
+    assert panel.count('class="mz-path-node') == 9  # SPR-M.98: March; SPR-M.108: the task
     assert "השלב הנוכחי" in panel and "המשימה הנוכחית" not in panel
     # the student's own learning links are not the leader's to follow
     assert "/matazim/learn/" not in panel

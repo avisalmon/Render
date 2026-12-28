@@ -158,13 +158,13 @@ def test_the_path_is_her_list_by_months_and_the_certificate_comes_after(client, 
              "הדרכה טובה", "2 פרקטיקומים", "הגעה ליום שיא מסכם", "ובסוף: תעודת מטצ"]
     positions = [panel.index(item) for item in order]
     assert positions == sorted(positions)
-    for month in ("נובמבר–דצמבר 2026", "17.12.2026", "דצמבר–פברואר", "פברואר 2027",
+    for month in ("נובמבר–דצמבר 2026", "17.12.2026", "ינואר–פברואר 2027", "פברואר 2027",
                   "לאורך השנה", "פברואר–מאי 2027", "24.05.2027"):
         assert month in panel
     # none of what she asked to take out
     for gone in ("הצטרפות למוביל", "סקראץ' 1", "סקראץ' 2", "סיום ההדרכה", "מטצ מוסמך"):
         assert gone not in panel
-    assert panel.count('class="mz-path-node') == 9  # SPR-M.89: מפגש 1 first; SPR-M.98: March
+    assert panel.count('class="mz-path-node') == 10  # SPR-M.89: מפגש 1; SPR-M.98: March; SPR-M.108: task
 
 
 def test_the_steps_know_how_far_the_member_is(db):

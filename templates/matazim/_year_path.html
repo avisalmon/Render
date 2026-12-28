@@ -13,7 +13,7 @@
       <span class="mz-path-dot" aria-hidden="true">{% if step.status == 'done' %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
       <span class="mz-path-body">
         {% if step.where and not for_leader %}
-          <a class="mz-path-title" href="{% if step.where_args %}{% url step.where step.where_args.0 %}{% else %}{% url step.where %}{% endif %}">{{ step.title }}</a>
+          <a class="mz-path-title" href="{% if step.where_args %}{% url step.where step.where_args.0 %}{% else %}{% url step.where %}{% endif %}{{ step.query|default:'' }}">{{ step.title }}</a>
         {% else %}
           <span class="mz-path-title">{{ step.title }}</span>
         {% endif %}
@@ -30,7 +30,12 @@
             {% endif %}
           </form>
         {% endif %}
-        {% if for_leader and approve_path %}
+        {% if for_leader and approve_path and step.by_work %}
+          {% comment %}SPR-M.108, REQ-M.249 - a task is approved on the hand-in itself.{% endcomment %}
+          {% if step.review_id %}
+            <a class="mz-linkbtn mz-path-approve" id="mzTaskReview-{{ step.key }}" href="{% url 'matazim:review' step.review_id %}">{% if step.status == 'doing' %}לבדיקת ההגשה ואישור{% else %}להגשה{% endif %}</a>
+          {% endif %}
+        {% elif for_leader and approve_path %}
           {% comment %}SPR-M.97, REQ-M.237 - Lital, 16.12: the leader approves each step of the path.{% endcomment %}
           <form method="post" action="{% url 'matazim:student' approve_path %}" class="mz-inline-form mz-path-approve" id="mzApprove-{{ step.key }}">
             {% csrf_token %}

@@ -25,6 +25,7 @@ place that says whether somebody is ready, and this reads its answer.
 from django.utils import timezone
 
 from .content import REQUIRED_COURSE_SLUGS
+from .tasks import TASKS, TINKERCAD_TASK
 
 DONE, DOING, FIX, TODO = "done", "doing", "fix", "todo"
 
@@ -323,6 +324,41 @@ def recent_work(student, limit=3):
 
 PATH_COURSE_SCRATCH = REQUIRED_COURSE_SLUGS
 PATH_COURSE_TINKERCAD = ("tinkercad", "arduino-tinkercad")
+TINKERCAD_MONTHS = "ינואר–פברואר 2027"
+
+
+def _add_task(steps, student, task):
+    """A task step (SPR-M.108): where the student's hand-in for it stands.
+
+    The newest hand-in for the task decides, except that an approved one always
+    counts: approved is done (the leader's approval is the step's, `by_work`),
+    waiting is with the leader, returned needs fixing, none is not handed in.
+    """
+    from .models import Submission
+
+    status, word, approved_at, review = TODO, "טרם הוגש", None, None
+    if student is not None:
+        rows = list(Submission.objects.filter(student=student, task_key=task["key"])
+                    .order_by("-created_at", "-pk"))
+        approved = next((r for r in rows if r.status == Submission.APPROVED), None)
+        latest = rows[0] if rows else None
+        if approved is not None:
+            status, word = DONE, APPROVED_WORD
+            approved_at, review = approved.decided_at or approved.created_at, approved.pk
+        elif latest is not None and latest.status == Submission.WAITING:
+            status, word, review = DOING, f"הוגש, {WAITING_WORD}", latest.pk
+        elif latest is not None:
+            status, word, review = FIX, "הוחזר לתיקון", latest.pk
+    # Only somebody with a leader has anybody to hand it to (SPR-M.37: no door
+    # to a stage that has not opened).
+    door = student is not None and bool(student.leader_id)
+    steps.append({
+        "key": task["key"], "month": task["month"], "title": task["title"],
+        "status": status, "word": word, "where": "matazim:my_work" if door else None,
+        "where_args": [], "query": f"?task={task['key']}" if door else "",
+        "pct": None, "by_work": True,
+        "approved_at": approved_at, "review_id": review,
+    })
 
 
 def _date_status(start, end, today):
@@ -438,8 +474,13 @@ def path_steps(user, student, per_course, peaks, today=None):
     status, word = _date_status(*peak(0), today)
     add("peak1", "17.12.2026", "הגעה ליום שיא באינטל", status, word)
 
-    add("tinkercad", "דצמבר–פברואר", "2 הדרכות טינקרקאד", tinker_status,
+    # SPR-M.108, REQ-M.249 - Lital, 28.12: the Tinkercad הדרכות are January to
+    # February, not December to February.
+    add("tinkercad", TINKERCAD_MONTHS, "2 הדרכות טינקרקאד", tinker_status,
         f"{tinker_held} מתוך 2", "matazim:learn_course", [PATH_COURSE_TINKERCAD[0]])
+
+    # SPR-M.108, REQ-M.249 - and right after them, a task: a file the leader approves.
+    _add_task(steps, student, TASKS[TINKERCAD_TASK])
 
     add("electives", "לאורך השנה", "2 הדרכות לבחירה, מתוך ההדרכות שנשארו", elective_status,
         elective_word, "matazim:courses")
@@ -461,7 +502,7 @@ def path_steps(user, student, per_course, peaks, today=None):
     for step in steps:
         step["is_current"] = False
     for step in steps:
-        if step["status"] in (DOING, TODO):
+        if step["status"] in (DOING, TODO, FIX):
             step["is_current"] = True
             break
     out = PathSteps(steps)
@@ -491,6 +532,11 @@ def _apply_approvals(steps, student):
     leader has nobody to approve, so their path reads as it always did.
     """
     for step in steps:
+        if step.get("by_work"):
+            # A task (SPR-M.108): the leader approved the work itself, so the
+            # approval is already in its status and never needs a second one.
+            step.update(approved=step["status"] == DONE, ready=step["status"] == DONE)
+            continue
         step.update(approved=False, ready=step["status"] == DONE, approved_at=None)
     if student is None or not student.leader_id:
         return
@@ -500,6 +546,8 @@ def _apply_approvals(steps, student):
     ):
         approved.setdefault(f"meeting{row.meeting_id}", row.confirmed_at)
     for step in steps:
+        if step.get("by_work"):
+            continue
         if step["key"] in approved:
             step.update(status=DONE, word=APPROVED_WORD, approved=True,
                         approved_at=approved[step["key"]])

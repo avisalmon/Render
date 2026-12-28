@@ -65,6 +65,7 @@
         {% endif %}
         <span class="mz-muted">{{ submission.created_at|date:"j.n.y" }}</span>
       </header>
+      {% if submission.task_key %}<p class="mz-muted mz-work-task">משימה במסלול</p>{% endif %}
 
       {% if submission.about %}<p class="mz-work-about">{{ submission.about|linebreaksbr }}</p>{% endif %}
 
@@ -166,6 +167,16 @@
       <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
 
+        {% if for_task %}
+          {% comment %}SPR-M.108, REQ-M.249 - a task of the year path: a file the leader approves.{% endcomment %}
+          <input type="hidden" name="task" value="{{ for_task.key }}">
+          <div class="mz-alert mz-alert-ok mz-task-box" role="status" id="mzTaskBox">
+            <strong>{{ for_task.title }}</strong>
+            <p>{{ for_task.text }}</p>
+            <p>אחרי שהמוביל/ה מאשר/ת את ההגשה, השלב מסומן כהושלם במסלול שלכם.</p>
+          </div>
+        {% endif %}
+
         {% if for_course %}
           <input type="hidden" name="course" value="{{ for_course.slug }}">
           <p class="mz-alert mz-alert-ok" role="status">
@@ -189,7 +200,7 @@
         <label class="mz-field">
           <span>מה זה</span>
           <input type="text" name="title" maxlength="160" required
-                 value="{{ posted.title|default:'' }}"
+                 value="{% if posted %}{{ posted.title|default:'' }}{% elif for_task %}{{ for_task.title }}{% endif %}"
                  placeholder="למשל: משחק המבוך שבניתי בסקראץ׳">
         </label>
 
@@ -212,7 +223,7 @@
             <span class="mz-file-name" data-empty="לא נבחר קובץ">לא נבחר קובץ</span>
             <input type="file" name="work_file">
           </span>
-          <small>צריך קישור או קובץ. אפשר גם וגם.</small>
+          <small>{% if for_task %}במשימה הזו צריך קובץ.{% else %}צריך קישור או קובץ. אפשר גם וגם.{% endif %}</small>
         </label>
 
         <button type="submit" class="mz-btn mz-btn-primary">הגשה</button>

@@ -383,6 +383,8 @@ def test_the_team_edits_the_dates_and_the_content_and_the_graduate_sees_them(cli
 
     _graduate(world)
     GraduateDate.objects.all().delete()
+    # SPR-M.108 seeds two documents on the teaching shelf; this test counts its own.
+    GraduateResource.objects.all().delete()
     client.force_login(world["pm"])
     client.post("/matazim/staff/graduates/", {"do": "add_date", "title": "יום שיא", "on": "2026-12-17"})
     d = GraduateDate.objects.get()

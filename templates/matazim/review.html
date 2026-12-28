@@ -30,6 +30,15 @@
 
   {% if error %}<div class="mz-alert" role="alert">{{ error }}</div>{% endif %}
 
+  {% if task %}
+    {% comment %}SPR-M.108, REQ-M.249 - approving this hand-in approves the step on the path.{% endcomment %}
+    <div class="mz-alert mz-alert-ok mz-task-box" role="status" id="mzReviewTask">
+      <strong>{{ task.title }}, משימה במסלול השנתי</strong>
+      <p>{{ task.text }}</p>
+      <p>אישור ההגשה מסמן את השלב כהושלם במסלול של התלמיד/ה.</p>
+    </div>
+  {% endif %}
+
   <section class="mz-panel">
     <h2>העבודה</h2>
     {% if submission.about %}
