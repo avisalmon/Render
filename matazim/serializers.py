@@ -34,6 +34,7 @@ from .models import (
     PathStepApproval,
     ProgramMilestone,
     School,
+    SchoolAlias,
     SiteUpdate,
     StudentAttendance,
     StudentMeeting,
@@ -347,6 +348,15 @@ class SchoolSerializer(serializers.ModelSerializer):
         model = School
         fields = ["id", "name", "is_active"]
         read_only_fields = ["id"]
+
+
+class SchoolAliasSerializer(serializers.ModelSerializer):
+    """SPR-M.107, REQ-M.248: another name of one school on the list."""
+
+    class Meta:
+        model = SchoolAlias
+        fields = ["id", "school", "name", "created_at"]
+        read_only_fields = ["id", "created_at"]
 
 
 class PostAuthorSerializer(PersonSerializer):

@@ -42,6 +42,7 @@ from .models import (
     PathStepApproval,
     ProgramMilestone,
     School,
+    SchoolAlias,
     SiteUpdate,
     StudentAttendance,
     StudentMeeting,
@@ -84,6 +85,7 @@ from .serializers import (
     EventSerializer,
     PathStepApprovalSerializer,
     ProgramMilestoneSerializer,
+    SchoolAliasSerializer,
     SchoolSerializer,
     SiteUpdateSerializer,
     StudentAttendanceSerializer,
@@ -738,6 +740,15 @@ class SchoolViewSet(viewsets.ModelViewSet):
         if self.action in ("list", "retrieve"):
             return [IsSignedIn()]
         return [IsProgramManager()]
+
+
+class SchoolAliasViewSet(viewsets.ModelViewSet):
+    """SPR-M.107, REQ-M.248: other names of a school on the list. Only the
+    program managers who keep the list read or change them."""
+
+    serializer_class = SchoolAliasSerializer
+    queryset = SchoolAlias.objects.select_related("school")
+    permission_classes = [IsProgramManager]
 
 
 class PostViewSet(Scoped):
@@ -1523,6 +1534,7 @@ ROUTES = [
     ("events", EventViewSet, Event),
     ("milestones", ProgramMilestoneViewSet, ProgramMilestone),
     ("schools", SchoolViewSet, School),
+    ("school-aliases", SchoolAliasViewSet, SchoolAlias),
     ("site-updates", SiteUpdateViewSet, SiteUpdate),
     ("posts", PostViewSet, Post),
     ("teaching", TeachingSessionViewSet, TeachingSession),

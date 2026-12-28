@@ -65,7 +65,7 @@ def world(db):
     ours = Institution.objects.create(name="רשת עתיד")
     ours.managers.add(pm)
     leader = Leader.objects.create(user=_user("lead96@example.com", "נעה"), institution=ours, approved_at=now)
-    room = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד רמלה")
+    room = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד נתניה")
 
     kids = []
     for i, email in enumerate(("a96@example.com", "b96@example.com", "c96@example.com")):
@@ -258,11 +258,11 @@ def test_the_schools_table_follows_the_class(world):
     from matazim import analytics
 
     rows = analytics.report(world["pm"], days=30)["schools"]
-    assert rows[0]["school"] == "עתיד רמלה"
+    assert rows[0]["school"] == "עתיד נתניה"
     assert rows[0]["learners"] == 3
     assert rows[0]["active"] == 2
     assert rows[0]["completed"] == 3
-    filtered = analytics.report(world["pm"], days=30, school="עתיד רמלה")
+    filtered = analytics.report(world["pm"], days=30, school="עתיד נתניה")
     assert filtered["people"] == 3
     assert analytics.report(world["pm"], days=30, school="אין כזה")["people"] == 0
 

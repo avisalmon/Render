@@ -90,6 +90,29 @@ class School(models.Model):
         return self.name
 
 
+class SchoolAlias(models.Model):
+    """Another name one school on the list goes by (SPR-M.107, REQ-M.248).
+
+    Lital, 2026-12-28: "שמיר רמלה ויצחק שמיר זה אותו בית ספר". Two names that
+    share too few words for `school_match.canonical` to join them on its own
+    are joined here: a class typed with this name is written with the school's.
+    """
+
+    school = models.ForeignKey(
+        "School", on_delete=models.CASCADE, related_name="aliases", verbose_name="בית ספר",
+    )
+    name = models.CharField(max_length=150, unique=True, verbose_name="שם נוסף")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "שם נוסף לבית ספר"
+        verbose_name_plural = "שמות נוספים לבתי ספר"
+
+    def __str__(self):
+        return f"{self.name} → {self.school.name}"
+
+
 class MemberProfile(models.Model):
     """מטצים's companion to babook's UserProfile. One row per person we meet."""
 
@@ -465,11 +488,13 @@ class StudyClass(models.Model):
         # SPR-M.106, REQ-M.247: and a school on Lital's list is written with the
         # list's name, so "סאג'ור" here and "עתיד סאג'ור" at sign-up are one
         # school on every report, not two.
-        from .school_match import canonical, school_list, tidy
+        from .school_match import alias_map, canonical, school_list, tidy
 
         self.school_name = tidy(self.school_name)
         if self.school_name:
-            self.school_name = canonical(self.school_name, school_list())
+            # SPR-M.107, REQ-M.248: and a name the list knows as another name
+            # of one school (`SchoolAlias`) is written with that school's.
+            self.school_name = canonical(self.school_name, school_list(), alias_map())
         self.name = " ".join((self.name or "").split())
         super().save(*args, **kwargs)
 

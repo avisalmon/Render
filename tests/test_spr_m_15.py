@@ -45,7 +45,7 @@ def _world():
     # unapproved leader is invisible to a program manager, which is correct and
     # would make every assertion below fail for the wrong reason.
     leader = Leader.objects.create(user=teacher, institution=_inst(boss), approved_at=timezone.now())
-    klass = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד רמלה")
+    klass = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד נתניה")
 
     for email, name, status in (
         ("a@example.com", "יובל כהן", Student.CERTIFIED),
@@ -118,7 +118,7 @@ def test_the_list_shows_the_counts_that_answer_who_needs_me(client, db):
 
     html = client.get(reverse("matazim:pm_leaders")).content.decode()
     assert "נעה מורה" in html
-    assert "עתיד רמלה" in html, "the school is how she recognises a leader"
+    assert "עתיד נתניה" in html, "the school is how she recognises a leader"
     assert "2 מטצים" in html, "the student count belongs on the line"
 
 
@@ -162,25 +162,25 @@ def test_a_school_is_named_once_however_many_classes(client, db):
     """T-F-M.15.1-3: REQ-M.94, found by looking at the demo.
 
     A leader with two classes in the same school rendered
-    "עתיד רמלה · עתיד רמלה", because the line was built by looping classes
+    "עתיד נתניה · עתיד נתניה", because the line was built by looping classes
     rather than schools. On a list meant to be scanned, a repeated word is read
     as two different things.
     """
     from matazim.models import StudyClass
 
     boss, leader = _world()
-    StudyClass.objects.create(leader=leader, name="ט3", school_name="עתיד רמלה")
+    StudyClass.objects.create(leader=leader, name="ט3", school_name="עתיד נתניה")
     client.force_login(boss)
 
     html = client.get(reverse("matazim:pm_leaders")).content.decode()
 
     # Scoped to the leader's own row. A page-wide count catches the placeholder
-    # text in the invite form ("למשל: רונית מעתיד רמלה"), which is a test
+    # text in the invite form ("למשל: רונית מעתיד נתניה"), which is a test
     # agreeing with itself rather than reading the line a person would read.
     import re
 
     row = re.search(r'class="mz-roster-row".*?</li>', html, re.S).group(0)
-    assert row.count("עתיד רמלה") == 1, "the school is named more than once on the line"
+    assert row.count("עתיד נתניה") == 1, "the school is named more than once on the line"
 
 
 def test_the_demo_world_does_not_appear_unless_somebody_asks(db, monkeypatch):

@@ -202,7 +202,7 @@ def test_the_api_is_for_signed_in_people_to_read_and_the_managers_to_write(clien
 # --------------------------------------------------------------- the patrol
 
 
-def _students(world, count, school="עתיד רמלה", status="in_training"):
+def _students(world, count, school="עתיד נתניה", status="in_training"):
     from matazim.models import Student, StudyClass
 
     klass = StudyClass.objects.create(leader=world["leader"], name="ט1", school_name=school)
@@ -221,19 +221,19 @@ def test_the_patrol_counts_against_ten_and_never_refuses_an_eleventh(world):
 
     _students(world, 11)
     rows = patrol_by_school(Student.objects.all())
-    assert rows == [{"school": "עתיד רמלה", "count": 11, "target": 10, "missing": 0}]
+    assert rows == [{"school": "עתיד נתניה", "count": 11, "target": 10, "missing": 0}]
 
 
 def test_the_patrol_leaves_out_rejected_and_revoked_and_counts_each_school(world):
     from matazim.models import Student
     from matazim.year import patrol_by_school
 
-    _students(world, 6, "עתיד רמלה")
+    _students(world, 6, "עתיד נתניה")
     _students(world, 3, "עתיד חיפה")
-    _students(world, 4, "עתיד רמלה", status="rejected")
-    _students(world, 2, "עתיד רמלה", status="revoked")
+    _students(world, 4, "עתיד נתניה", status="rejected")
+    _students(world, 2, "עתיד נתניה", status="revoked")
     rows = {r["school"]: r for r in patrol_by_school(Student.objects.all())}
-    assert rows["עתיד רמלה"]["count"] == 6 and rows["עתיד רמלה"]["missing"] == 4
+    assert rows["עתיד נתניה"]["count"] == 6 and rows["עתיד נתניה"]["missing"] == 4
     assert rows["עתיד חיפה"]["count"] == 3
     # Most-short first, so the school that needs somebody leads.
     assert [r["school"] for r in patrol_by_school(Student.objects.all())][0] == "עתיד חיפה"
@@ -252,11 +252,11 @@ def test_the_leader_sees_their_count_and_the_deadline_beside_it(client, world):
 
 def test_the_program_manager_sees_every_school(client, world):
     _seed()
-    _students(world, 4, "עתיד רמלה")
+    _students(world, 4, "עתיד נתניה")
     _students(world, 10, "עתיד חיפה")
     client.force_login(world["pm"])
     html = client.get("/matazim/staff/").content.decode()
     start = html.index('class="mz-panel mz-patrol"')
     block = html[start:html.index("</section>", start)]
-    assert "עתיד רמלה" in block and "4 מתוך כ-10" in block
+    assert "עתיד נתניה" in block and "4 מתוך כ-10" in block
     assert "עתיד חיפה" in block and "הסיירת מלאה" in block

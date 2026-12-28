@@ -2383,3 +2383,14 @@ does (`ניקוי הסינון`), never the name of another page. When reading t
 screenshots (rule 74), list every button and link text and check each has one
 destination; the screen's test asserts the reset's words.
 
+
+### 140. A migration that renames list rows renames the test world too
+
+A one-time migration renamed a school on the seeded list; the sprint's own
+tests passed, and the full app run then failed 19 older tests, because the
+test database is built by the migrations and the new name now absorbed the
+invented school most tests shared (PM-164). *Rule:* before running a
+migration that renames, merges or seeds rows that other code matches by name,
+search the tests for the old name and for every name the new one would now
+match, and run the whole app's tests before calling it done. Test worlds use
+invented names that sit near no real list entry.

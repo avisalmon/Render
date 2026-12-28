@@ -63,7 +63,7 @@ def _watch(user, videos, at):
 
 @pytest.fixture
 def world(db):
-    """עתיד רמלה: a did Scratch 1 last month and Scratch 2 this month; b did
+    """עתיד נתניה: a did Scratch 1 last month and Scratch 2 this month; b did
     Scratch 1 this month but its certificate is dated last month; c has one old
     row with no date (so this month). עתיד לוד: d has done nothing."""
     from app.models import CourseCertificate, UserVideoProgress
@@ -78,7 +78,7 @@ def world(db):
     ours = Institution.objects.create(name="רשת עתיד")
     ours.managers.add(pm)
     leader = Leader.objects.create(user=_user("lead104@example.com", "נעה"), institution=ours, approved_at=now)
-    ramla = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד רמלה")
+    ramla = StudyClass.objects.create(leader=leader, name="ט1", school_name="עתיד נתניה")
     lod = StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד לוד")
 
     def child(email, name, room):
@@ -126,11 +126,11 @@ def test_each_school_has_its_months(world):
 
     months = snapshot(world["pm"])["months"]
     schools = {b["school"]: b for b in months["schools"]}
-    assert list(schools) == ["עתיד רמלה", "עתיד לוד"]  # the order of the schools table
+    assert list(schools) == ["עתיד נתניה", "עתיד לוד"]  # the order of the schools table
     prev, this = _key(world["prev"]), _key(world["this"])
-    assert _rows(schools["עתיד רמלה"]) == {prev: (1, 3, 2, 0), this: (3, 6, 2, 1)}
+    assert _rows(schools["עתיד נתניה"]) == {prev: (1, 3, 2, 0), this: (3, 6, 2, 1)}
     assert _rows(schools["עתיד לוד"]) == {prev: (0, 0, 0, 0), this: (0, 0, 0, 0)}
-    assert (schools["עתיד רמלה"]["students"], schools["עתיד לוד"]["students"]) == (3, 1)
+    assert (schools["עתיד נתניה"]["students"], schools["עתיד לוד"]["students"]) == (3, 1)
 
 
 def test_the_last_month_is_the_snapshot(world):
@@ -172,7 +172,7 @@ def test_the_page_shows_the_months_and_no_name(client, world):
     client.force_login(world["pm"])
     html = unescape(client.get(URL).content.decode())
     assert 'id="mzSnapMonths"' in html and "ההתקדמות לפי חודשים" in html
-    assert 'data-school="עתיד רמלה"' in html and 'data-school="עתיד לוד"' in html
+    assert 'data-school="עתיד נתניה"' in html and 'data-school="עתיד לוד"' in html
     assert f'data-month="{_key(world["this"])}"' in html
     for name in ("דנה כהן", "יוסי לוי", "רוני מזרחי", "שירה פרץ"):
         assert name not in html

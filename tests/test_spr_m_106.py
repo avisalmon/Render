@@ -43,7 +43,7 @@ LIST = ["עתיד חנה סנש", "עתיד סאג'ור", "עתיד יוצר צ�
     ("עתיד - יצחק שמיר", "עתיד יצחק שמיר"),
     ("\u200fעתיד יגאל אלון\u200f", "עתיד יגאל אלון"),  # bidi marks
     ("צור ים", "עתיד יוצר צור ים"),
-    ("עתיד רמלה", "עתיד רמלה"),             # not on the list: as typed
+    ("עתיד נתניה", "עתיד נתניה"),             # not on the list: as typed
     ("עתיד", "עתיד"),                       # says nothing: as typed
 ])
 def test_a_typed_name_takes_the_lists_name(typed, want):
@@ -66,8 +66,8 @@ def test_a_class_is_saved_with_the_lists_name(db):
     leader = _leader("lead106@example.com")
     room = StudyClass.objects.create(leader=leader, name="ט1", school_name="סאג׳ור")
     assert room.school_name == "עתיד סאג'ור"
-    other = StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד רמלה")
-    assert other.school_name == "עתיד רמלה"
+    other = StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד באר שבע")
+    assert other.school_name == "עתיד באר שבע"  # not on the list (SPR-M.107 put רמלה on it)
 
 
 def test_the_migration_fixes_the_classes_already_there(db):
@@ -80,13 +80,13 @@ def test_the_migration_fixes_the_classes_already_there(db):
     leader = _leader("lead106m@example.com")
     old = StudyClass.objects.create(leader=leader, name="ט1", school_name="x")
     StudyClass.objects.filter(pk=old.pk).update(school_name="חנה סנש")  # written before the rule
-    other = StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד רמלה")
+    other = StudyClass.objects.create(leader=leader, name="ט2", school_name="עתיד באר שבע")
     migration = import_module("matazim.migrations.0059_classes_use_school_list_names")
     migration.forwards(apps, None)
     old.refresh_from_db()
     other.refresh_from_db()
     assert old.school_name == "עתיד חנה סנש"
-    assert other.school_name == "עתיד רמלה"
+    assert other.school_name == "עתיד באר שבע"
     migration.forwards(apps, None)  # twice changes nothing more
     old.refresh_from_db()
     assert old.school_name == "עתיד חנה סנש"
@@ -96,20 +96,20 @@ def test_the_snapshot_lists_the_school_once(world):
     from matazim.models import MemberProfile, School, Student
     from matazim.snapshot import snapshot
 
-    School.objects.create(name="עתיד רמלה")
+    School.objects.get_or_create(name="עתיד נתניה")
     # A student with no class, who chose the school at sign-up, and a class
     # whose leader typed the short name.
     room = world["ramla"]
-    room.school_name = "רמלה"
+    room.school_name = "נתניה"
     room.save()
-    assert room.school_name == "עתיד רמלה"
+    assert room.school_name == "עתיד נתניה"
     lone = _user("lone106@example.com", "בודד")
-    MemberProfile.objects.update_or_create(user=lone, defaults={"school": School.objects.get(name="עתיד רמלה")})
+    MemberProfile.objects.update_or_create(user=lone, defaults={"school": School.objects.get(name="עתיד נתניה")})
     Student.objects.create(user=lone, leader=world["leader"], status="in_training")
     data = snapshot(world["pm"])
-    assert data["school_choices"].count("עתיד רמלה") == 1
-    assert [r["school"] for r in data["schools"]].count("עתיד רמלה") == 1
-    assert data["school_choices"] == ["עתיד רמלה", "עתיד לוד"]
+    assert data["school_choices"].count("עתיד נתניה") == 1
+    assert [r["school"] for r in data["schools"]].count("עתיד נתניה") == 1
+    assert data["school_choices"] == ["עתיד נתניה", "עתיד לוד"]
 
 
 def test_the_class_form_offers_the_list(client, db):
