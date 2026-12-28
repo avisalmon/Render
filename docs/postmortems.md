@@ -17,6 +17,33 @@ Newest first.
 
 ---
 
+## PM-165 · 2026-12-28 · matazim: a new step on the path opened a door for somebody who cannot go through it
+
+**What happened.** SPR-M.108 (Lital: a Tinkercad task on the personal path,
+handed in as a file and approved by the leader) added a tenth step that links
+to the hand-in page. The sprint's tests passed. The full app run then failed 9
+older tests: six counted the path's steps or named its months, two found
+missing screen-contract classes, and one was a real bug: a member with no
+leader yet got a link to a hand-in page that has nobody to send the work to.
+The screenshots then showed the leader's student page sliding sideways at 320
+because a long unbroken name in the heading did not wrap (older, fixed too).
+
+**Why the process let it.** The author checked the new step for the student
+with a leader and for the leader, not for each kind of person who sees the
+path. Nothing said to search the tests for counts of a list before adding to
+it.
+
+**Rule.** Before adding an item to a list many screens show, search the tests
+for counts and lists of it, and check every link or button on the new item
+for each kind of person who sees it, including the one who cannot use it yet
+(no leader, not approved, signed out). A heading that shows a name someone
+typed wraps anywhere (mistake 141).
+
+- Here: `docs/building_an_app.md` mistake 141.
+- BKM: landed, FullStackBKM 7dce9d8 (mistake 164)
+
+---
+
 ## PM-164 · 2026-12-28 · matazim: a renamed list row renamed the test world
 
 **What happened.** SPR-M.107 (Lital: join "שמיר רמלה" and "יצחק שמיר" as

@@ -269,8 +269,9 @@ class SubmissionSerializer(serializers.ModelSerializer):
         model = Submission
         fields = [
             "id", "student", "leader", "title", "about", "link", "status",
-            "answers", "decided_by", "decided_at", "created_at",
+            "answers", "decided_by", "decided_at", "created_at", "task_key",
         ]
+        # `task_key` (SPR-M.108): blank or a key of `tasks.TASKS`, checked below.
         # `work_file` absent for the same reason as `model_file` (REQ-M.122).
         # `status` read-only: it changes through the leader deciding, which is
         # the `approve` and `send_back` actions, because REQ-M.124 says sending
@@ -279,6 +280,14 @@ class SubmissionSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id", "student", "status", "decided_by", "decided_at", "created_at",
         ]
+
+    def validate_task_key(self, value):
+        from .tasks import TASKS
+
+        value = (value or "").strip()
+        if value and value not in TASKS:
+            raise serializers.ValidationError("אין משימה כזו במסלול.")
+        return value
 
 
 class FeedbackSerializer(serializers.ModelSerializer):

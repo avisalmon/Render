@@ -946,6 +946,13 @@ class Submission(models.Model):
         max_length=80, blank=True, default="", db_index=True,
         verbose_name="ההדרכה שזה התוצר שלה",
     )
+    # SPR-M.108, REQ-M.249 - the task of the year path this hand-in answers
+    # (`tasks.TASKS`, e.g. `tinkercad_task`), blank for any other hand-in. The
+    # leader approving it is the step's approval.
+    task_key = models.CharField(
+        max_length=40, blank=True, default="", db_index=True,
+        verbose_name="משימה במסלול",
+    )
     title = models.CharField(max_length=160, verbose_name="מה זה")
     about = models.TextField(blank=True, default="", verbose_name="כמה מילים על זה")
     # A file, a link, or both. A Scratch project is a link and an STL is a file,

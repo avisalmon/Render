@@ -28,6 +28,7 @@ from .gate import entrance_gated
 from .models import Feedback, Notification, Student, Submission
 from .notify import notify
 from .storage import file_response, is_picture
+from .tasks import TASKS, task_for
 from .views import shell
 
 LOGIN_URL = "/matazim/login/"
@@ -126,6 +127,8 @@ def my_work(request, submission_id=None):
         )
 
     error = ""
+    # SPR-M.108, REQ-M.249 - arriving from a task on the path: the hand-in is for it.
+    task = task_for(request.POST.get("task") or request.GET.get("task"))
     if request.method == "POST":
         title = (request.POST.get("title") or "").strip()
         about = (request.POST.get("about") or "").strip()
@@ -135,6 +138,9 @@ def my_work(request, submission_id=None):
 
         if not title:
             error = "צריך שם קצר לעבודה, כדי שהמוביל/ה ידע/תדע מה זה."
+        elif task and not upload:
+            # Lital: "התלמידים יצטרכו לעלות קובץ".
+            error = "במשימה הזו צריך להעלות קובץ (למשל קובץ STL מטינקרקאד)."
         elif not upload and not link:
             error = "צריך קובץ או קישור. אפשר גם וגם."
         elif upload and upload.size > MAX_UPLOAD_BYTES:
@@ -153,6 +159,7 @@ def my_work(request, submission_id=None):
                 student=student,
                 leader=student.leader,
                 course_slug=_course_slug_for(request.POST.get("course")),
+                task_key=task["key"] if task else "",
                 title=title,
                 about=about,
                 link=link,
@@ -199,6 +206,7 @@ def my_work(request, submission_id=None):
             posted=request.POST if request.method == "POST" else None,
             # REQ-M.179 - arriving from a course page: the hand-in is for it.
             for_course=_for_course(request),
+            for_task=task,
             # REQ-M.125 — what a new version would be answering, if anything.
             returned=[row for row in rows if row.status == Submission.RETURNED],
         ),
@@ -274,6 +282,7 @@ def review(request, submission_id):
             submission=submission,
             feedback=list(submission.feedback.select_related("author")),
             may_decide=may_decide,
+            task=TASKS.get(submission.task_key),
             # REQ-M.206 - a picture is shown on the page, not only downloaded.
             picture=bool(submission.work_file) and is_picture(submission.work_file.name),
             # REQ-M.5e — the programme's yes belongs to the program manager,

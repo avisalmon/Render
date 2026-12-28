@@ -80,6 +80,12 @@ def test_all_steps_approved_tells_the_student_they_finished(client, world):
     assert "סיימת את המסלול השנתי" not in client.get("/matazim/my-path/").content.decode()
     for key in KEYS + (f"meeting{world['meeting'].pk}",):
         _approve(client, world, key)
+    # SPR-M.108: the Tinkercad task is approved on the hand-in itself.
+    from matazim.models import Submission
+
+    Submission.objects.create(student=world["student"], leader=world["leader"], title="משימה",
+                              task_key="tinkercad_task", status=Submission.APPROVED,
+                              decided_at=timezone.now())
     client.force_login(world["kid"])
     html = client.get("/matazim/my-path/").content.decode()
     assert 'id="mzPathComplete"' in html and "סיימת את המסלול השנתי" in html

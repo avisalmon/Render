@@ -2394,3 +2394,14 @@ migration that renames, merges or seeds rows that other code matches by name,
 search the tests for the old name and for every name the new one would now
 match, and run the whole app's tests before calling it done. Test worlds use
 invented names that sit near no real list entry.
+### 141. A new item on a shared list is checked for every kind of person who sees it
+
+A tenth step on the year path linked to the hand-in page; the sprint's tests
+passed, and the full run then failed older tests that counted the steps, and
+caught a member with no leader being sent to a hand-in with nobody to read it
+(PM-165). *Rule:* before adding an item to a list many screens show, search
+the tests for counts and lists of it, and check every link or button on the
+new item for each kind of person who sees it, including the one who cannot
+use it yet (no leader, not approved, signed out). A heading that shows a name
+someone typed wraps anywhere, so a long name cannot push a phone screen
+sideways.
