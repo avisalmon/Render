@@ -287,6 +287,11 @@ class SubmissionSerializer(serializers.ModelSerializer):
         value = (value or "").strip()
         if value and value not in TASKS:
             raise serializers.ValidationError("אין משימה כזו במסלול.")
+        # Security sweep 2026-12-29: the task is said once, when it is handed in.
+        # Written later it would turn work the leader approved for something else
+        # into the task, and the step would be done without the leader seeing it.
+        if self.instance is not None and value != self.instance.task_key:
+            raise serializers.ValidationError("המשימה של הגשה לא משתנה אחרי ההגשה.")
         return value
 
 
