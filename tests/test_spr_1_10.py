@@ -95,10 +95,12 @@ class TestBackupDbCommand:
         with pytest.raises(CommandError, match="not found"):
             call_command("backup_db", "--dry-run")
 
+    @patch("app.management.commands.backup_db._list_objects",
+           return_value=[{"name": "monthly/db_this_month.sqlite3"}])  # monthly already kept
     @patch("app.management.commands.backup_db._upload_file")
     @patch("app.management.commands.backup_db._delete_old_objects")
     @patch("app.management.commands.backup_db._get_gcs_session")
-    def test_upload_calls_drive_api(self, mock_session, mock_delete, mock_upload, real_db):
+    def test_upload_calls_drive_api(self, mock_session, mock_delete, mock_upload, _list, real_db):
         """With credentials set, should call GCS API."""
         import base64
 

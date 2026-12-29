@@ -4,6 +4,8 @@ Django management command: backup_db
 Full disaster-recovery backup to Google Cloud Storage:
 - SQLite database (WAL checkpoint + .backup API)
 - Media files (incremental sync)
+- The apps' private folders on the disk (incremental sync, under private/;
+  the home security snapshots are never copied)
 - Bunny Stream video catalog (metadata export for re-download)
 - Retention: deletes DB backups older than 30 days
 - Requires GCS_SERVICE_ACCOUNT env var (base64-encoded service account JSON)
@@ -50,13 +52,34 @@ def _upload_file(session, bucket, filepath, object_name):
 
 
 def _list_objects(session, bucket, prefix):
-    """List objects in bucket with given prefix."""
-    resp = session.get(
-        f"{GCS_API}/b/{bucket}/o",
-        params={"prefix": prefix},
-    )
-    resp.raise_for_status()
-    return resp.json().get("items", [])
+    """List every object in the bucket with the given prefix (all pages: GCS
+    returns at most 1000 per page, and missing some made unchanged files look new)."""
+    items, token = [], None
+    while True:
+        params = {"prefix": prefix}
+        if token:
+            params["pageToken"] = token
+        resp = session.get(f"{GCS_API}/b/{bucket}/o", params=params)
+        resp.raise_for_status()
+        data = resp.json()
+        items.extend(data.get("items", []))
+        token = data.get("nextPageToken")
+        if not isinstance(token, str) or not token:
+            return items
+
+
+# The apps' private folders on the disk that the weekly backup copies. The home
+# security snapshots are left out on purpose: babook keeps no copy of its own of
+# what the house sends (the relay contract), so they are never backed up.
+PRIVATE_BACKUP_SETTINGS = (
+    "MATAZIM_PRIVATE_DIR", "COHORT_PRIVATE_DIR", "GALLERY_FILES_DIR",
+    "DESIGN3D_PRIVATE_DIR", "ACADEMIA360_PRIVATE_DIR", "BREAKOUT_PRIVATE_DIR",
+)
+
+
+def private_backup_dirs():
+    """The private folders to back up, from settings (missing settings skipped)."""
+    return [getattr(settings, n) for n in PRIVATE_BACKUP_SETTINGS if getattr(settings, n, None)]
 
 
 def _delete_old_objects(session, bucket, prefix, max_age_days):
@@ -168,48 +191,55 @@ class Command(BaseCommand):
         return {"object": f"db/{backup_filename}", "size": backup_size,
                 "monthly_name": monthly_name, "monthly_new": monthly_new}
 
-    def _backup_media(self, session, bucket, dry_run):
-        """Incrementally sync media files to GCS - only upload files that are new
-        or whose size changed since the last backup (REQ-1.2.4). Unchanged
-        objects are left in place, so a weekly run only ships the delta."""
-        media_root = Path(settings.MEDIA_ROOT)
-        if not media_root.exists():
-            self.stdout.write("  Media directory does not exist, skipping")
-            return
+    def _sync_dir(self, root, prefix, session, bucket, dry_run):
+        """Incrementally sync one folder to GCS under `prefix/` - only upload files
+        that are new or whose size changed since the last backup (REQ-1.2.4).
+        Unchanged objects are left in place, so a weekly run only ships the delta."""
+        root = Path(root)
+        if not root.exists():
+            self.stdout.write(f"  {prefix}: folder does not exist, skipping")
+            return None
 
-        files = [f for f in media_root.rglob("*") if f.is_file()]
-        self.stdout.write(f"  Media files found: {len(files)}")
+        files = [f for f in root.rglob("*") if f.is_file()]
 
         # {object_name: size} already in the bucket, so we skip unchanged files
         # instead of re-uploading everything every run.
         existing = {}
         if not dry_run:
-            for obj in _list_objects(session, bucket, "media/"):
+            for obj in _list_objects(session, bucket, f"{prefix}/"):
                 existing[obj["name"]] = int(obj.get("size") or 0)
 
         to_upload = []
         for f in files:
-            rel = f.relative_to(media_root)
-            object_name = f"media/{rel.as_posix()}"
+            object_name = f"{prefix}/{f.relative_to(root).as_posix()}"
             if existing.get(object_name) == f.stat().st_size:
                 continue  # already backed up, unchanged
             to_upload.append((f, object_name))
 
         skipped = len(files) - len(to_upload)
-        self.stdout.write(f"  Media new or changed: {len(to_upload)} (skipping {skipped} unchanged)")
-
+        self.stdout.write(
+            f"  {prefix}: {len(files)} files, {len(to_upload)} new or changed, {skipped} unchanged")
         if dry_run:
-            self.stdout.write(self.style.SUCCESS(
-                "  [DRY RUN] Would sync only new/changed media (live run skips already-backed-up files)"
-            ))
-            return
+            return {"uploaded": 0, "skipped": skipped, "found": len(files)}
 
         for f, object_name in to_upload:
             _upload_file(session, bucket, f, object_name)
-        self.stdout.write(self.style.SUCCESS(
-            f"  Uploaded {len(to_upload)} media file(s); {skipped} unchanged skipped"
-        ))
         return {"uploaded": len(to_upload), "skipped": skipped, "found": len(files)}
+
+    def _backup_media(self, session, bucket, dry_run):
+        """The public media/ folder."""
+        return self._sync_dir(settings.MEDIA_ROOT, "media", session, bucket, dry_run)
+
+    def _backup_private(self, session, bucket, dry_run):
+        """The apps' private folders on the disk, each under its own folder name
+        in the bucket (private/<folder>/...). The bucket is private, like them."""
+        result = {}
+        for root in private_backup_dirs():
+            name = Path(root).name
+            r = self._sync_dir(root, f"private/{name}", session, bucket, dry_run)
+            if r is not None:
+                result[name] = r
+        return result
 
     def _backup_video_catalog(self, tmpdir, session, bucket, dry_run):
         """Export Bunny video catalog (metadata for disaster recovery)."""
@@ -280,6 +310,8 @@ class Command(BaseCommand):
             if not skip_media:
                 self.stdout.write(self.style.MIGRATE_HEADING("=== Media files ==="))
                 summary["media"] = self._backup_media(session, bucket, dry_run)
+                self.stdout.write(self.style.MIGRATE_HEADING("=== Private app folders ==="))
+                summary["private"] = self._backup_private(session, bucket, dry_run)
 
             # 3. Video catalog
             if not skip_videos:
@@ -338,6 +370,8 @@ class Command(BaseCommand):
             f"  Database:  {db.get('object', '(skipped)')}  ({db_mb:.1f} MB)",
             monthly_line,
             f"  Media:     {media.get('uploaded', 0)} uploaded, {media.get('skipped', 0)} unchanged",
+            *[f"  Private:   {name}: {r['uploaded']} uploaded, {r['skipped']} unchanged"
+              for name, r in (summary.get("private") or {}).items()],
             f"  Catalog:   {cat.get('courses', 0)} courses, {cat.get('videos', 0)} videos",
             "",
             "View / download the backups (sign in with the project's Google account):",
