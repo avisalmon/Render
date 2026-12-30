@@ -355,6 +355,16 @@ class StudyClassViewSet(Scoped):
             return
         raise PermissionDenied("אפשר ליצור כיתה רק למוביל/ה שלכם.")
 
+    def perform_update(self, serializer):
+        # Security sweep 2026-12-30 (mistake 143): the same check as create, so
+        # a class is not handed to a leader of another network on the way.
+        given = serializer.validated_data.get("leader")
+        if given is not None and given.pk != serializer.instance.leader_id and not (
+            access.visible_leaders(self.request.user).filter(pk=given.pk).exists()
+        ):
+            raise PermissionDenied("אפשר להעביר כיתה רק למוביל/ה שלכם.")
+        serializer.save()
+
 
 class StudentViewSet(NoDeleteMixin, Scoped):
     """§4.4, §4.7 — the teenagers, and the one way their stage changes.
@@ -369,6 +379,38 @@ class StudentViewSet(NoDeleteMixin, Scoped):
     delete_refusal = (
         "מטצ לא נמחק/ת. יציאה מהתוכנית היא שינוי סטטוס, שנשמר עם מי שהחליט ומתי."
     )
+
+    def perform_update(self, serializer):
+        """Security sweep 2026-12-30 (mistake 143): `leader`, `pending_leader`
+        and `classes` route a teenager to the adult who sees them. A member
+        does not write them on their own row (joining a leader is a request
+        the leader accepts, REQ-M.65); staff move somebody only to a leader
+        and a class in their own reach, and the class is the new leader's."""
+        user = self.request.user
+        row = serializer.instance
+        data = serializer.validated_data
+        staff = user.is_superuser or access.is_program_manager(user) or bool(access.leader_of(user))
+        reach = access.visible_leaders(user)
+        for key in ("leader", "pending_leader"):
+            if key not in data:
+                continue
+            new = data[key]
+            if getattr(new, "pk", None) == getattr(row, f"{key}_id"):
+                continue
+            if not staff or (new is not None and not reach.filter(pk=new.pk).exists()):
+                raise PermissionDenied("אפשר לשייך מטצ רק למוביל/ה שלכם.")
+        if "classes" in data:
+            leader_id = data["leader"].pk if data.get("leader") is not None else (
+                None if "leader" in data else row.leader_id
+            )
+            had = set(row.classes.values_list("pk", flat=True))
+            allowed = access.visible_classes(user)
+            for cls in data["classes"]:
+                if cls.pk in had:
+                    continue
+                if not staff or cls.leader_id != leader_id or not allowed.filter(pk=cls.pk).exists():
+                    raise PermissionDenied("אפשר לשבץ מטצ רק בכיתה של המוביל/ה שלו/ה.")
+        serializer.save()
 
     @action(detail=True, methods=["post"])
     def set_status(self, request, pk=None):
@@ -808,6 +850,15 @@ class PostViewSet(Scoped):
 
         if serializer.instance.author_id != self.request.user.id:
             raise PermissionDenied("אפשר לערוך רק את מה שכתבתם.")
+        # Security sweep 2026-12-30 (mistake 143): the shared work is chosen
+        # once, when the post is made, under the owned-and-approved check above.
+        # Rewritten later it could point at any child's hand-in and put its
+        # title and words on the community page.
+        if "submission" in serializer.validated_data and (
+            getattr(serializer.validated_data["submission"], "pk", None)
+            != serializer.instance.submission_id
+        ):
+            raise ValidationError({"submission": "התוצר של פוסט לא משתנה אחרי השיתוף."})
         ok, why = moderate(
             (serializer.validated_data.get("body") or "").strip(), self.request.user
         )

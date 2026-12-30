@@ -17,6 +17,39 @@ Newest first.
 
 ---
 
+## PM-167 · 2026-12-30 · matazim: writable foreign keys in the API routed children to the wrong adult
+
+**What happened.** The 2026-12-29 sweep closed `task_key` on the hand-in
+serializer. The next sweep read the same serializer again and found `leader`
+writable on update: a student could PATCH a waiting hand-in onto any leader on
+the site, who found it on their desk and could approve it, and the path counted
+it. `answers` could point at another child's hand-in, whose title then showed on
+the student's page. Listing every writable foreign key in the API found three
+more of the same kind. A student could PATCH their own `leader`,
+`pending_leader` or `classes` and join any leader or class on the site without
+being accepted. A leader could move a child, or a class, to another network's
+leader. A post's shared work, checked as the author's own approved work only on
+create, could be pointed at any child's hand-in by a PATCH, and the community
+page showed its title and description. All in production; the HTML screens set
+these fields themselves, so only the API was open.
+
+**Why the process let it.** Rule 51 asks about credentials, flags and hidden
+rows, and mistake 126 about fields someone else decides, but nothing asked of
+each foreign key whether it routes the row or points at someone else's row.
+Each fix looked at the one field it was fixing, and the create checks were
+never repeated on update.
+
+**Rule.** When a fix touches one field of a serializer, list all its writable
+fields in the same change. A foreign key that routes a row (to whom it goes,
+who decides it) is set by the server; one that points at another row is checked
+in the writer's scope on create and on update. Rule 51 now lists writable
+foreign keys by introspection and walks the list (mistake 143).
+
+- Here: `docs/building_an_app.md` mistake 143 and rule 51.
+- BKM: landed, FullStackBKM d37bb55 (mistake 166)
+
+---
+
 ## PM-166 · 2026-12-28 · matazim: a link to a section landed under the sticky menu
 
 **What happened.** SPR-M.109 (Lital: grade 9 and grade 10 apart in תמונת מצב,
