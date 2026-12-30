@@ -1211,6 +1211,11 @@ with insight. Keep the list and run it at every launch:
 - A `hidden`, `published` or `active` flag: is the hidden row filtered out
   of the public API too, not only out of the page? And can the row's owner
   write the flag back through the API (mistake 126)?
+- Every writable foreign key in the API, listed by introspection (fields
+  that are not read-only and are related fields): does it route the row (to
+  whom it goes, who decides it)? Then the server sets it. Does it point at
+  another row? Then that row is checked to be in the writer's scope
+  (mistake 143).
 - A model whose circle narrowed (hidden, owner-only): every
   `get_object_or_404(Model, slug=...)`, every form that takes its id and
   every foreign key to it asks the same check as its own page (mistake 130).
@@ -2415,3 +2420,22 @@ at the narrowest phone width, and a browser test opens the link on a fresh
 page and checks the heading's top is below the menu's bottom. A full-page
 screenshot moves the scroll, so a shot taken after it says nothing about where
 a jump lands.
+
+### 143. Fixing one field of a serializer means reading all its writable fields
+
+The daily sweep closed `task_key` on matazim's hand-in serializer under mistake
+126. The next day's sweep found two more writable fields on the same serializer:
+`leader`, which decides who sees the work and approves it, and `answers`, which
+could point at another child's hand-in and show its title back. Listing every
+writable foreign key in the API then found three more: a student could write
+their own `leader` and skip the leader's acceptance, a leader could hand a
+child or a class to another network's leader, and a post's shared work could
+be pointed at any child's hand-in after it was posted (PM-167). *Rule:*
+when a fix touches one field of a serializer, list every writable field of it
+in the same change and ask of each who decides it. A foreign key that routes
+the row (to whom it is sent, who decides it) is set by the server, read-only in
+the API. A foreign key that points at another row is checked to be in the
+writer's own scope, the same check the page's form makes. A test writes each
+one as the owner. Rule 51 now also says: list writable foreign keys by
+introspection (`serializer().fields`, not read_only, RelatedField) and walk the
+list.

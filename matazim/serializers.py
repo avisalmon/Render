@@ -277,9 +277,25 @@ class SubmissionSerializer(serializers.ModelSerializer):
         # the `approve` and `send_back` actions, because REQ-M.124 says sending
         # work back without words is refused and a bare field write has no
         # words in it.
+        # `leader` read-only (security sweep 2026-12-30): it is the student's
+        # leader, set when the work is handed in. Writable, a student could move
+        # it onto any leader on the site, who would then decide on it.
         read_only_fields = [
-            "id", "student", "status", "decided_by", "decided_at", "created_at",
+            "id", "student", "leader", "status", "decided_by", "decided_at",
+            "created_at",
         ]
+
+    def validate_answers(self, value):
+        # REQ-M.125: a new version answers one of the student's own returned
+        # pieces, the same check `my_work` makes. Any other row's title would be
+        # shown back to the student on their page.
+        if value is None or (self.instance is not None and value.pk == self.instance.answers_id):
+            return value
+        request = self.context.get("request")
+        user_id = getattr(getattr(request, "user", None), "id", None)
+        if value.student.user_id != user_id or value.status != Submission.RETURNED:
+            raise serializers.ValidationError("אפשר לענות רק על עבודה שלך שהוחזרה.")
+        return value
 
     def validate_task_key(self, value):
         from .tasks import TASKS
