@@ -1299,12 +1299,21 @@ class GraduateAttendanceViewSet(_LeaderDecides):
     serializer_class = GraduateAttendanceSerializer
     scope = staticmethod(access.visible_graduate_attendance)
 
-    def perform_create(self, serializer):
-        self._check(serializer.validated_data["graduate"])
-        meeting = serializer.validated_data["meeting"]
+    def _check_meeting(self, meeting):
         if not access.visible_graduate_meetings(self.request.user).filter(pk=meeting.pk).exists():
             raise PermissionDenied("המפגש הזה לא שייך לכאן.")
+
+    def perform_create(self, serializer):
+        self._check(serializer.validated_data["graduate"])
+        self._check_meeting(serializer.validated_data["meeting"])
         serializer.save(confirmed_by=self.request.user)
+
+    def perform_update(self, serializer):
+        # Security sweep 2026-12-31 (mistake 143): the create check, on update too,
+        # so a confirmation is not moved onto another network's meeting.
+        if "meeting" in serializer.validated_data:
+            self._check_meeting(serializer.validated_data["meeting"])
+        super().perform_update(serializer)
 
 
 class GraduateCourseApprovalViewSet(_LeaderDecides):
@@ -1313,16 +1322,29 @@ class GraduateCourseApprovalViewSet(_LeaderDecides):
     serializer_class = GraduateCourseApprovalSerializer
     scope = staticmethod(access.visible_graduate_course_approvals)
 
-    def perform_create(self, serializer):
+    def _check_finished(self, graduate, slug):
         from .graduate_views import _finished_slugs, _per_course
 
+        if slug not in _finished_slugs(_per_course([graduate]).get(graduate.user_id)):
+            raise PermissionDenied("אפשר לאשר רק הדרכה שהושלמה.")
+
+    def perform_create(self, serializer):
         graduate = serializer.validated_data["graduate"]
         self._check(graduate)
-        if serializer.validated_data["course_slug"] not in _finished_slugs(
-            _per_course([graduate]).get(graduate.user_id)
-        ):
-            raise PermissionDenied("אפשר לאשר רק הדרכה שהושלמה.")
+        self._check_finished(graduate, serializer.validated_data["course_slug"])
         serializer.save(approved_by=self.request.user)
+
+    def perform_update(self, serializer):
+        # Security sweep 2026-12-31 (mistake 143): an approval rewritten by PATCH
+        # (another course, another graduate) is still one for a finished הדרכה.
+        row = serializer.instance
+        data = serializer.validated_data
+        graduate = data.get("graduate", row.graduate)
+        slug = data.get("course_slug", row.course_slug)
+        if graduate.pk != row.graduate_id or slug != row.course_slug:
+            self._check(graduate)
+            self._check_finished(graduate, slug)
+        super().perform_update(serializer)
 
 
 class StudentMeetingViewSet(Scoped):

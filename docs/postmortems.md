@@ -17,6 +17,33 @@ Newest first.
 
 ---
 
+## PM-168 · 2026-12-31 · matazim: a leader's yes about a graduate was checked on create and not on update
+
+**What happened.** The daily sweep walked the API's writable fields once more
+after PM-167. Two viewsets checked a field on create and forgot it on update. A
+graduate's attendance confirmation checked that the meeting is the leader's own
+network's (or one for everybody); a PATCH could then move it onto another
+network's meeting. A course approval checked that the graduate finished the
+הדרכה; a PATCH could then rename it to one they never finished, and the
+graduate's track counted it approved. Only the leader of that graduate (or the
+team) could do it, and only through the API. In production since SPR-M.88.
+
+**Why the process let it.** PM-167's walk listed `meeting` as a writable
+foreign key and read the create check, which was right, and stopped there.
+Mistake 143 asks of each foreign key whether it is in scope, not whether the
+update path asks the same; and `course_slug` is not a foreign key at all, so the
+introspection list never showed it.
+
+**Rule.** For every viewset, every check `perform_create` makes on a field is
+made again in `perform_update` when that field changes, whatever kind of field
+it is. The sweep reads the two side by side, and a test PATCHes each checked
+field to a value the create would refuse (mistake 144, rule 51).
+
+- Here: `docs/building_an_app.md` mistake 144 and rule 51.
+- BKM: landed, FullStackBKM 9715357 (mistake 167)
+
+---
+
 ## PM-167 · 2026-12-30 · matazim: writable foreign keys in the API routed children to the wrong adult
 
 **What happened.** The 2026-12-29 sweep closed `task_key` on the hand-in

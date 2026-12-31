@@ -1216,6 +1216,9 @@ with insight. Keep the list and run it at every launch:
   whom it goes, who decides it)? Then the server sets it. Does it point at
   another row? Then that row is checked to be in the writer's scope
   (mistake 143).
+- Every `perform_create` beside its `perform_update`: each check the create
+  makes on a field (a foreign key, a slug, a key) is made again when an update
+  changes that field. A PATCH test per checked field (mistake 144).
 - A model whose circle narrowed (hidden, owner-only): every
   `get_object_or_404(Model, slug=...)`, every form that takes its id and
   every foreign key to it asks the same check as its own page (mistake 130).
@@ -2439,3 +2442,16 @@ writer's own scope, the same check the page's form makes. A test writes each
 one as the owner. Rule 51 now also says: list writable foreign keys by
 introspection (`serializer().fields`, not read_only, RelatedField) and walk the
 list.
+
+### 144. A check made on create is made again on update, for every kind of field
+
+The sweep after PM-167 walked the writable foreign keys and found two more holes
+of one shape. A graduate's attendance checked on create that the meeting is the
+leader's own network's, and a PATCH could move it to another network's meeting.
+A course approval checked on create that the graduate finished the הדרכה, and a
+PATCH could rename it to one they never did; that field is a slug, so the
+foreign-key list never showed it (PM-168). *Rule:* read each `perform_create`
+beside its `perform_update`. Every check the create makes on a field is made
+again when an update changes that field, whatever its type: one helper both call,
+not two copies. A test PATCHes each checked field to a value the create would
+refuse, and one PATCHes it to an allowed value, which still works.
