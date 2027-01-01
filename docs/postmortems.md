@@ -17,6 +17,34 @@ Newest first.
 
 ---
 
+## PM-169 · 2027-01-01 · matazim: a student could rewrite work after the leader approved it
+
+**What happened.** The daily sweep read the hand-in viewset's update beside its
+create once more after PM-168. The update checked only that the work is the
+student's own. Through the API a student could PATCH the title, the words or the
+link of work the leader had approved, and the community feed, which takes only
+approved work, then showed words no leader read to every child in the network.
+A returned piece could be overwritten too, though the spec says a new version is
+a new row and the feedback keeps the one it was about. The screens never edit a
+hand-in; only the API did. In production since the API was built; a test from
+the 2026-12-29 sweep even asserted that editing approved work works.
+
+**Why the process let it.** Mistakes 143 and 144 ask whether each written field
+is in the writer's scope and whether create and update check the same. Here
+every field was the writer's own; what changed is the row's state. Nothing asked
+what an author may still change once somebody decided on the row, and the guard
+test was written on approved work without asking whether it should be.
+
+**Rule.** A decision freezes the row it was about: once approved, returned or
+signed, its author's update is refused in the API as on the screen, and a change
+is a new row that waits again. Rule 51 asks it of every model with a decision,
+with a PATCH test per content field of a decided row (mistake 145).
+
+- Here: `docs/building_an_app.md` mistake 145 and rule 51.
+- BKM: landed, FullStackBKM 32b7e06 (mistake 168)
+
+---
+
 ## PM-168 · 2026-12-31 · matazim: a leader's yes about a graduate was checked on create and not on update
 
 **What happened.** The daily sweep walked the API's writable fields once more

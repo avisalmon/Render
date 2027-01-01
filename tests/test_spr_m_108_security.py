@@ -133,9 +133,13 @@ def test_a_new_version_answers_only_the_students_own_returned_work(client, world
 
 
 def test_editing_other_fields_still_works(client, world):
+    """Waiting work: once decided it is not edited at all (sweep 2027-01-01)."""
     from matazim.models import Submission
 
-    row = _approved_ordinary_work(world)
+    row = Submission.objects.create(
+        student=world["student"], leader=world["leader"], title="משחק מבוך",
+        link="https://scratch.mit.edu/projects/1",
+    )
     client.force_login(world["kid"])
     resp = client.patch(f"/matazim/api/submissions/{row.pk}/", {"about": "גרסה עם מכשולים"},
                         content_type="application/json")

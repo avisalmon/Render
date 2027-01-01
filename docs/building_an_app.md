@@ -1219,6 +1219,9 @@ with insight. Keep the list and run it at every launch:
 - Every `perform_create` beside its `perform_update`: each check the create
   makes on a field (a foreign key, a slug, a key) is made again when an update
   changes that field. A PATCH test per checked field (mistake 144).
+- Every row someone decides on (approved, returned, signed): the decision
+  freezes it, and its author's update is refused once decided, in the API as
+  on the screen (mistake 145).
 - A model whose circle narrowed (hidden, owner-only): every
   `get_object_or_404(Model, slug=...)`, every form that takes its id and
   every foreign key to it asks the same check as its own page (mistake 130).
@@ -2455,3 +2458,18 @@ beside its `perform_update`. Every check the create makes on a field is made
 again when an update changes that field, whatever its type: one helper both call,
 not two copies. A test PATCHes each checked field to a value the create would
 refuse, and one PATCHes it to an allowed value, which still works.
+
+### 145. A row someone decided on is frozen to the one it was about
+
+The sweep after PM-168 read the hand-in viewset's update once more. It checked
+that the work is the student's own and nothing else, so a student could PATCH
+the title, the words or the link of work the leader had approved, and the
+community feed, which takes approved work only, showed words no leader read. A
+returned piece could be overwritten the same way, though the spec says a new
+version is a new row. The screens never edit a hand-in; a test from an earlier
+sweep even pinned editing approved work as allowed (PM-169). *Rule:* when a row
+waits for someone's decision (approve, return, sign), the decision freezes it:
+after the decision the author's update and the author's content fields are
+refused, in the API as on the screen, and a change is a new row that waits
+again. Rule 51 now asks of every model with a decision: what may its author
+still change once decided? A test PATCHes each content field of a decided row.
