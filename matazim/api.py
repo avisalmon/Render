@@ -589,6 +589,12 @@ class SubmissionViewSet(Scoped):
     def perform_update(self, serializer):
         if serializer.instance.student.user_id != self.request.user.id:
             raise PermissionDenied("אפשר לערוך רק את ההגשה שלכם.")
+        # Security sweep 2027-01-01 (mistake 145): once the leader decided, the
+        # work is what they decided on. Approved, it is on the feed as the leader
+        # read it (REQ-M.132); returned, it is answered by a new version, never
+        # overwritten (REQ-M.125).
+        if serializer.instance.status != Submission.WAITING:
+            raise PermissionDenied("עבודה שהמוביל/ה כבר ענה/תה עליה לא נערכת. אפשר להגיש גרסה חדשה.")
         _refuse_if_frozen(self.request.user)
         serializer.save()
 
