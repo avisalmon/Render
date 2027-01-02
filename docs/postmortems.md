@@ -17,6 +17,32 @@ Newest first.
 
 ---
 
+## PM-170 · 2027-01-02 · matazim: a join request could be rewritten after the leader answered, or moved to another leader
+
+**What happened.** The daily sweep ran mistake 145 over every model, not only
+the ones with a status field. A child's join request (grade, why they want in,
+what they built) has no status of its own: the leader's answer is written on
+the student (`pending_leader` cleared, `leader` set). The request's API update
+checked only that it is the student's own. So a student could PATCH the words a
+leader had already accepted them on, and PATCH `asked` to a leader in another
+network, who could then read the request. The screens never edit a request;
+only the API did. In production since the API was built.
+
+**Why the process let it.** Mistake 145 was read as "models with an approved or
+returned status". Here the decision lives on another row, so the request did not
+look decided. Mistake 143 lists routing foreign keys by introspection, but
+`asked` was set only by the screen and never checked on the API.
+
+**Rule.** A row is decided when anything records a decision about it, wherever
+that is written: on the row, on its parent, or on the person it is about. Rule
+51's question is asked of every row the decider reads before deciding, and the
+field that says who was asked is server-set, never moved (mistake 146).
+
+- Here: `docs/building_an_app.md` mistake 146 and rule 51.
+- BKM: landed, FullStackBKM 77f8797 (mistake 169)
+
+---
+
 ## PM-169 · 2027-01-01 · matazim: a student could rewrite work after the leader approved it
 
 **What happened.** The daily sweep read the hand-in viewset's update beside its

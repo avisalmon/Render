@@ -1221,7 +1221,9 @@ with insight. Keep the list and run it at every launch:
   changes that field. A PATCH test per checked field (mistake 144).
 - Every row someone decides on (approved, returned, signed): the decision
   freezes it, and its author's update is refused once decided, in the API as
-  on the screen (mistake 145).
+  on the screen (mistake 145). "Decided" is wherever the decision is written,
+  not only a status on the row itself: a request a leader answered on the
+  person's own record is decided too (mistake 146).
 - A model whose circle narrowed (hidden, owner-only): every
   `get_object_or_404(Model, slug=...)`, every form that takes its id and
   every foreign key to it asks the same check as its own page (mistake 130).
@@ -2473,3 +2475,15 @@ after the decision the author's update and the author's content fields are
 refused, in the API as on the screen, and a change is a new row that waits
 again. Rule 51 now asks of every model with a decision: what may its author
 still change once decided? A test PATCHes each content field of a decided row.
+
+### 146. A decision written on another row still freezes the row it was about
+
+The sweep after PM-169 ran mistake 145 over every model, not only those with a
+status. A child's join request has none: the leader's answer is written on the
+student. Its API update checked only ownership, so a student could rewrite the
+words a leader had accepted, or move the request (`asked`) to a leader in
+another network, who could then read it (PM-170). *Rule:* list every row a
+decider reads before deciding, and find where the decision is recorded (the
+row, its parent, the person). That row is frozen once the decision exists,
+and the field that says who decides is set by the server and never moved. A
+test answers the request, then PATCHes each field.
