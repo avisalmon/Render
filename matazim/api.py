@@ -520,6 +520,26 @@ class ApplicationViewSet(Scoped):
     def perform_update(self, serializer):
         if serializer.instance.student.user_id != self.request.user.id:
             raise PermissionDenied("אפשר לערוך רק את הבקשה שלכם.")
+        # Security sweep 2027-01-02 (mistakes 143, 146): a request is a row per
+        # asking, never overwritten. Who was asked routes it (that leader reads
+        # a child's words), so it is never moved; and once the leader answered,
+        # the words are what they answered. Only the open request, still
+        # waiting on the leader it asked, is the student's to fix.
+        row = serializer.instance
+        if "asked" in serializer.validated_data and (
+            getattr(serializer.validated_data["asked"], "pk", None) != row.asked_id
+        ):
+            raise ValidationError({"asked": "בקשה לא עוברת למוביל/ה אחר/ת. אפשר לבקש מחדש."})
+        latest = (
+            Application.objects.filter(student_id=row.student_id)
+            .order_by("-created_at", "-pk").values_list("pk", flat=True).first()
+        )
+        if not (
+            latest == row.pk
+            and row.asked_id is not None
+            and row.student.pending_leader_id == row.asked_id
+        ):
+            raise PermissionDenied("בקשה שהמוביל/ה כבר ענה/תה עליה לא נערכת.")
         serializer.save()
 
 
